@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-agent-dashboard"
+version = "1.0.0"
+description = "Render an agent's status.json as STATUS.md and an escaped HTML page that polls for changes, and check that a served dashboard is the one expected."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["dashboard", "status", "markdown", "html", "agents"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+tz = ["tzdata; sys_platform == 'win32'"]
+
+[project.scripts]
+agent-dashboard = "uppercut_agent_dashboard.cli:main"
+agent-dashboard-endpoint = "uppercut_agent_dashboard.endpoint:main"
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-agent-dashboard"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_agent_dashboard"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
