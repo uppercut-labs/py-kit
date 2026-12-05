@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-subprocess-runner"
-version = "1.0.0"
+version = "1.0.1"
 description = "Run a subprocess with a timeout, an output cap and cancellation, and kill its whole process tree."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,4 +33,4 @@ Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-su
 packages = ["src/uppercut_subprocess_runner"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md"]
+include = ["src", "tests", "README.md", "CHANGELOG.md"]
