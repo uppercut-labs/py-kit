@@ -1,8 +1,10 @@
+import gc
 import os
 import subprocess
 import sys
 import threading
 import time
+import warnings
 
 import pytest
 
@@ -194,6 +196,31 @@ def test_timeout_kills_the_whole_process_tree():
     assert r.timed_out
     grandchild = int(r.stdout_text.split()[0])
     assert wait_dead(grandchild)
+
+
+def test_timeout_of_a_process_tree_closes_the_pipes():
+    code = (
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        "print(child.pid, flush=True)\n"
+        "time.sleep(60)\n"
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        r = py(code, timeout=2.0, grace=0.5)
+        del r
+        gc.collect()
+    leaks = [w for w in caught if issubclass(w.category, ResourceWarning)]
+    assert not leaks, [str(w.message) for w in leaks]
+
+
+def test_normal_exit_closes_the_pipes():
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        r = py("print('hi')", timeout=10)
+        del r
+        gc.collect()
+    assert not [w for w in caught if issubclass(w.category, ResourceWarning)]
 
 
 @posix_only

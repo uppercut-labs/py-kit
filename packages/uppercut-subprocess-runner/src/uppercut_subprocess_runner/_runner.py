@@ -282,11 +282,14 @@ def run(
             kill = kill or late
         for stream in streams:
             stream.thread.join(1.0)
-        for pipe in (proc.stdout, proc.stderr):
-            try:
-                pipe.close()
-            except (OSError, ValueError):
-                pass
+    # Always release the pipes, whether or not a descendant kept them open.
+    for pipe in (proc.stdin, proc.stdout, proc.stderr):
+        if pipe is None:
+            continue
+        try:
+            pipe.close()
+        except (OSError, ValueError):
+            pass
 
     result = RunResult(
         argv=args,
