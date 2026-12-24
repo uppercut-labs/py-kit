@@ -16,6 +16,10 @@ from uppercut_presentmon_measure import (
 )
 from uppercut_presentmon_measure.cli import main
 
+# In a Windows virtual environment python.exe only starts the real Python as a child with the same arguments, so
+# one helper would show up as two processes. The base interpreter is a single process.
+APP_PYTHON = getattr(sys, "_base_executable", sys.executable)
+
 # Writes a CSV with display-change timing and records when it started and which pid it was given.
 FAKE_PRESENTMON = textwrap.dedent(
     """
@@ -79,7 +83,7 @@ def test_find_descendant_pid_in_real_processes(tmp_path):
     pid_file = tmp_path / "helper.pid"
     import subprocess
 
-    app = subprocess.Popen([sys.executable, "-c", APP_WITH_HELPER, str(pid_file)])
+    app = subprocess.Popen([APP_PYTHON, "-c", APP_WITH_HELPER, str(pid_file)])
     try:
         found = find_descendant_pid(app.pid, "--type=gpu-process", timeout_seconds=20)
         assert found is not None
@@ -103,7 +107,7 @@ def test_find_descendant_pid_in_real_processes(tmp_path):
 def test_scenario_captures_the_matching_child_pid(pm, tmp_path):
     pid_file = tmp_path / "helper.pid"
     scenario = Scenario(
-        name="gpu", kind="idle", command=[sys.executable, "-c", APP_WITH_HELPER, str(pid_file)],
+        name="gpu", kind="idle", command=[APP_PYTHON, "-c", APP_WITH_HELPER, str(pid_file)],
         warmup_seconds=1.5, capture_seconds=1, capture_child_match="--type=gpu-process", refresh_hz=120,
     )
     try:
