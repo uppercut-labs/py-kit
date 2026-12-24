@@ -176,3 +176,8 @@ def test_rules_lists_how_each_rule_is_checked(capsys: pytest.CaptureFixture[str]
     assert "RS006  Complete consumers must remain exhaustive. Checked by the style checker" in output
     assert output.count("\n") == 37
     assert main(["--rules", "cobol"]) == 2
+
+
+def test_an_octal_constant_does_not_stop_the_run(tmp_path: Path) -> None:
+    write(tmp_path, flags_dot_h="#ifndef GAME_FLAGS_H\n#define GAME_FLAGS_H\n#define FLAG_UPPER 01\n#endif\n")
+    assert (3, "C017") in rules(check_path(tmp_path))
