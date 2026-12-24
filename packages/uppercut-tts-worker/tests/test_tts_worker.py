@@ -24,6 +24,7 @@ from uppercut_tts_worker import (
     wav_seconds,
     write_message,
 )
+from uppercut_tts_worker.priority import process_tree
 
 HERE = Path(__file__).resolve().parent
 FAKE = str(HERE / "fake_worker.py")
@@ -197,6 +198,10 @@ def test_process_alive():
     dead = subprocess.Popen([PY, "-c", "pass"])
     dead.wait()
     assert not process_alive(dead.pid)
+
+
+def test_process_tree_ends_when_the_table_holds_a_loop():
+    assert process_tree(10, {1: [5], 5: [10], 10: [11, 12], 12: [13], 13: [1]}) == [10, 11, 12, 13, 1, 5]
 
 
 def test_raise_tree_priority_does_nothing_off_windows():

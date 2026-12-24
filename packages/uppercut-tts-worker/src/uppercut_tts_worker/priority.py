@@ -4,7 +4,19 @@ from __future__ import annotations
 
 import os
 import time
-from typing import List
+from typing import List, Mapping, Sequence
+
+
+def process_tree(pid: int, children: Mapping[int, Sequence[int]]) -> List[int]:
+    """`pid` and its descendants, each once.
+
+    Windows keeps the id of a parent that has exited and gives that id to a new process, so `children` can hold a
+    loop.
+    """
+    tree = [pid]
+    for current in tree:
+        tree += [child for child in children.get(current, ()) if child not in tree]
+    return tree
 
 
 def raise_tree_priority(pid: int, *, attempts: int = 20, pause: float = 0.1) -> List[int]:
@@ -42,11 +54,7 @@ def raise_tree_priority(pid: int, *, attempts: int = 20, pause: float = 0.1) -> 
             children.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
             ok = k.Process32Next(snapshot, ctypes.byref(entry))
         k.CloseHandle(snapshot)
-        tree, todo = [], [pid]
-        while todo:
-            current = todo.pop()
-            tree.append(current)
-            todo += children.get(current, [])
+        tree = process_tree(pid, children)
         if len(tree) > 1:
             break
         time.sleep(pause)
