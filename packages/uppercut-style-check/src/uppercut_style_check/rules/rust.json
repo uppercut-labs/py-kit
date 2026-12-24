@@ -1,0 +1,182 @@
+[
+ {
+  "id": "RS001",
+  "title": "Write explicit, precise contracts",
+  "checked_by": "the style checker for simple bindings and function results, and by review"
+ },
+ {
+  "id": "RS002",
+  "title": "Use native binding and borrowing semantics",
+  "checked_by": "the compiler, and by review"
+ },
+ {
+  "id": "RS003",
+  "title": "Make snapshot and shared-state claims truthful",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS004",
+  "title": "Structs and inherent methods are native value tools",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS005",
+  "title": "Give closed states named enum variants",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS006",
+  "title": "Complete consumers must remain exhaustive",
+  "checked_by": "the style checker for enums declared in the project"
+ },
+ {
+  "id": "RS007",
+  "title": "Distinguish absence, alternatives, and failure",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS008",
+  "title": "Custom scalars must earn their boundary",
+  "checked_by": "the style checker for renamed scalars and open wrappers, and by review"
+ },
+ {
+  "id": "RS009",
+  "title": "Validate the real input boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS010",
+  "title": "Functions and closures show their behavior contracts",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "RS011",
+  "title": "Borrow for access and own for retention",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS012",
+  "title": "Copies and clones have explicit meanings",
+  "checked_by": "Clippy (clone_on_ref_ptr), and by review"
+ },
+ {
+  "id": "RS013",
+  "title": "Traits, generics, and dynamic dispatch must serve real variation",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS014",
+  "title": "Use collections and iteration for the actual operation",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS015",
+  "title": "Numbers, units, and conversions are deliberate",
+  "checked_by": "the style checker for `as` casts with no stated reason, and by review"
+ },
+ {
+  "id": "RS016",
+  "title": "Preserve useful error identity and context",
+  "checked_by": "the style checker for string and erased errors in signatures, and by review"
+ },
+ {
+  "id": "RS017",
+  "title": "Panics are not ordinary error handling",
+  "checked_by": "the style checker for unwrap, todo and unimplemented, and by review for expect and panic"
+ },
+ {
+  "id": "RS018",
+  "title": "Canonical state has one authoritative writer",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS019",
+  "title": "Resources have owners and explicit completion",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS020",
+  "title": "Shared ownership is a deliberate capability",
+  "checked_by": "the style checker for static mut and unproven Send or Sync, and by review"
+ },
+ {
+  "id": "RS021",
+  "title": "Work has a completion and shutdown owner",
+  "checked_by": "the style checker for discarded task handles, and by review"
+ },
+ {
+  "id": "RS022",
+  "title": "Async contracts describe actual execution",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS023",
+  "title": "Synchronization preserves semantic ownership",
+  "checked_by": "the style checker for unwrapped locks, by Clippy (await_holding_lock), and by review"
+ },
+ {
+  "id": "RS024",
+  "title": "Dependencies enter through clear composition boundaries",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS025",
+  "title": "Allow justified unsafe at explicit systems boundaries",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS026",
+  "title": "Unsafe and FFI boundaries must establish their guarantees",
+  "checked_by": "the style checker for missing safety comments, and by review"
+ },
+ {
+  "id": "RS027",
+  "title": "Derives and macros must preserve the actual contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS028",
+  "title": "Visibility and imports expose intentional APIs",
+  "checked_by": "the style checker for wildcard imports, and by review"
+ },
+ {
+  "id": "RS029",
+  "title": "Organize modules around features and owners",
+  "checked_by": "the style checker for file names, and by review"
+ },
+ {
+  "id": "RS030",
+  "title": "Names and comments explain meaning",
+  "checked_by": "the style checker for names, and by review for comments"
+ },
+ {
+  "id": "RS031",
+  "title": "Formatting has one deterministic owner",
+  "checked_by": "the style checker for tabs, width and the rustfmt settings, and by rustfmt"
+ },
+ {
+  "id": "RS032",
+  "title": "Toolchain and compatibility are repository contracts",
+  "checked_by": "the style checker for an exact toolchain version, and by review"
+ },
+ {
+  "id": "RS033",
+  "title": "Dependencies and features are deliberate",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS034",
+  "title": "Gate useful checks without erasing house rules",
+  "checked_by": "the style checker for lint settings and unexplained allowances, and by Clippy"
+ },
+ {
+  "id": "RS035",
+  "title": "Test the smallest truthful boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "RS036",
+  "title": "Agents preserve contracts and report what ran",
+  "checked_by": "review"
+ }
+]

@@ -1,0 +1,262 @@
+[
+ {
+  "id": "CPP001",
+  "title": "Use the engine widths",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "CPP002",
+  "title": "A question returns bool",
+  "checked_by": "the style checker for names that ask a question and for tests of pointers and numbers it can see declared, and by review"
+ },
+ {
+  "id": "CPP003",
+  "title": "Put the symbol on the type",
+  "checked_by": "the style checker for stars and ampersands, NULL and reference parameters, and by review"
+ },
+ {
+  "id": "CPP004",
+  "title": "Keep char for text",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "CPP005",
+  "title": "Counts belong to their domain",
+  "checked_by": "the style checker for names that say what they count, and by review"
+ },
+ {
+  "id": "CPP006",
+  "title": "Leave a byte loop before it wraps",
+  "checked_by": "the style checker for bounds it can read"
+ },
+ {
+  "id": "CPP007",
+  "title": "Cover every value on the path",
+  "checked_by": "the style checker for C-style and functional casts, the compiler (-Wold-style-cast, -Wconversion), and by review"
+ },
+ {
+  "id": "CPP008",
+  "title": "Name the thing",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP009",
+  "title": "Use the word on screen",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP010",
+  "title": "Give each name one form",
+  "checked_by": "the style checker for the form of each name, this-> and trailing return types, and by review"
+ },
+ {
+  "id": "CPP011",
+  "title": "Mark a pointer to one scalar",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP012",
+  "title": "Keep writes visible at the call",
+  "checked_by": "the style checker for reference parameters, and by review"
+ },
+ {
+  "id": "CPP013",
+  "title": "An alias needs a job",
+  "checked_by": "the style checker for renamed scalars and structs that hold one, and by review"
+ },
+ {
+  "id": "CPP014",
+  "title": "Make the set the type",
+  "checked_by": "the style checker for the enum's scope, width and size assertion, and by review"
+ },
+ {
+  "id": "CPP015",
+  "title": "Scope does the prefixing",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "CPP016",
+  "title": "Report the unexpected case",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "CPP017",
+  "title": "Type constants at the declaration",
+  "checked_by": "the style checker for numeric macros and unnamed enums"
+ },
+ {
+  "id": "CPP018",
+  "title": "Put the unit in the name",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP019",
+  "title": "One owner holds the state",
+  "checked_by": "the style checker for extern variables, and by review"
+ },
+ {
+  "id": "CPP020",
+  "title": "Allocate before play",
+  "checked_by": "the style checker for new, delete and malloc in a project with game code, and by review"
+ },
+ {
+  "id": "CPP021",
+  "title": "The return type names failure",
+  "checked_by": "the style checker for .value() on an optional, and by review"
+ },
+ {
+  "id": "CPP022",
+  "title": "Own each helper once",
+  "checked_by": "the style checker for a static helper copied between files, and by review"
+ },
+ {
+  "id": "CPP023",
+  "title": "Make linkage deliberate",
+  "checked_by": "the style checker for unnamed namespaces, functions no header declares and (void), and by review"
+ },
+ {
+  "id": "CPP024",
+  "title": "Name headers for their reader",
+  "checked_by": "the style checker for guards, include order and C++ in a .h, and by review"
+ },
+ {
+  "id": "CPP025",
+  "title": "Keep the SDK in the port",
+  "checked_by": "the style checker for SDK headers in a project with game code, and by review"
+ },
+ {
+  "id": "CPP026",
+  "title": "Copy a representation legally",
+  "checked_by": "the style checker for a retyped pointer that is dereferenced, and by review"
+ },
+ {
+  "id": "CPP027",
+  "title": "Initialize with braces and reset every field by name",
+  "checked_by": "the style checker for scalars initialized with = and memset over an object, and by review"
+ },
+ {
+  "id": "CPP028",
+  "title": "Return at the failure",
+  "checked_by": "the style checker for goto, and by review"
+ },
+ {
+  "id": "CPP029",
+  "title": "Test assumptions in the right place",
+  "checked_by": "the style checker for assert, and by review"
+ },
+ {
+  "id": "CPP030",
+  "title": "Comment the constraint",
+  "checked_by": "the style checker for form, and by review for content"
+ },
+ {
+  "id": "CPP031",
+  "title": "Open every brace on the same line",
+  "checked_by": "clang-format (BreakBeforeBraces: Attach) and the style checker"
+ },
+ {
+  "id": "CPP032",
+  "title": "Use four spaces",
+  "checked_by": "clang-format and the style checker"
+ },
+ {
+  "id": "CPP033",
+  "title": "Brace every body",
+  "checked_by": "clang-format (InsertBraces: true) and the style checker"
+ },
+ {
+  "id": "CPP034",
+  "title": "Stop at 120 columns",
+  "checked_by": "clang-format (ColumnLimit: 120) and the style checker"
+ },
+ {
+  "id": "CPP035",
+  "title": "Spell small forms consistently",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "CPP036",
+  "title": "Review functions over 100 lines",
+  "checked_by": "review, with a place to read for each function over 100 lines"
+ },
+ {
+  "id": "CPP037",
+  "title": "Test the module and the replay",
+  "checked_by": "the style checker for the file name and assert, and by review"
+ },
+ {
+  "id": "CPP038",
+  "title": "Pin the build for each target",
+  "checked_by": "the style checker for switched-off warnings, by the build, and by review"
+ },
+ {
+  "id": "CPP039",
+  "title": "Convert addresses in native helpers",
+  "checked_by": "the style checker for a cast of an address literal and a union of a pointer and an integer, and by review"
+ },
+ {
+  "id": "CPP040",
+  "title": "Start with a struct and a function",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP041",
+  "title": "Make ownership survive an early return",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP042",
+  "title": "Keep types visible",
+  "checked_by": "the style checker for auto and implicit constructors, clang-tidy (misc-const-correctness) for const locals, and by review"
+ },
+ {
+  "id": "CPP043",
+  "title": "Bound the standard library work",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP044",
+  "title": "Pay for abstractions where they run",
+  "checked_by": "the style checker for default captures, using namespace in a header and missing overrides, the compiler (-Wnon-virtual-dtor), and by review"
+ },
+ {
+  "id": "CPP045",
+  "title": "Contain exceptions and type information",
+  "checked_by": "the style checker for throw, try, dynamic_cast and typeid, the compiler (-fno-exceptions, -fno-rtti), and by review"
+ },
+ {
+  "id": "CPP046",
+  "title": "Separate the tick from presentation",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP047",
+  "title": "Record the exact host contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP048",
+  "title": "Separate the record from the game object",
+  "checked_by": "the style checker for a packing switch over a whole file, and by review"
+ },
+ {
+  "id": "CPP049",
+  "title": "Decode bytes in the format's order",
+  "checked_by": "the style checker for a retyped pointer into a buffer, and by review"
+ },
+ {
+  "id": "CPP050",
+  "title": "Round-trip the untouched save first",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP051",
+  "title": "Give a mod an unload path",
+  "checked_by": "review"
+ },
+ {
+  "id": "CPP052",
+  "title": "Prove the change at its boundary",
+  "checked_by": "review"
+ }
+]

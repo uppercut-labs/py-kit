@@ -1,0 +1,149 @@
+{
+ "version": "1.1.0",
+ "rules": [
+  {
+   "id": "RX001",
+   "title": "Keep the TypeScript contract intact"
+  },
+  {
+   "id": "RX002",
+   "title": "Return the render contract actually promised"
+  },
+  {
+   "id": "RX003",
+   "title": "Treat props as small, named contracts"
+  },
+  {
+   "id": "RX004",
+   "title": "Use named functions and exports; preserve framework entry points"
+  },
+  {
+   "id": "RX005",
+   "title": "Use library generics without creating a house hook framework"
+  },
+  {
+   "id": "RX006",
+   "title": "Separate render bindings from live hook handles"
+  },
+  {
+   "id": "RX007",
+   "title": "State is a render snapshot, not a mutable record"
+  },
+  {
+   "id": "RX008",
+   "title": "Model related alternatives as named variants"
+  },
+  {
+   "id": "RX009",
+   "title": "Use reducers for coupled transitions, not ceremonial actions"
+  },
+  {
+   "id": "RX010",
+   "title": "Keep derived values derived"
+  },
+  {
+   "id": "RX011",
+   "title": "Separate editable drafts from committed data"
+  },
+  {
+   "id": "RX012",
+   "title": "Commands go through semantic callbacks"
+  },
+  {
+   "id": "RX013",
+   "title": "A custom hook owns a coherent relationship"
+  },
+  {
+   "id": "RX014",
+   "title": "Context distributes dependencies; it does not justify global state"
+  },
+  {
+   "id": "RX015",
+   "title": "Adapt external stores with a truthful snapshot contract"
+  },
+  {
+   "id": "RX016",
+   "title": "Rendering must not perform observable work"
+  },
+  {
+   "id": "RX017",
+   "title": "Effects synchronize external relationships"
+  },
+  {
+   "id": "RX018",
+   "title": "Dependencies and cleanup describe actual lifetime"
+  },
+  {
+   "id": "RX019",
+   "title": "Async results belong to an identity and failure owner"
+  },
+  {
+   "id": "RX020",
+   "title": "Updaters and initializers remain pure"
+  },
+  {
+   "id": "RX021",
+   "title": "Refs hold imperative handles, not hidden rendered state"
+  },
+  {
+   "id": "RX022",
+   "title": "Identity, navigation, and clocks stay semantic"
+  },
+  {
+   "id": "RX023",
+   "title": "Failures remain meaningful at the screen boundary"
+  },
+  {
+   "id": "RX024",
+   "title": "Preserve semantic HTML and interaction contracts"
+  },
+  {
+   "id": "RX025",
+   "title": "Persist and deserialize at explicit boundaries"
+  },
+  {
+   "id": "RX026",
+   "title": "Performance work must preserve the contract"
+  },
+  {
+   "id": "RX027",
+   "title": "Keep Next.js rules scoped to Next.js applications"
+  },
+  {
+   "id": "RX028",
+   "title": "Authorize server operations at their real boundary"
+  },
+  {
+   "id": "RX029",
+   "title": "Make server data freshness and invalidation explicit"
+  },
+  {
+   "id": "RX030",
+   "title": "Organize around features and deliberate entry points"
+  },
+  {
+   "id": "RX031",
+   "title": "Test public behavior and temporal failure cases"
+  },
+  {
+   "id": "RX032",
+   "title": "Make enforcement and evidence specific"
+  },
+  {
+   "id": "RX033",
+   "title": "Agents preserve product, dependency, and deployment contracts"
+  },
+  {
+   "id": "RX034",
+   "title": "Use text and proper icons; emoji require an explicit request"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "RX006",
+   "kind": "do",
+   "language": "tsx",
+   "code": "import { useRef, useState } from \"react\";\nimport type { ChangeEvent, Dispatch, ReactElement, RefObject, SetStateAction } from \"react\";\n\nexport function SearchControl(): ReactElement {\n  const [query, setQuery]: [string, Dispatch<SetStateAction<string>>] =\n    useState<string>(\"\");\n  const inputRef: RefObject<HTMLInputElement | null> =\n    useRef<HTMLInputElement | null>(null);\n  return <input ref={inputRef} value={query}\n    onChange={(event: ChangeEvent<HTMLInputElement>): void =>\n      setQuery(event.currentTarget.value)} />;\n}\n"
+  }
+ ]
+}

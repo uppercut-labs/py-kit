@@ -1,0 +1,197 @@
+[
+ {
+  "id": "C001",
+  "title": "Exact-width integers everywhere",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C002",
+  "title": "`bool` for anything with exactly two states",
+  "checked_by": "the style checker where it can tell, and by review"
+ },
+ {
+  "id": "C003",
+  "title": "The pointer star belongs to the type",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C004",
+  "title": "`char` is for text only",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C005",
+  "title": "`size_t` is for host and SDK sizes only",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C006",
+  "title": "A loop over a byte range uses `u8` and leaves before it wraps",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C007",
+  "title": "The smallest width that covers every reachable value",
+  "checked_by": "review"
+ },
+ {
+  "id": "C008",
+  "title": "A name says what the thing is",
+  "checked_by": "review"
+ },
+ {
+  "id": "C009",
+  "title": "Code uses the glossary's words",
+  "checked_by": "review and by a text check on what reaches the screen"
+ },
+ {
+  "id": "C010",
+  "title": "One form for each kind of name",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C011",
+  "title": "A pointer to a single value says so in its name",
+  "checked_by": "review"
+ },
+ {
+  "id": "C012",
+  "title": "Pass by value what fits in a pointer; pass every structure by pointer",
+  "checked_by": "review"
+ },
+ {
+  "id": "C013",
+  "title": "No typedef that only renames",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C014",
+  "title": "A closed set is an enum, the enum states its width, and the enum is the type",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C015",
+  "title": "Enumerators carry their enum's name",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C016",
+  "title": "A switch handles every expected value and always has a default that reports",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C017",
+  "title": "Integer constants are enum blocks; float constants are `static const`",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C018",
+  "title": "A number that means something gets a name",
+  "checked_by": "review"
+ },
+ {
+  "id": "C019",
+  "title": "State lives in a structure with one owner",
+  "checked_by": "the style checker for `extern` variables, and by review"
+ },
+ {
+  "id": "C020",
+  "title": "No allocation during play",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C021",
+  "title": "Failure shows in the return type",
+  "checked_by": "review"
+ },
+ {
+  "id": "C022",
+  "title": "A helper exists once",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C023",
+  "title": "Everything is `static` unless a header declares it",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C024",
+  "title": "Headers have one guard form and one include order",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C025",
+  "title": "Portable code includes no SDK header",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C026",
+  "title": "Reinterpret bits through a union, never through a cast pointer",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C027",
+  "title": "Initialise by field name, and reset by naming every field",
+  "checked_by": "review"
+ },
+ {
+  "id": "C028",
+  "title": "No `goto`",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C029",
+  "title": "`assert` is for tests; a static assert is for layout facts",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C030",
+  "title": "Comments give the reason, in full sentences",
+  "checked_by": "the style checker for form, and by review for content"
+ },
+ {
+  "id": "C031",
+  "title": "Open every brace on the same line",
+  "checked_by": "the formatter and the style checker"
+ },
+ {
+  "id": "C032",
+  "title": "Spaced",
+  "checked_by": "the formatter and the style checker"
+ },
+ {
+  "id": "C033",
+  "title": "Braces on every body; one statement and one declaration per line",
+  "checked_by": "the formatter and the style checker"
+ },
+ {
+  "id": "C034",
+  "title": "Lines stop at 120 columns",
+  "checked_by": "the formatter and the style checker"
+ },
+ {
+  "id": "C035",
+  "title": "Small forms: literals, increments, and no ternary",
+  "checked_by": "the formatter and the style checker"
+ },
+ {
+  "id": "C036",
+  "title": "No hard limit on function size; long functions are flagged",
+  "checked_by": "review, with a place to read for each function over 100 lines"
+ },
+ {
+  "id": "C037",
+  "title": "Tests are `test_<module>.c` with plain `assert`",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "C038",
+  "title": "One standard and the same warnings on every build",
+  "checked_by": "the build, with its flags read by the style checker"
+ },
+ {
+  "id": "C039",
+  "title": "Pointers become addresses only through the console's address helpers",
+  "checked_by": "the style checker"
+ }
+]

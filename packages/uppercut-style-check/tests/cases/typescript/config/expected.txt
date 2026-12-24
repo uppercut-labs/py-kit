@@ -1,0 +1,2 @@
+apps/weak/tsconfig.json:3: D003
+apps/shared/tsconfig.json:1: review D003

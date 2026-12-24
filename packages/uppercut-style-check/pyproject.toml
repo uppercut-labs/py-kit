@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-style-check"
+version = "1.0.0"
+description = "Checks source code against the Uppercut style guides: TypeScript, React, JavaScript, Python, Rust, Kotlin, Swift, Dart, Godot, C and C++, one finding per line with the guide's rule number."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["style", "lint", "typescript", "python", "rust", "kotlin", "swift", "dart", "gdscript", "c", "cpp"]
+dependencies = [
+  "ast-grep-py==0.51.4",
+  "tomli>=1.1; python_version < '3.11'",
+  "uppercut-c-style>=1.0.0,<2",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+
+[project.scripts]
+uppercut-style-check = "uppercut_style_check.cli:main"
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-style-check"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_style_check"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
+
+[tool.mypy]
+strict = true
+
+[tool.uppercut-style-check]
+exclude = ["tests/cases/*"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"

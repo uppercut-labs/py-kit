@@ -1,0 +1,4 @@
+include: package:lints/recommended.yaml
+analyzer: # expect: DF033
+  language:
+    strict-casts: true

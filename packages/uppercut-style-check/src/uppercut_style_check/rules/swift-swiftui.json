@@ -1,0 +1,177 @@
+[
+ {
+  "id": "SW001",
+  "title": "Write precise source-visible types",
+  "checked_by": "the style checker for simple bindings, function results and `$0`, and by review for how precise a type is"
+ },
+ {
+  "id": "SW002",
+  "title": "Choose binding semantics for mutable reference objects",
+  "checked_by": "the compiler (variable was never mutated), and by review"
+ },
+ {
+  "id": "SW003",
+  "title": "Use structs and enums for ordinary values",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW004",
+  "title": "Closed alternatives use associated-value enums",
+  "checked_by": "the style checker for enums declared in the project when the switch shows which one, by the compiler, and by review"
+ },
+ {
+  "id": "SW005",
+  "title": "Use optionals for one meaningful absence",
+  "checked_by": "the style checker for force unwraps and implicitly unwrapped types, and by review"
+ },
+ {
+  "id": "SW006",
+  "title": "Custom identity wrappers must carry a real constraint",
+  "checked_by": "the style checker for renamed scalars, and by review for one-field wrappers"
+ },
+ {
+  "id": "SW007",
+  "title": "Validate decoded data before granting domain authority",
+  "checked_by": "the style checker for `as!` and `try!`, and by review"
+ },
+ {
+  "id": "SW008",
+  "title": "Failure mechanisms communicate their actual jobs",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW009",
+  "title": "Assertions never replace release validation",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW010",
+  "title": "Protocols describe supported behavioral substitution",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW011",
+  "title": "Named behavior is a function or meaningful method",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW012",
+  "title": "Snapshot collections do not expose parallel writers",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW013",
+  "title": "Canonical state is writable through its owner",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW014",
+  "title": "Define the precise SwiftUI binding exception",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW015",
+  "title": "Place state at its real view, scene, or application lifetime",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW016",
+  "title": "Views render data and emit semantic intent",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW017",
+  "title": "Keep result builders and opaque types native",
+  "checked_by": "the style checker for functions and properties that return AnyView, and by review"
+ },
+ {
+  "id": "SW018",
+  "title": "Async view work follows identity and cancellation",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW019",
+  "title": "Structured tasks and unstructured tasks have different contracts",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW020",
+  "title": "Preserve cancellation and bound retry behavior",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW021",
+  "title": "Actors express isolation, not just scheduling intent",
+  "checked_by": "the style checker for nonisolated(unsafe) with no comment, by the compiler's strict concurrency checking, and by review"
+ },
+ {
+  "id": "SW022",
+  "title": "Transfer safe values across isolation boundaries",
+  "checked_by": "the style checker for @unchecked Sendable with no comment, by the compiler's strict concurrency checking, and by review"
+ },
+ {
+  "id": "SW023",
+  "title": "ARC and capture lists follow actual ownership",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW024",
+  "title": "Events, commands, and observation remain distinct",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW025",
+  "title": "Navigation state belongs to a scene, not an accidental singleton",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW026",
+  "title": "Persistence and model observation are separate responsibilities",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW027",
+  "title": "Identity and equality describe domain meaning",
+  "checked_by": "the style checker for a UUID made in a computed property, and by review"
+ },
+ {
+  "id": "SW028",
+  "title": "Use native accessible controls before gesture-only substitutes",
+  "checked_by": "the style checker for tap handlers on plain views, and by review"
+ },
+ {
+  "id": "SW029",
+  "title": "Desktop and mobile presentation remain scoped profiles",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW030",
+  "title": "Keep UIKit and AppKit bridges narrow",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW031",
+  "title": "Access levels expose a deliberate API",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW032",
+  "title": "Names and files reveal the semantic role",
+  "checked_by": "the style checker for names, and by review for what they mean and the feature layout"
+ },
+ {
+  "id": "SW033",
+  "title": "Keep formatting deterministic and comments substantive",
+  "checked_by": "the style checker for tabs and member indentation, by the pinned formatter, and by review for comments"
+ },
+ {
+  "id": "SW034",
+  "title": "Test values, owners, and native behavior at their real boundaries",
+  "checked_by": "review"
+ },
+ {
+  "id": "SW035",
+  "title": "Toolchain evidence is not interchangeable across targets",
+  "checked_by": "review"
+ }
+]

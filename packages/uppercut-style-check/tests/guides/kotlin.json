@@ -1,0 +1,201 @@
+{
+ "version": "1.0.0",
+ "rules": [
+  {
+   "id": "K001",
+   "title": "Write explicit, truthful types"
+  },
+  {
+   "id": "K002",
+   "title": "Separate binding stability, mutability, and ownership"
+  },
+  {
+   "id": "K003",
+   "title": "Value snapshots are immutable by design"
+  },
+  {
+   "id": "K004",
+   "title": "Keep callback intent beside the behavior"
+  },
+  {
+   "id": "K005",
+   "title": "Use data classes for values, classes for runtime owners"
+  },
+  {
+   "id": "K006",
+   "title": "Closed states use named sealed variants"
+  },
+  {
+   "id": "K007",
+   "title": "Complete consumers are exhaustive without catch-all branches"
+  },
+  {
+   "id": "K008",
+   "title": "Enums are appropriate for closed, payload-free choices"
+  },
+  {
+   "id": "K009",
+   "title": "Null has one clear meaning at each boundary"
+  },
+  {
+   "id": "K010",
+   "title": "Initialization timing is a contract"
+  },
+  {
+   "id": "K011",
+   "title": "Validate runtime input before claiming a domain value"
+  },
+  {
+   "id": "K012",
+   "title": "Failures communicate their actual meaning"
+  },
+  {
+   "id": "K013",
+   "title": "Abstraction must earn its place"
+  },
+  {
+   "id": "K014",
+   "title": "Use functions and scope constructs without hiding control flow"
+  },
+  {
+   "id": "K015",
+   "title": "State has one authoritative writer"
+  },
+  {
+   "id": "K016",
+   "title": "State, events, and commands are not interchangeable"
+  },
+  {
+   "id": "K017",
+   "title": "Dependencies are supplied at a composition boundary"
+  },
+  {
+   "id": "K018",
+   "title": "Coroutine lifetimes must match the work"
+  },
+  {
+   "id": "K019",
+   "title": "Cancellation remains cancellation"
+  },
+  {
+   "id": "K020",
+   "title": "Time and thread affinity stay explicit"
+  },
+  {
+   "id": "K021",
+   "title": "Lifecycle callbacks perform their own semantic jobs"
+  },
+  {
+   "id": "K022",
+   "title": "Compose renders state; it does not become the domain owner"
+  },
+  {
+   "id": "K023",
+   "title": "Composable APIs are small and explicit"
+  },
+  {
+   "id": "K024",
+   "title": "Effects and observations obey their lifecycle"
+  },
+  {
+   "id": "K025",
+   "title": "Stability declarations must be truthful"
+  },
+  {
+   "id": "K026",
+   "title": "TV components are the default for TV controls"
+  },
+  {
+   "id": "K027",
+   "title": "Focus is a behavioral contract"
+  },
+  {
+   "id": "K028",
+   "title": "Input follows the semantic owner"
+  },
+  {
+   "id": "K029",
+   "title": "Background playback belongs to a service"
+  },
+  {
+   "id": "K030",
+   "title": "Product capabilities remain product-specific"
+  },
+  {
+   "id": "K031",
+   "title": "Organize around features and ownership"
+  },
+  {
+   "id": "K032",
+   "title": "Boundaries are narrow, visible, and named"
+  },
+  {
+   "id": "K033",
+   "title": "Names reveal meaning rather than declaration categories"
+  },
+  {
+   "id": "K034",
+   "title": "Formatting has one deterministic owner"
+  },
+  {
+   "id": "K035",
+   "title": "Enforce what the tools can prove"
+  },
+  {
+   "id": "K036",
+   "title": "Test the smallest truthful boundary"
+  },
+  {
+   "id": "K037",
+   "title": "Build evidence is specific"
+  },
+  {
+   "id": "K038",
+   "title": "Agents preserve contracts and report reality"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "K001",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "internal fun boundedVolume(volume: Float): Float {\n    require(volume.isFinite()) { \"Volume must be finite\" }\n    return volume.coerceIn(0.0f, 1.0f)\n}\n\ninternal fun validateRetryLimit(retryLimit: Int): Unit {\n    require(retryLimit >= 0) { \"Retry limit must be nonnegative\" }\n}\n"
+  },
+  {
+   "rule": "K002",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "internal fun initialLabels(): List<String> {\n    val labels: MutableList<String> = mutableListOf()\n    labels.add(\"Live\")\n    return labels.toList()\n}\n"
+  },
+  {
+   "rule": "K004",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "val canDisplay: (TrackSummary) -> Boolean = { track: TrackSummary ->\n    track.title.isNotBlank()\n}\n"
+  },
+  {
+   "rule": "K006",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "internal data class TrackSummary(\n    val id: String,\n    val title: String,\n)\n\ninternal sealed interface PlaybackState {\n    data object Connecting : PlaybackState\n    data class Playing(val track: TrackSummary) : PlaybackState\n    data class Paused(val track: TrackSummary) : PlaybackState\n    data class Unavailable(val reason: UnavailableReason) : PlaybackState\n}\n"
+  },
+  {
+   "rule": "K007",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "internal fun playbackLabel(state: PlaybackState): String =\n    when (state) {\n        PlaybackState.Connecting -> \"Connecting\"\n        is PlaybackState.Playing -> \"Playing: ${state.track.title}\"\n        is PlaybackState.Paused -> \"Paused: ${state.track.title}\"\n        is PlaybackState.Unavailable -> \"Unavailable: ${state.reason}\"\n    }\n"
+  },
+  {
+   "rule": "K008",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "internal enum class UnavailableReason {\n    OFFLINE,\n    INVALID_FEED,\n}\n"
+  },
+  {
+   "rule": "K015",
+   "kind": "do",
+   "language": "kotlin",
+   "code": "private val _uiState: MutableStateFlow<PlaybackState> =\n    MutableStateFlow(PlaybackState.Connecting)\n\nval uiState: StateFlow<PlaybackState> = _uiState.asStateFlow()\n"
+  }
+ ]
+}

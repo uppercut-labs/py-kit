@@ -1,0 +1,205 @@
+{
+ "version": "1.0.0",
+ "rules": [
+  {
+   "id": "RS001",
+   "title": "Write explicit, precise contracts"
+  },
+  {
+   "id": "RS002",
+   "title": "Use native binding and borrowing semantics"
+  },
+  {
+   "id": "RS003",
+   "title": "Make snapshot and shared-state claims truthful"
+  },
+  {
+   "id": "RS004",
+   "title": "Structs and inherent methods are native value tools"
+  },
+  {
+   "id": "RS005",
+   "title": "Give closed states named enum variants"
+  },
+  {
+   "id": "RS006",
+   "title": "Complete consumers must remain exhaustive"
+  },
+  {
+   "id": "RS007",
+   "title": "Distinguish absence, alternatives, and failure"
+  },
+  {
+   "id": "RS008",
+   "title": "Custom scalars must earn their boundary"
+  },
+  {
+   "id": "RS009",
+   "title": "Validate the real input boundary"
+  },
+  {
+   "id": "RS010",
+   "title": "Functions and closures show their behavior contracts"
+  },
+  {
+   "id": "RS011",
+   "title": "Borrow for access and own for retention"
+  },
+  {
+   "id": "RS012",
+   "title": "Copies and clones have explicit meanings"
+  },
+  {
+   "id": "RS013",
+   "title": "Traits, generics, and dynamic dispatch must serve real variation"
+  },
+  {
+   "id": "RS014",
+   "title": "Use collections and iteration for the actual operation"
+  },
+  {
+   "id": "RS015",
+   "title": "Numbers, units, and conversions are deliberate"
+  },
+  {
+   "id": "RS016",
+   "title": "Preserve useful error identity and context"
+  },
+  {
+   "id": "RS017",
+   "title": "Panics are not ordinary error handling"
+  },
+  {
+   "id": "RS018",
+   "title": "Canonical state has one authoritative writer"
+  },
+  {
+   "id": "RS019",
+   "title": "Resources have owners and explicit completion"
+  },
+  {
+   "id": "RS020",
+   "title": "Shared ownership is a deliberate capability"
+  },
+  {
+   "id": "RS021",
+   "title": "Work has a completion and shutdown owner"
+  },
+  {
+   "id": "RS022",
+   "title": "Async contracts describe actual execution"
+  },
+  {
+   "id": "RS023",
+   "title": "Synchronization preserves semantic ownership"
+  },
+  {
+   "id": "RS024",
+   "title": "Dependencies enter through clear composition boundaries"
+  },
+  {
+   "id": "RS025",
+   "title": "Allow justified unsafe at explicit systems boundaries"
+  },
+  {
+   "id": "RS026",
+   "title": "Unsafe and FFI boundaries must establish their guarantees"
+  },
+  {
+   "id": "RS027",
+   "title": "Derives and macros must preserve the actual contract"
+  },
+  {
+   "id": "RS028",
+   "title": "Visibility and imports expose intentional APIs"
+  },
+  {
+   "id": "RS029",
+   "title": "Organize modules around features and owners"
+  },
+  {
+   "id": "RS030",
+   "title": "Names and comments explain meaning"
+  },
+  {
+   "id": "RS031",
+   "title": "Formatting has one deterministic owner"
+  },
+  {
+   "id": "RS032",
+   "title": "Toolchain and compatibility are repository contracts"
+  },
+  {
+   "id": "RS033",
+   "title": "Dependencies and features are deliberate"
+  },
+  {
+   "id": "RS034",
+   "title": "Gate useful checks without erasing house rules"
+  },
+  {
+   "id": "RS035",
+   "title": "Test the smallest truthful boundary"
+  },
+  {
+   "id": "RS036",
+   "title": "Agents preserve contracts and report what ran"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "RS001",
+   "kind": "do",
+   "language": "rust",
+   "code": "fn health_after_hit(health: u32, damage: u32) -> u32 {\n    health.saturating_sub(damage)\n}\n\nfn reset_attempts(attempts: &mut u32) -> () {\n    *attempts = 0;\n}\n"
+  },
+  {
+   "rule": "RS002",
+   "kind": "do",
+   "language": "rust",
+   "code": "fn initial_labels(is_live: bool) -> Vec<String> {\n    let mut labels: Vec<String> = vec![String::from(\"Library\")];\n    if is_live {\n        labels.push(String::from(\"Live\"));\n    }\n    labels\n}\n"
+  },
+  {
+   "rule": "RS005",
+   "kind": "do",
+   "language": "rust",
+   "code": "enum PlaybackState {\n    Connecting,\n    Playing { track_title: String },\n    Paused { track_title: String },\n    Unavailable { reason: UnavailableReason },\n}\n\nenum UnavailableReason {\n    Offline,\n    InvalidFeed,\n}\n"
+  },
+  {
+   "rule": "RS006",
+   "kind": "do",
+   "language": "rust",
+   "code": "enum RunState {\n    Queued,\n    Running,\n    Finished,\n}\n\nfn run_label(state: &RunState) -> &'static str {\n    match state {\n        RunState::Queued => \"Queued\",\n        RunState::Running => \"Running\",\n        RunState::Finished => \"Finished\",\n    }\n}\n"
+  },
+  {
+   "rule": "RS007",
+   "kind": "do",
+   "language": "rust",
+   "code": "#[derive(Debug, PartialEq, Eq)]\nenum RetryLimitError {\n    InvalidInteger,\n    TooLarge { maximum: u32 },\n}\n\nfn parse_retry_limit(raw: &str) -> Result<u32, RetryLimitError> {\n    let limit: u32 =\n        raw.parse::<u32>()\n            .map_err(|_error: std::num::ParseIntError| -> RetryLimitError {\n                RetryLimitError::InvalidInteger\n            })?;\n\n    if limit > 10 {\n        return Err(RetryLimitError::TooLarge { maximum: 10 });\n    }\n\n    Ok(limit)\n}\n"
+  },
+  {
+   "rule": "RS008",
+   "kind": "do",
+   "language": "rust",
+   "code": "#[derive(Debug, PartialEq, Eq)]\nstruct NonBlankTitle(String);\n\n#[derive(Debug, PartialEq, Eq)]\nstruct BlankTitle;\n\nimpl NonBlankTitle {\n    fn parse(value: String) -> Result<Self, BlankTitle> {\n        if value.trim().is_empty() {\n            return Err(BlankTitle);\n        }\n\n        Ok(Self(value))\n    }\n\n    fn as_str(&self) -> &str {\n        self.0.as_str()\n    }\n}\n"
+  },
+  {
+   "rule": "RS010",
+   "kind": "do",
+   "language": "rust",
+   "code": "fn prefixed_labels(labels: &[String], prefix: &str) -> Vec<String> {\n    let decorate = |label: &String| -> String { format!(\"{prefix}{label}\") };\n    labels.iter().map(decorate).collect()\n}\n"
+  },
+  {
+   "rule": "RS011",
+   "kind": "do",
+   "language": "rust",
+   "code": "fn first_label(labels: &[String]) -> Option<&str> {\n    labels\n        .first()\n        .map(|label: &String| -> &str { label.as_str() })\n}\n"
+  },
+  {
+   "rule": "RS018",
+   "kind": "do",
+   "language": "rust",
+   "code": "#[derive(Debug, PartialEq, Eq)]\nstruct TakeLimitReached;\n\nstruct Recorder {\n    completed_takes: u32,\n}\n\nimpl Recorder {\n    fn new() -> Self {\n        Self { completed_takes: 0 }\n    }\n\n    fn completed_takes(&self) -> u32 {\n        self.completed_takes\n    }\n\n    fn record_completed_take(&mut self) -> Result<(), TakeLimitReached> {\n        let next: u32 = self\n            .completed_takes\n            .checked_add(1)\n            .ok_or(TakeLimitReached)?;\n        self.completed_takes = next;\n        Ok(())\n    }\n}\n"
+  }
+ ]
+}

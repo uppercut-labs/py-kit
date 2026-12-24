@@ -1,0 +1,192 @@
+[
+ {
+  "id": "K001",
+  "title": "Write explicit, truthful types",
+  "checked_by": "the style checker for properties, function results and lambda parameters, and by review for how precise a type is"
+ },
+ {
+  "id": "K002",
+  "title": "Separate binding stability, mutability, and ownership",
+  "checked_by": "detekt (VarCouldBeVal), and by review"
+ },
+ {
+  "id": "K003",
+  "title": "Value snapshots are immutable by design",
+  "checked_by": "the style checker for data class fields, and by review for aliases kept behind a snapshot"
+ },
+ {
+  "id": "K004",
+  "title": "Keep callback intent beside the behavior",
+  "checked_by": "the style checker for implicit `it`, and by review"
+ },
+ {
+  "id": "K005",
+  "title": "Use data classes for values, classes for runtime owners",
+  "checked_by": "review"
+ },
+ {
+  "id": "K006",
+  "title": "Closed states use named sealed variants",
+  "checked_by": "review"
+ },
+ {
+  "id": "K007",
+  "title": "Complete consumers are exhaustive without catch-all branches",
+  "checked_by": "the style checker for enums and sealed types declared in the project, by the compiler, and by review for partial operations"
+ },
+ {
+  "id": "K008",
+  "title": "Enums are appropriate for closed, payload-free choices",
+  "checked_by": "the style checker for renamed scalars, and by review"
+ },
+ {
+  "id": "K009",
+  "title": "Null has one clear meaning at each boundary",
+  "checked_by": "the style checker for `!!`, and by review"
+ },
+ {
+  "id": "K010",
+  "title": "Initialization timing is a contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "K011",
+  "title": "Validate runtime input before claiming a domain value",
+  "checked_by": "review"
+ },
+ {
+  "id": "K012",
+  "title": "Failures communicate their actual meaning",
+  "checked_by": "review"
+ },
+ {
+  "id": "K013",
+  "title": "Abstraction must earn its place",
+  "checked_by": "review"
+ },
+ {
+  "id": "K014",
+  "title": "Use functions and scope constructs without hiding control flow",
+  "checked_by": "the style checker for stacked scope functions, and by review"
+ },
+ {
+  "id": "K015",
+  "title": "State has one authoritative writer",
+  "checked_by": "the style checker for exposed mutable flows, state and collections, and by review"
+ },
+ {
+  "id": "K016",
+  "title": "State, events, and commands are not interchangeable",
+  "checked_by": "review"
+ },
+ {
+  "id": "K017",
+  "title": "Dependencies are supplied at a composition boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "K018",
+  "title": "Coroutine lifetimes must match the work",
+  "checked_by": "the style checker for GlobalScope, and by review"
+ },
+ {
+  "id": "K019",
+  "title": "Cancellation remains cancellation",
+  "checked_by": "the style checker for broad catches around suspending calls it can see, and by review"
+ },
+ {
+  "id": "K020",
+  "title": "Time and thread affinity stay explicit",
+  "checked_by": "review"
+ },
+ {
+  "id": "K021",
+  "title": "Lifecycle callbacks perform their own semantic jobs",
+  "checked_by": "review"
+ },
+ {
+  "id": "K022",
+  "title": "Compose renders state; it does not become the domain owner",
+  "checked_by": "Compose lint (CoroutineCreationDuringComposition), and by review"
+ },
+ {
+  "id": "K023",
+  "title": "Composable APIs are small and explicit",
+  "checked_by": "the style checker for the names of UI composables, Compose lint (ModifierParameter), and by review"
+ },
+ {
+  "id": "K024",
+  "title": "Effects and observations obey their lifecycle",
+  "checked_by": "the style checker for collectAsState, and by review"
+ },
+ {
+  "id": "K025",
+  "title": "Stability declarations must be truthful",
+  "checked_by": "the style checker for @Stable and @Immutable on fields that change, and by review"
+ },
+ {
+  "id": "K026",
+  "title": "TV components are the default for TV controls",
+  "checked_by": "the style checker for mobile and TV Material mixed in one file, and by review"
+ },
+ {
+  "id": "K027",
+  "title": "Focus is a behavioral contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "K028",
+  "title": "Input follows the semantic owner",
+  "checked_by": "review"
+ },
+ {
+  "id": "K029",
+  "title": "Background playback belongs to a service",
+  "checked_by": "review"
+ },
+ {
+  "id": "K030",
+  "title": "Product capabilities remain product-specific",
+  "checked_by": "review"
+ },
+ {
+  "id": "K031",
+  "title": "Organize around features and ownership",
+  "checked_by": "the style checker for file and package names, and by review for the feature layout"
+ },
+ {
+  "id": "K032",
+  "title": "Boundaries are narrow, visible, and named",
+  "checked_by": "the style checker for wildcard imports, and by review for visibility"
+ },
+ {
+  "id": "K033",
+  "title": "Names reveal meaning rather than declaration categories",
+  "checked_by": "the style checker for names, and by review for what they mean"
+ },
+ {
+  "id": "K034",
+  "title": "Formatting has one deterministic owner",
+  "checked_by": "the style checker for tabs, member indentation and width, and by the pinned formatter"
+ },
+ {
+  "id": "K035",
+  "title": "Enforce what the tools can prove",
+  "checked_by": "the style checker for suppressions with no comment and floating dependency versions, and by review"
+ },
+ {
+  "id": "K036",
+  "title": "Test the smallest truthful boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "K037",
+  "title": "Build evidence is specific",
+  "checked_by": "review"
+ },
+ {
+  "id": "K038",
+  "title": "Agents preserve contracts and report reality",
+  "checked_by": "review"
+ }
+]

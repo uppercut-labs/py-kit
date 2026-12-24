@@ -1,0 +1,2 @@
+//{{NO_DEPENDENCIES}}
+#define IDR_MENU1 40004

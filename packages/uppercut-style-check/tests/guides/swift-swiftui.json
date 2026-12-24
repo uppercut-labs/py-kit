@@ -1,0 +1,165 @@
+{
+ "version": "1.0.0",
+ "rules": [
+  {
+   "id": "SW001",
+   "title": "Write precise source-visible types"
+  },
+  {
+   "id": "SW002",
+   "title": "Choose binding semantics for mutable reference objects"
+  },
+  {
+   "id": "SW003",
+   "title": "Use structs and enums for ordinary values"
+  },
+  {
+   "id": "SW004",
+   "title": "Closed alternatives use associated-value enums"
+  },
+  {
+   "id": "SW005",
+   "title": "Use optionals for one meaningful absence"
+  },
+  {
+   "id": "SW006",
+   "title": "Custom identity wrappers must carry a real constraint"
+  },
+  {
+   "id": "SW007",
+   "title": "Validate decoded data before granting domain authority"
+  },
+  {
+   "id": "SW008",
+   "title": "Failure mechanisms communicate their actual jobs"
+  },
+  {
+   "id": "SW009",
+   "title": "Assertions never replace release validation"
+  },
+  {
+   "id": "SW010",
+   "title": "Protocols describe supported behavioral substitution"
+  },
+  {
+   "id": "SW011",
+   "title": "Named behavior is a function or meaningful method"
+  },
+  {
+   "id": "SW012",
+   "title": "Snapshot collections do not expose parallel writers"
+  },
+  {
+   "id": "SW013",
+   "title": "Canonical state is writable through its owner"
+  },
+  {
+   "id": "SW014",
+   "title": "Define the precise SwiftUI binding exception"
+  },
+  {
+   "id": "SW015",
+   "title": "Place state at its real view, scene, or application lifetime"
+  },
+  {
+   "id": "SW016",
+   "title": "Views render data and emit semantic intent"
+  },
+  {
+   "id": "SW017",
+   "title": "Keep result builders and opaque types native"
+  },
+  {
+   "id": "SW018",
+   "title": "Async view work follows identity and cancellation"
+  },
+  {
+   "id": "SW019",
+   "title": "Structured tasks and unstructured tasks have different contracts"
+  },
+  {
+   "id": "SW020",
+   "title": "Preserve cancellation and bound retry behavior"
+  },
+  {
+   "id": "SW021",
+   "title": "Actors express isolation, not just scheduling intent"
+  },
+  {
+   "id": "SW022",
+   "title": "Transfer safe values across isolation boundaries"
+  },
+  {
+   "id": "SW023",
+   "title": "ARC and capture lists follow actual ownership"
+  },
+  {
+   "id": "SW024",
+   "title": "Events, commands, and observation remain distinct"
+  },
+  {
+   "id": "SW025",
+   "title": "Navigation state belongs to a scene, not an accidental singleton"
+  },
+  {
+   "id": "SW026",
+   "title": "Persistence and model observation are separate responsibilities"
+  },
+  {
+   "id": "SW027",
+   "title": "Identity and equality describe domain meaning"
+  },
+  {
+   "id": "SW028",
+   "title": "Use native accessible controls before gesture-only substitutes"
+  },
+  {
+   "id": "SW029",
+   "title": "Desktop and mobile presentation remain scoped profiles"
+  },
+  {
+   "id": "SW030",
+   "title": "Keep UIKit and AppKit bridges narrow"
+  },
+  {
+   "id": "SW031",
+   "title": "Access levels expose a deliberate API"
+  },
+  {
+   "id": "SW032",
+   "title": "Names and files reveal the semantic role"
+  },
+  {
+   "id": "SW033",
+   "title": "Keep formatting deterministic and comments substantive"
+  },
+  {
+   "id": "SW034",
+   "title": "Test values, owners, and native behavior at their real boundaries"
+  },
+  {
+   "id": "SW035",
+   "title": "Toolchain evidence is not interchangeable across targets"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "SW002",
+   "kind": "do",
+   "language": "swift",
+   "code": "final class Counter {\n    private(set) var value: Int = 0\n    func increment() -> Void { value += 1 }\n}\n\nfunc countOnce() -> Int {\n    let counter: Counter = Counter()\n    counter.increment()\n    return counter.value\n}\n"
+  },
+  {
+   "rule": "SW004",
+   "kind": "do",
+   "language": "swift",
+   "code": "enum SaveResult {\n    case saved(recordId: String)\n    case rejected(reason: String)\n}\n\nfunc resultLabel(_ result: SaveResult) -> String {\n    switch result {\n    case .saved(let recordId): return \"Saved: \\(recordId)\"\n    case .rejected(let reason): return \"Rejected: \\(reason)\"\n    }\n}\n"
+  },
+  {
+   "rule": "SW014",
+   "kind": "do",
+   "language": "swift",
+   "code": "import Observation\nimport SwiftUI\n\n@Observable\nfinal class TitleDraft {\n    var title: String = \"\"\n}\n\nstruct TitleEditor: View {\n    @Bindable var draft: TitleDraft\n    var body: some View {\n        TextField(\"Title\", text: $draft.title)\n    }\n}\n"
+  }
+ ]
+}

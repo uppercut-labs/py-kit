@@ -1,0 +1,159 @@
+{
+ "version": "1.0.0",
+ "rules": [
+  {
+   "id": "DF001",
+   "title": "Write explicit, truthful types"
+  },
+  {
+   "id": "DF002",
+   "title": "Choose the final policy for mutable local objects"
+  },
+  {
+   "id": "DF003",
+   "title": "Treat const as a language constant, not a runtime freeze call"
+  },
+  {
+   "id": "DF004",
+   "title": "Construct snapshots without mutable collection aliases"
+  },
+  {
+   "id": "DF005",
+   "title": "Use values for records and classes for continuing owners"
+  },
+  {
+   "id": "DF006",
+   "title": "Closed payload alternatives use sealed variants"
+  },
+  {
+   "id": "DF007",
+   "title": "Use enums for finite payload-free choices"
+  },
+  {
+   "id": "DF008",
+   "title": "Nullability represents deliberate absence"
+  },
+  {
+   "id": "DF009",
+   "title": "late and initialization timing require a lifecycle proof"
+  },
+  {
+   "id": "DF010",
+   "title": "Validate dynamic input before claiming an owned type"
+  },
+  {
+   "id": "DF011",
+   "title": "Failure results, exceptions, and bugs stay distinct"
+  },
+  {
+   "id": "DF012",
+   "title": "Assertions are not production validation"
+  },
+  {
+   "id": "DF013",
+   "title": "Interfaces are earned behavioral seams"
+  },
+  {
+   "id": "DF014",
+   "title": "Generics and code generation need concrete value"
+  },
+  {
+   "id": "DF015",
+   "title": "Functions and callback contracts stay explicit"
+  },
+  {
+   "id": "DF016",
+   "title": "State has one canonical writer"
+  },
+  {
+   "id": "DF017",
+   "title": "Choose whether Riverpod is a profile or a default"
+  },
+  {
+   "id": "DF018",
+   "title": "Riverpod observation and commands retain their jobs"
+  },
+  {
+   "id": "DF019",
+   "title": "Widgets present state; owners perform domain work"
+  },
+  {
+   "id": "DF020",
+   "title": "Widget identity and equality remain meaningful"
+  },
+  {
+   "id": "DF021",
+   "title": "Lifecycle callbacks each own one relationship phase"
+  },
+  {
+   "id": "DF022",
+   "title": "setState callbacks stay synchronous and focused"
+  },
+  {
+   "id": "DF023",
+   "title": "Check context validity after suspension, then check identity"
+  },
+  {
+   "id": "DF024",
+   "title": "Async contracts use Future and Stream deliberately"
+  },
+  {
+   "id": "DF025",
+   "title": "unawaited is not an error handler"
+  },
+  {
+   "id": "DF026",
+   "title": "Cancellation support must exist in the underlying operation"
+  },
+  {
+   "id": "DF027",
+   "title": "Dispose subscriptions and async cleanup through the correct owner"
+  },
+  {
+   "id": "DF028",
+   "title": "Keep time and execution affinity explicit"
+  },
+  {
+   "id": "DF029",
+   "title": "Persistence and routing do not define domain truth"
+  },
+  {
+   "id": "DF030",
+   "title": "Use native semantic controls and accessible presentation"
+  },
+  {
+   "id": "DF031",
+   "title": "Library privacy and names stay native"
+  },
+  {
+   "id": "DF032",
+   "title": "Organize code around features and semantic owners"
+  },
+  {
+   "id": "DF033",
+   "title": "Analyzer and formatter policy is specific and honest"
+  },
+  {
+   "id": "DF034",
+   "title": "Test values, widgets, and integrations separately"
+  },
+  {
+   "id": "DF035",
+   "title": "Agents preserve versions, platform scope, and evidence"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "DF002",
+   "kind": "do",
+   "language": "dart",
+   "code": "List<String> initialLabels() {\n  final List<String> labels = <String>[];\n  labels.add('Live');\n  return List<String>.unmodifiable(labels);\n}\n"
+  },
+  {
+   "rule": "DF006",
+   "kind": "do",
+   "language": "dart",
+   "code": "sealed class SaveResult {\n  const SaveResult();\n}\nfinal class Saved extends SaveResult {\n  const Saved({required this.recordId});\n  final String recordId;\n}\nfinal class Rejected extends SaveResult {\n  const Rejected({required this.reason});\n  final String reason;\n}\n\nString resultLabel(SaveResult result) => switch (result) {\n  Saved(recordId: final String recordId) => 'Saved: $recordId',\n  Rejected(reason: final String reason) => 'Rejected: $reason',\n};\n"
+  }
+ ]
+}

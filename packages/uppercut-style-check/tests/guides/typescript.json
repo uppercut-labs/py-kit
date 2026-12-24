@@ -1,0 +1,291 @@
+{
+ "version": "1.1.0",
+ "rules": [
+  {
+   "id": "D001",
+   "title": "Explicit types by default"
+  },
+  {
+   "id": "D002",
+   "title": "`const` means immutable; `let` means mutable"
+  },
+  {
+   "id": "D003",
+   "title": "Maximum practical compiler strictness"
+  },
+  {
+   "id": "D004",
+   "title": "Named domain states first; semantic nullish fallback"
+  },
+  {
+   "id": "D005",
+   "title": "`type` for data; `interface` for implementation contracts"
+  },
+  {
+   "id": "D006",
+   "title": "Name meaningful union variants"
+  },
+  {
+   "id": "D007",
+   "title": "Use a shared `assertNever` for exhaustiveness"
+  },
+  {
+   "id": "D008",
+   "title": "Owned unions use `kind`; external discriminators stay truthful"
+  },
+  {
+   "id": "D009",
+   "title": "Literal unions for closed scalar domains"
+  },
+  {
+   "id": "D010",
+   "title": "No unconstrained scalar wrapper types"
+  },
+  {
+   "id": "D011",
+   "title": "Match runtime validation APIs to the meaning of failure"
+  },
+  {
+   "id": "D012",
+   "title": "Untrusted values start as `unknown`"
+  },
+  {
+   "id": "D013",
+   "title": "Explicit annotations by default; use `satisfies` when precision helps"
+  },
+  {
+   "id": "D014",
+   "title": "Function declarations for named behavior; arrows for function values"
+  },
+  {
+   "id": "D015",
+   "title": "Keep callback parameter and return types explicit"
+  },
+  {
+   "id": "D016",
+   "title": "Use `as const` selectively for useful literal precision"
+  },
+  {
+   "id": "D017",
+   "title": "Do not use non-null assertions"
+  },
+  {
+   "id": "D018",
+   "title": "Freeze at runtime only when enforcement matters"
+  },
+  {
+   "id": "D019",
+   "title": "Generics must earn their place"
+  },
+  {
+   "id": "D020",
+   "title": "Prefer data and functions; classes represent continuing runtime objects"
+  },
+  {
+   "id": "D021",
+   "title": "Represent failure according to what it means"
+  },
+  {
+   "id": "D022",
+   "title": "Async structure should expose causality"
+  },
+  {
+   "id": "D023",
+   "title": "Keep module boundaries narrow and named"
+  },
+  {
+   "id": "D024",
+   "title": "Use semantic names with conventional TypeScript casing"
+  },
+  {
+   "id": "D025",
+   "title": "Automate formatting and enforce reliable rules in CI"
+  },
+  {
+   "id": "D026",
+   "title": "Use text and proper icons; emoji require an explicit request"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "D001",
+   "kind": "do",
+   "language": "ts",
+   "code": "type GameMode = \"arcade\" | \"story\" | \"training\";\n\nconst gameMode: GameMode = \"arcade\";\nconst maxLives: number = 3;\n\nfunction calculateScore(distance: number, boosts: number): number {\n  const distanceScore: number = distance * 10;\n  const boostScore: number = boosts * 100;\n  return distanceScore + boostScore;\n}\n"
+  },
+  {
+   "rule": "D002",
+   "kind": "do",
+   "language": "ts",
+   "code": "type SamplingConfig = {\n  readonly temperature: number;\n  readonly maxTokens: number;\n};\n\ntype AgentConfig = {\n  readonly model: string;\n  readonly sampling: SamplingConfig;\n  readonly enabledTools: readonly string[];\n};\n\nconst config: AgentConfig = {\n  model: \"arena-coach\",\n  sampling: { temperature: 0.2, maxTokens: 1024 },\n  enabledTools: [\"replay-search\"],\n};\n"
+  },
+  {
+   "rule": "D002",
+   "kind": "do",
+   "language": "ts",
+   "code": "type PlayerState = {\n  readonly playerId: string;\n  readonly maxHealth: number;\n  health: number;\n};\n\nlet player: PlayerState = {\n  playerId: \"cube-1\",\n  maxHealth: 100,\n  health: 100,\n};\n\nplayer.health = 80;\n"
+  },
+  {
+   "rule": "D003",
+   "kind": "do",
+   "language": "ts",
+   "code": "type EnemyDefinition = {\n  readonly name: string;\n};\n\nconst enemies: readonly EnemyDefinition[] = [];\nconst firstEnemy: EnemyDefinition | undefined = enemies[0];\n\nfunction enemyLabel(enemy: EnemyDefinition | undefined): string {\n  if (enemy === undefined) {\n    return \"No enemy selected\";\n  }\n  return enemy.name;\n}\n"
+  },
+  {
+   "rule": "D004",
+   "kind": "do",
+   "language": "ts",
+   "code": "type EnemyDefinition = {\n  readonly name: string;\n};\n\ntype UnlockedState = {\n  readonly kind: \"unlocked\";\n};\n\ntype LockedState = {\n  readonly kind: \"locked\";\n  readonly target: EnemyDefinition;\n};\n\ntype LockOnState = UnlockedState | LockedState;\n\nlet lockOn: LockOnState = { kind: \"unlocked\" };\nlockOn = { kind: \"locked\", target: { name: \"Training dummy\" } };\n"
+  },
+  {
+   "rule": "D005",
+   "kind": "do",
+   "language": "ts",
+   "code": "type ReplayRequest = {\n  readonly replayId: string;\n};\n\ntype CoachReply = {\n  readonly advice: string;\n};\n\ninterface ReplayAnalyzer {\n  analyze(request: ReplayRequest): Promise<CoachReply>;\n}\n"
+  },
+  {
+   "rule": "D006",
+   "kind": "do",
+   "language": "ts",
+   "code": "type AddChipsEffect = {\n  readonly kind: \"add-chips\";\n  readonly chips: number;\n};\n\ntype AddMultEffect = {\n  readonly kind: \"add-mult\";\n  readonly mult: number;\n};\n\ntype MultiplyMultEffect = {\n  readonly kind: \"multiply-mult\";\n  readonly factor: number;\n};\n\ntype JokerEffect = AddChipsEffect | AddMultEffect | MultiplyMultEffect;\ntype AdditiveEffect = AddChipsEffect | AddMultEffect;\n\nconst effects: readonly JokerEffect[] = [\n  { kind: \"add-chips\", chips: 25 },\n  { kind: \"add-mult\", mult: 3 },\n];\n"
+  },
+  {
+   "rule": "D007",
+   "kind": "do",
+   "language": "ts",
+   "code": "type AddChipsEffect = {\n  readonly kind: \"add-chips\";\n  readonly chips: number;\n};\n\ntype AddMultEffect = {\n  readonly kind: \"add-mult\";\n  readonly mult: number;\n};\n\ntype JokerEffect = AddChipsEffect | AddMultEffect;\n\nfunction assertNever(value: never): never {\n  throw new Error(\"Unexpected union variant\");\n}\n\nfunction effectLabel(effect: JokerEffect): string {\n  switch (effect.kind) {\n    case \"add-chips\":\n      return `+${effect.chips} chips`;\n    case \"add-mult\":\n      return `+${effect.mult} Mult`;\n    default:\n      return assertNever(effect);\n  }\n}\n"
+  },
+  {
+   "rule": "D008",
+   "kind": "do",
+   "language": "ts",
+   "code": "// Suppose this provider's wire contract uses event_type.\ntype ProviderFinishedEvent = {\n  readonly event_type: \"run.finished\";\n  readonly reply: string;\n};\n\ntype CompletedAgentEvent = {\n  readonly kind: \"completed\";\n  readonly output: string;\n};\n\nfunction normalizeProviderEvent(\n  event: ProviderFinishedEvent,\n): CompletedAgentEvent {\n  return { kind: \"completed\", output: event.reply };\n}\n"
+  },
+  {
+   "rule": "D009",
+   "kind": "do",
+   "language": "ts",
+   "code": "type JokerRarity = \"common\" | \"uncommon\" | \"rare\" | \"legendary\";\n\nconst rarity: JokerRarity = \"rare\";\nconst JOKER_RARITIES: readonly JokerRarity[] = [\n  \"common\",\n  \"uncommon\",\n  \"rare\",\n  \"legendary\",\n];\n"
+  },
+  {
+   "rule": "D010",
+   "kind": "do",
+   "language": "ts",
+   "code": "type ReplayId = `replay_${string}`;\n\nfunction replayFileName(replayId: ReplayId): string {\n  return `${replayId}.slp`;\n}\n\nconst replayId: ReplayId = \"replay_finals-1\";\n"
+  },
+  {
+   "rule": "D011",
+   "kind": "do",
+   "language": "ts",
+   "code": "type ReplayId = `replay_${string}`;\n\nfunction isReplayId(value: unknown): value is ReplayId {\n  return typeof value === \"string\" && value.startsWith(\"replay_\");\n}\n\nfunction parseReplayId(value: unknown): ReplayId {\n  if (!isReplayId(value)) {\n    throw new Error(\"Expected a replay_ identifier\");\n  }\n  return value;\n}\n"
+  },
+  {
+   "rule": "D011",
+   "kind": "do",
+   "language": "ts",
+   "code": "type NonBlankPrompt = string & {\n  readonly __validatedNonBlankPrompt: unique symbol;\n};\n\ntype ValidPrompt = {\n  readonly kind: \"valid\";\n  readonly value: NonBlankPrompt;\n};\n\ntype InvalidPrompt = {\n  readonly kind: \"invalid\";\n  readonly reason: \"not-a-string\" | \"blank\";\n};\n\ntype PromptParseResult = ValidPrompt | InvalidPrompt;\n\nfunction parsePrompt(value: unknown): PromptParseResult {\n  if (typeof value !== \"string\") {\n    return { kind: \"invalid\", reason: \"not-a-string\" };\n  }\n  if (value.trim().length === 0) {\n    return { kind: \"invalid\", reason: \"blank\" };\n  }\n  // Runtime proof immediately above establishes this branded invariant.\n  return { kind: \"valid\", value: value as NonBlankPrompt };\n}\n"
+  },
+  {
+   "rule": "D012",
+   "kind": "do",
+   "language": "ts",
+   "code": "// This ambient declaration represents an externally owned SDK typing defect.\ndeclare function readLegacyProviderReply(): any;\n\nfunction parseCoachReply(value: unknown): string {\n  if (typeof value !== \"string\") {\n    throw new Error(\"Expected a text coaching reply\");\n  }\n  return value;\n}\n\nfunction loadCoachReply(): string {\n  const rawReply: unknown = readLegacyProviderReply();\n  return parseCoachReply(rawReply);\n}\n"
+  },
+  {
+   "rule": "D013",
+   "kind": "do",
+   "language": "ts",
+   "code": "type ReplayRoute = {\n  readonly path: string;\n  readonly requiresAuth: boolean;\n};\n\nconst REPLAY_ROUTES = {\n  library: { path: \"/replay-library\", requiresAuth: false },\n  analysis: { path: \"/replay-analysis\", requiresAuth: true },\n} as const satisfies Readonly<Record<string, ReplayRoute>>;\n\ntype ReplayScreen = keyof typeof REPLAY_ROUTES;\nconst initialScreen: ReplayScreen = \"library\";\n"
+  },
+  {
+   "rule": "D014",
+   "kind": "do",
+   "language": "ts",
+   "code": "type EnemyDefinition = {\n  readonly name: string;\n  readonly isVisible: boolean;\n};\n\nfunction calculateDamage(baseDamage: number, multiplier: number): number {\n  return baseDamage * multiplier;\n}\n\nconst enemies: readonly EnemyDefinition[] = [\n  { name: \"Training dummy\", isVisible: true },\n];\n\nconst visibleEnemies: readonly EnemyDefinition[] = enemies.filter(\n  (enemy: EnemyDefinition): boolean => enemy.isVisible,\n);\n"
+  },
+  {
+   "rule": "D015",
+   "kind": "do",
+   "language": "ts",
+   "code": "type PlayerSummary = {\n  readonly name: string;\n  readonly isActive: boolean;\n};\n\nconst players: readonly PlayerSummary[] = [];\nconst activePlayers: readonly PlayerSummary[] = players.filter(\n  (player: PlayerSummary): boolean => player.isActive,\n);\n"
+  },
+  {
+   "rule": "D016",
+   "kind": "do",
+   "language": "ts",
+   "code": "type Direction = \"up\" | \"down\" | \"left\" | \"right\";\n\nconst DIRECTIONS = [\n  \"up\",\n  \"down\",\n  \"left\",\n  \"right\",\n] as const satisfies readonly Direction[];\n\nconst firstDirection: \"up\" = DIRECTIONS[0];\nconst ORIGIN: readonly [0, 0] = [0, 0];\n"
+  },
+  {
+   "rule": "D017",
+   "kind": "do",
+   "language": "ts",
+   "code": "type PlayerSummary = {\n  readonly playerId: string;\n  readonly name: string;\n};\n\nfunction requirePlayer(\n  players: readonly PlayerSummary[],\n  playerId: string,\n): PlayerSummary {\n  const player: PlayerSummary | undefined = players.find(\n    (candidate: PlayerSummary): boolean => candidate.playerId === playerId,\n  );\n  if (player === undefined) {\n    throw new Error(\"Player not found\");\n  }\n  return player;\n}\n"
+  },
+  {
+   "rule": "D018",
+   "kind": "do",
+   "language": "ts",
+   "code": "type AgentConfig = {\n  readonly model: string;\n  readonly retries: number;\n};\n\nconst config: AgentConfig = Object.freeze({\n  model: \"arena-coach\",\n  retries: 3,\n});\n"
+  },
+  {
+   "rule": "D019",
+   "kind": "do",
+   "language": "ts",
+   "code": "type PlayerSummary = {\n  readonly name: string;\n};\n\ntype CoachTip = {\n  readonly advice: string;\n};\n\nfunction firstOrUndefined<T>(values: readonly T[]): T | undefined {\n  return values[0];\n}\n\nconst players: readonly PlayerSummary[] = [{ name: \"Gohan\" }];\nconst tips: readonly CoachTip[] = [{ advice: \"Review your landing choices\" }];\nconst firstPlayer: PlayerSummary | undefined = firstOrUndefined(players);\nconst firstTip: CoachTip | undefined = firstOrUndefined(tips);\n"
+  },
+  {
+   "rule": "D020",
+   "kind": "do",
+   "language": "ts",
+   "code": "type PlayerState = {\n  readonly playerId: string;\n  readonly maxHealth: number;\n  readonly health: number;\n};\n\nfunction applyDamage(player: PlayerState, damage: number): PlayerState {\n  if (!Number.isFinite(damage) || damage < 0) {\n    throw new Error(\"Damage must be finite and nonnegative\");\n  }\n  return { ...player, health: Math.max(0, player.health - damage) };\n}\n"
+  },
+  {
+   "rule": "D020",
+   "kind": "do",
+   "language": "ts",
+   "code": "interface ReplayConnection {\n  send(command: string): void;\n  close(): void;\n}\n\nclass BrowserReplayConnection implements ReplayConnection {\n  private readonly socket: WebSocket;\n  private isClosed: boolean;\n\n  constructor(url: string) {\n    this.socket = new WebSocket(url);\n    this.isClosed = false;\n  }\n\n  send(command: string): void {\n    if (this.isClosed || this.socket.readyState !== WebSocket.OPEN) {\n      throw new Error(\"Replay connection is not open\");\n    }\n    this.socket.send(command);\n  }\n\n  close(): void {\n    if (this.isClosed) {\n      return;\n    }\n    this.isClosed = true;\n    this.socket.close();\n  }\n}\n"
+  },
+  {
+   "rule": "D021",
+   "kind": "do",
+   "language": "ts",
+   "code": "type LobbyJoined = {\n  readonly kind: \"joined\";\n  readonly slot: number;\n};\n\ntype LobbyFull = {\n  readonly kind: \"full\";\n  readonly capacity: number;\n};\n\ntype JoinLobbyResult = LobbyJoined | LobbyFull;\n\nfunction joinLobby(playerCount: number, capacity: number): JoinLobbyResult {\n  if (!Number.isSafeInteger(playerCount) || playerCount < 0) {\n    throw new Error(\"Invalid player count\");\n  }\n  if (!Number.isSafeInteger(capacity) || capacity < 1) {\n    throw new Error(\"Invalid lobby capacity\");\n  }\n  if (playerCount >= capacity) {\n    return { kind: \"full\", capacity };\n  }\n  return { kind: \"joined\", slot: playerCount + 1 };\n}\n"
+  },
+  {
+   "rule": "D022",
+   "kind": "do",
+   "language": "ts",
+   "code": "type ReplaySummary = {\n  readonly replayId: string;\n};\n\ntype CoachTip = {\n  readonly advice: string;\n};\n\ninterface ReplayAnalysisSource {\n  loadReplay(replayId: string): Promise<ReplaySummary>;\n  loadTip(replayId: string): Promise<CoachTip>;\n}\n\nasync function loadAnalysis(\n  source: ReplayAnalysisSource,\n  replayId: string,\n): Promise<readonly [ReplaySummary, CoachTip]> {\n  const [replay, tip]: readonly [ReplaySummary, CoachTip] = await Promise.all([\n    source.loadReplay(replayId),\n    source.loadTip(replayId),\n  ]);\n  return [replay, tip];\n}\n"
+  },
+  {
+   "rule": "D022",
+   "kind": "do",
+   "language": "ts",
+   "code": "interface TaskSupervisor {\n  // The implementation owns rejection handling and task lifetime.\n  detach(task: Promise<void>): void;\n}\n\ninterface ReplayTelemetry {\n  send(replayId: string): Promise<void>;\n}\n\nfunction reportReplayViewed(\n  supervisor: TaskSupervisor,\n  telemetry: ReplayTelemetry,\n  replayId: string,\n): void {\n  supervisor.detach(telemetry.send(replayId));\n}\n"
+  },
+  {
+   "rule": "D023",
+   "kind": "do",
+   "language": "ts",
+   "code": "// file: replay-types.ts\nexport type ReplaySummary = {\n  readonly replayId: string;\n  readonly label: string;\n};\n"
+  },
+  {
+   "rule": "D023",
+   "kind": "do",
+   "language": "ts",
+   "code": "// file: replay-label.ts\nimport type { ReplaySummary } from \"./replay-types\";\n\nfunction normalizeLabel(label: string): string {\n  return label.trim();\n}\n\nexport function replayLabel(replay: ReplaySummary): string {\n  return normalizeLabel(replay.label);\n}\n"
+  },
+  {
+   "rule": "D023",
+   "kind": "do",
+   "language": "ts",
+   "code": "// file: replay-api.ts\nexport { replayLabel } from \"./replay-label\";\nexport type { ReplaySummary } from \"./replay-types\";\n"
+  },
+  {
+   "rule": "D024",
+   "kind": "do",
+   "language": "ts",
+   "code": "type AgentEndpoint = {\n  readonly apiUrl: string;\n  readonly isEnabled: boolean;\n};\n\nconst DEFAULT_REQUEST_TIMEOUT_MS: number = 30_000;\nconst endpoints: readonly AgentEndpoint[] = [];\nconst canRequestAdvice: boolean = endpoints.length > 0;\n\nfunction endpointUrl(endpoint: AgentEndpoint): string {\n  return endpoint.apiUrl;\n}\n"
+  }
+ ]
+}

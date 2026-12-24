@@ -1,0 +1,2 @@
+player/player.tscn:4: G003
+player/player.tscn:7: G007
