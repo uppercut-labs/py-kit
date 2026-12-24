@@ -178,6 +178,9 @@ def test_rules_lists_how_each_rule_is_checked(capsys: pytest.CaptureFixture[str]
     assert main(["--rules", "cobol"]) == 2
 
 
-def test_an_octal_constant_does_not_stop_the_run(tmp_path: Path) -> None:
-    write(tmp_path, flags_dot_h="#ifndef GAME_FLAGS_H\n#define GAME_FLAGS_H\n#define FLAG_UPPER 01\n#endif\n")
-    assert (3, "C017") in rules(check_path(tmp_path))
+def test_an_octal_constant_is_read_as_octal(tmp_path: Path) -> None:
+    loop: str = (
+        "static void slots_reset(void) {\n    for (i32 slot = 0; slot < SLOTS; ++slot) {\n        slot_reset(slot);\n    }\n}\n"
+    )
+    write(tmp_path, slots_dot_c=f"#define SLOTS 010\n{loop}")
+    assert (3, "C006") in rules(check_path(tmp_path))
