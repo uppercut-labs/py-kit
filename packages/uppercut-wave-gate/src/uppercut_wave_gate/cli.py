@@ -65,6 +65,17 @@ def config_from_args(args: argparse.Namespace, settings: Optional[Dict[str, Any]
     )
 
 
+def split_command(command: str, windows: bool = sys.platform == "win32") -> List[str]:
+    """Splits a command line into words and removes the quotes around them. On Windows a backslash separates
+    folders, so it is kept as it is instead of escaping the next character."""
+    lexer = shlex.shlex(command, posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    if windows:
+        lexer.escape = ""
+    return list(lexer)
+
+
 def main(argv: Optional[Sequence[str]] = None, runner: Optional[Runner] = None) -> int:
     """The command. Without `runner`, `--runner-cmd` is required and names the command that calls the model:
     it gets the piece text on standard input and prints the output. `{host}`, `{model}`, `{prompt_file}` and
@@ -80,7 +91,7 @@ def main(argv: Optional[Sequence[str]] = None, runner: Optional[Runner] = None) 
         if runner is None:
             if not args.runner_cmd:
                 raise WaveError("--runner-cmd is required (or pass a runner to main())")
-            words: List[str] = shlex.split(args.runner_cmd, posix=sys.platform != "win32")
+            words = split_command(args.runner_cmd)
 
             def build(call: Call) -> List[str]:
                 values = {"host": call.worker.host, "model": call.worker.model, "prompt_file": cfg.prompt,
