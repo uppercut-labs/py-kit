@@ -1,0 +1,147 @@
+[
+ {
+  "id": "JS001",
+  "title": "Choose where new checked JavaScript belongs",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS002",
+  "title": "Use TypeScript-supported JSDoc as a real contract",
+  "checked_by": "the style checker for @param and @returns on functions and class methods, and by tsc (checkJs)"
+ },
+ {
+  "id": "JS003",
+  "title": "Keep source-visible contracts even without annotation syntax",
+  "checked_by": "the style checker for variables, fields, named function values and vague JSDoc types, and by review for inline callbacks"
+ },
+ {
+  "id": "JS004",
+  "title": "Shared contract placement is an explicit authoring choice",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS005",
+  "title": "Preserve the stronger const/let convention",
+  "checked_by": "the style checker for a const changed through its own name, and by review"
+ },
+ {
+  "id": "JS006",
+  "title": "Name data shapes and their variants",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS007",
+  "title": "Complete consumers retain assertNever",
+  "checked_by": "the style checker for a switch on `kind` with no default, by tsc (checkJs) in assertNever, and by review"
+ },
+ {
+  "id": "JS008",
+  "title": "Use literal domains without fake runtime enums",
+  "checked_by": "the style checker for typedefs of a bare primitive, and by review"
+ },
+ {
+  "id": "JS009",
+  "title": "Keep null and undefined meanings deliberate",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS010",
+  "title": "Raw runtime input begins as unknown",
+  "checked_by": "the style checker for types written on JSON.parse and .json(), and by review"
+ },
+ {
+  "id": "JS011",
+  "title": "Assertions and satisfies retain their distinct meanings",
+  "checked_by": "tsc (checkJs), and by review"
+ },
+ {
+  "id": "JS012",
+  "title": "Use named declarations for named behavior",
+  "checked_by": "the style checker for arrows and function expressions that name a module's behavior and for one-expression blocks, and by review"
+ },
+ {
+  "id": "JS013",
+  "title": "Behavioral capabilities do not require classes",
+  "checked_by": "the style checker for classes with no state outside tests, and by review"
+ },
+ {
+  "id": "JS014",
+  "title": "Generics express supported variation",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS015",
+  "title": "Failures follow the operation contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS016",
+  "title": "Async returns and callback adaptation stay explicit",
+  "checked_by": "the style checker for `void call()` with no catch in sight, by typescript-eslint (no-floating-promises with ignoreVoid off), and by review"
+ },
+ {
+  "id": "JS017",
+  "title": "Cancellation, concurrency, and retries are real policies",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS018",
+  "title": "State has one writer and explicit readers",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS019",
+  "title": "Own resources and listener relationships",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS020",
+  "title": "Use one clock for each timed responsibility",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS021",
+  "title": "Module and runtime configuration must agree",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS022",
+  "title": "Static checking must include the files it claims to cover",
+  "checked_by": "the style checker for checkJs in the project's tsconfig.json or jsconfig.json, and by review of the files it includes"
+ },
+ {
+  "id": "JS023",
+  "title": "Keep the type checker independent of formatting and lint",
+  "checked_by": "the style checker for suppressions that are blanket or unexplained, by the project's formatter, linter and tsc in CI, and by review"
+ },
+ {
+  "id": "JS024",
+  "title": "Persist and migrate data through an intentional adapter",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS025",
+  "title": "Scripts are applications with side effects, not disposable exceptions",
+  "checked_by": "the style checker for shell commands built from values, and by review"
+ },
+ {
+  "id": "JS026",
+  "title": "Organize modules around feature ownership",
+  "checked_by": "the style checker for default exports, export *, casing and file names, and by review"
+ },
+ {
+  "id": "JS027",
+  "title": "Test both runtime behavior and rejected static operations",
+  "checked_by": "tests, and by review"
+ },
+ {
+  "id": "JS028",
+  "title": "Agents must not turn checked JavaScript into unchecked convenience",
+  "checked_by": "review"
+ },
+ {
+  "id": "JS029",
+  "title": "Use text and proper icons; emoji require an explicit request",
+  "checked_by": "the style checker for characters and escapes in strings and templates outside tests, and by review of the rendered page"
+ }
+]

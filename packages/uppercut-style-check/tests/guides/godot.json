@@ -1,0 +1,173 @@
+{
+ "version": "1.0.1",
+ "rules": [
+  {
+   "id": "G001",
+   "title": "Write explicit static types by default"
+  },
+  {
+   "id": "G002",
+   "title": "Enforce maximum practical static safety"
+  },
+  {
+   "id": "G003",
+   "title": "Follow Godot naming and give types real identity"
+  },
+  {
+   "id": "G004",
+   "title": "Keep declarations in Godot's role-first order"
+  },
+  {
+   "id": "G005",
+   "title": "Acquire Node references according to relationship semantics"
+  },
+  {
+   "id": "G006",
+   "title": "Export only intentional authoring configuration"
+  },
+  {
+   "id": "G007",
+   "title": "Connect signals in code at the relationship-owning boundary"
+  },
+  {
+   "id": "G008",
+   "title": "Commands and queries are calls; events are signals"
+  },
+  {
+   "id": "G009",
+   "title": "Give self-contained composed game objects their own scenes"
+  },
+  {
+   "id": "G010",
+   "title": "Compose by default; inheritance must prove is-a"
+  },
+  {
+   "id": "G011",
+   "title": "Use the lightest truthful runtime representation"
+  },
+  {
+   "id": "G012",
+   "title": "State flows through one authoritative owner"
+  },
+  {
+   "id": "G013",
+   "title": "Autoloads are exceptional global infrastructure"
+  },
+  {
+   "id": "G014",
+   "title": "Groups represent semantic sets, not hidden services"
+  },
+  {
+   "id": "G015",
+   "title": "Give each lifecycle callback one semantic job"
+  },
+  {
+   "id": "G016",
+   "title": "Give each time-based responsibility one semantic clock"
+  },
+  {
+   "id": "G017",
+   "title": "Route input by semantic ownership"
+  },
+  {
+   "id": "G018",
+   "title": "Use await for short, owned, linear sequences"
+  },
+  {
+   "id": "G019",
+   "title": "Let loading communicate ownership and timing"
+  },
+  {
+   "id": "G020",
+   "title": "Spawn at an explicit ownership boundary"
+  },
+  {
+   "id": "G021",
+   "title": "Distinguish bugs, expected failures, and diagnostics"
+  },
+  {
+   "id": "G022",
+   "title": "Organize res:// by game concept and ownership"
+  },
+  {
+   "id": "G023",
+   "title": "Test public behavior; isolate tool and debug code"
+  },
+  {
+   "id": "G024",
+   "title": "Automate only what tools can actually prove"
+  },
+  {
+   "id": "G025",
+   "title": "Agents preserve semantic ownership and verify reality"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "G001",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "@export var move_speed: float = 240.0\nvar _input_direction: Vector2 = Vector2.ZERO\n\nfunc _physics_process(delta: float) -> void:\n\tvar direction: Vector2 = _input_direction\n"
+  },
+  {
+   "rule": "G003",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "class_name PlayerController\nextends CharacterBody2D\n"
+  },
+  {
+   "rule": "G005",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "@onready var _health_bar: ProgressBar = %HealthBar\n@onready var _collision_shape: CollisionShape2D = $CollisionShape\n"
+  },
+  {
+   "rule": "G006",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "@export_range(1, 20, 1)\nvar max_health: int = 5\n\nvar _current_health: int = 5\n"
+  },
+  {
+   "rule": "G007",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "func _ready() -> void:\n\t_health.health_depleted.connect(_audio.play_death_sound)\n"
+  },
+  {
+   "rule": "G008",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "_weapon.fire()\nvar damage: int = _weapon.calculate_damage()\n"
+  },
+  {
+   "rule": "G008",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "signal health_depleted\n\nfunc take_damage(amount: int) -> void:\n\t# Mutate owned state first.\n\tif _health == 0:\n\t\thealth_depleted.emit()\n"
+  },
+  {
+   "rule": "G012",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "_health.take_damage(2)\n_weapon.consume_ammo(1)\n_door.unlock()\n"
+  },
+  {
+   "rule": "G013",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "QuestSystem.complete_quest(quest_id)\n"
+  },
+  {
+   "rule": "G014",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "const GROUP_ENEMIES: StringName = &\"enemies\"\n\nfunc count_enemies() -> int:\n\tvar enemies: Array[Node] = get_tree().get_nodes_in_group(\n\t\tGROUP_ENEMIES,\n\t)\n\treturn enemies.size()\n"
+  },
+  {
+   "rule": "G018",
+   "kind": "do",
+   "language": "gdscript",
+   "code": "func play_intro() -> void:\n\t_animation_player.play(&\"intro\")\n\tawait _animation_player.animation_finished\n\t_enable_player_control()\n"
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+tests/pad_test.cpp:1: CPP037

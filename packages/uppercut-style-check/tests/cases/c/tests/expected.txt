@@ -1,0 +1,2 @@
+tests/test_menu.c:1: C037
+tests/pad_test.c:1: C037

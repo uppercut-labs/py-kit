@@ -1,0 +1,4 @@
+[package] # expect: RS034
+name = "example"
+version = "1.0.0"
+edition = "2024"

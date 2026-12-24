@@ -1,0 +1,172 @@
+[
+ {
+  "id": "RX001",
+  "title": "Keep the TypeScript contract intact",
+  "checked_by": "tsc and the TypeScript checks (D001, D012, D013, D015, D017), and by review"
+ },
+ {
+  "id": "RX002",
+  "title": "Return the render contract actually promised",
+  "checked_by": "the style checker for React.FC and JSX.Element, and by review"
+ },
+ {
+  "id": "RX003",
+  "title": "Treat props as small, named contracts",
+  "checked_by": "the style checker for writable fields in *Props types, and by review"
+ },
+ {
+  "id": "RX004",
+  "title": "Use named functions and exports; preserve framework entry points",
+  "checked_by": "the TypeScript checks (D014, D023, D024), and by review"
+ },
+ {
+  "id": "RX005",
+  "title": "Use library generics without creating a house hook framework",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX006",
+  "title": "Separate render bindings from live hook handles",
+  "checked_by": "the TypeScript checks (D002), which leave these three hooks alone"
+ },
+ {
+  "id": "RX007",
+  "title": "State is a render snapshot, not a mutable record",
+  "checked_by": "the style checker for changes made through the state variable, and by review"
+ },
+ {
+  "id": "RX008",
+  "title": "Model related alternatives as named variants",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX009",
+  "title": "Use reducers for coupled transitions, not ceremonial actions",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX010",
+  "title": "Keep derived values derived",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX011",
+  "title": "Separate editable drafts from committed data",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX012",
+  "title": "Commands go through semantic callbacks",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX013",
+  "title": "A custom hook owns a coherent relationship",
+  "checked_by": "the style checker for components declared inside or called like functions, by eslint-plugin-react-hooks (rules-of-hooks), and by review"
+ },
+ {
+  "id": "RX014",
+  "title": "Context distributes dependencies; it does not justify global state",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX015",
+  "title": "Adapt external stores with a truthful snapshot contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX016",
+  "title": "Rendering must not perform observable work",
+  "checked_by": "the style checker for requests, storage writes and listeners in the body of a component or hook, and by review"
+ },
+ {
+  "id": "RX017",
+  "title": "Effects synchronize external relationships",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX018",
+  "title": "Dependencies and cleanup describe actual lifetime",
+  "checked_by": "the style checker for async effect callbacks and silenced dependency warnings, by eslint-plugin-react-hooks (exhaustive-deps), and by review"
+ },
+ {
+  "id": "RX019",
+  "title": "Async results belong to an identity and failure owner",
+  "checked_by": "the TypeScript checks (D022), and by review"
+ },
+ {
+  "id": "RX020",
+  "title": "Updaters and initializers remain pure",
+  "checked_by": "the style checker for requests, timers and setters inside a useState updater, and by review"
+ },
+ {
+  "id": "RX021",
+  "title": "Refs hold imperative handles, not hidden rendered state",
+  "checked_by": "the style checker for ref writes while rendering, and by review"
+ },
+ {
+  "id": "RX022",
+  "title": "Identity, navigation, and clocks stay semantic",
+  "checked_by": "the style checker for keys made anew on every render, and by review"
+ },
+ {
+  "id": "RX023",
+  "title": "Failures remain meaningful at the screen boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX024",
+  "title": "Preserve semantic HTML and interaction contracts",
+  "checked_by": "the style checker for onClick on plain elements and links without href, by eslint-plugin-jsx-a11y, and by review"
+ },
+ {
+  "id": "RX025",
+  "title": "Persist and deserialize at explicit boundaries",
+  "checked_by": "the TypeScript checks (D012), and by review"
+ },
+ {
+  "id": "RX026",
+  "title": "Performance work must preserve the contract",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX027",
+  "title": "Keep Next.js rules scoped to Next.js applications",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX028",
+  "title": "Authorize server operations at their real boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX029",
+  "title": "Make server data freshness and invalidation explicit",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX030",
+  "title": "Organize around features and deliberate entry points",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX031",
+  "title": "Test public behavior and temporal failure cases",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX032",
+  "title": "Make enforcement and evidence specific",
+  "checked_by": "the project's formatter, tsc, linter and tests in CI, and by review"
+ },
+ {
+  "id": "RX033",
+  "title": "Agents preserve product, dependency, and deployment contracts",
+  "checked_by": "review"
+ },
+ {
+  "id": "RX034",
+  "title": "Use text and proper icons; emoji require an explicit request",
+  "checked_by": "the style checker for characters, escapes and entities in component files outside tests, and by review of the rendered page"
+ }
+]

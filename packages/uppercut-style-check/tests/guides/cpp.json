@@ -1,0 +1,341 @@
+{
+ "version": "2.0.0",
+ "rules": [
+  {
+   "id": "CPP001",
+   "title": "Use the engine widths"
+  },
+  {
+   "id": "CPP002",
+   "title": "A question returns bool"
+  },
+  {
+   "id": "CPP003",
+   "title": "Put the symbol on the type"
+  },
+  {
+   "id": "CPP004",
+   "title": "Keep char for text"
+  },
+  {
+   "id": "CPP005",
+   "title": "Counts belong to their domain"
+  },
+  {
+   "id": "CPP006",
+   "title": "Leave a byte loop before it wraps"
+  },
+  {
+   "id": "CPP007",
+   "title": "Cover every value on the path"
+  },
+  {
+   "id": "CPP008",
+   "title": "Name the thing"
+  },
+  {
+   "id": "CPP009",
+   "title": "Use the word on screen"
+  },
+  {
+   "id": "CPP010",
+   "title": "Give each name one form"
+  },
+  {
+   "id": "CPP011",
+   "title": "Mark a pointer to one scalar"
+  },
+  {
+   "id": "CPP012",
+   "title": "Keep writes visible at the call"
+  },
+  {
+   "id": "CPP013",
+   "title": "An alias needs a job"
+  },
+  {
+   "id": "CPP014",
+   "title": "Make the set the type"
+  },
+  {
+   "id": "CPP015",
+   "title": "Scope does the prefixing"
+  },
+  {
+   "id": "CPP016",
+   "title": "Report the unexpected case"
+  },
+  {
+   "id": "CPP017",
+   "title": "Type constants at the declaration"
+  },
+  {
+   "id": "CPP018",
+   "title": "Put the unit in the name"
+  },
+  {
+   "id": "CPP019",
+   "title": "One owner holds the state"
+  },
+  {
+   "id": "CPP020",
+   "title": "Allocate before play"
+  },
+  {
+   "id": "CPP021",
+   "title": "The return type names failure"
+  },
+  {
+   "id": "CPP022",
+   "title": "Own each helper once"
+  },
+  {
+   "id": "CPP023",
+   "title": "Make linkage deliberate"
+  },
+  {
+   "id": "CPP024",
+   "title": "Name headers for their reader"
+  },
+  {
+   "id": "CPP025",
+   "title": "Keep the SDK in the port"
+  },
+  {
+   "id": "CPP026",
+   "title": "Copy a representation legally"
+  },
+  {
+   "id": "CPP027",
+   "title": "Initialize with braces and reset every field by name"
+  },
+  {
+   "id": "CPP028",
+   "title": "Return at the failure"
+  },
+  {
+   "id": "CPP029",
+   "title": "Test assumptions in the right place"
+  },
+  {
+   "id": "CPP030",
+   "title": "Comment the constraint"
+  },
+  {
+   "id": "CPP031",
+   "title": "Open every brace on the same line"
+  },
+  {
+   "id": "CPP032",
+   "title": "Use four spaces"
+  },
+  {
+   "id": "CPP033",
+   "title": "Brace every body"
+  },
+  {
+   "id": "CPP034",
+   "title": "Stop at 120 columns"
+  },
+  {
+   "id": "CPP035",
+   "title": "Spell small forms consistently"
+  },
+  {
+   "id": "CPP036",
+   "title": "Review functions over 100 lines"
+  },
+  {
+   "id": "CPP037",
+   "title": "Test the module and the replay"
+  },
+  {
+   "id": "CPP038",
+   "title": "Pin the build for each target"
+  },
+  {
+   "id": "CPP039",
+   "title": "Convert addresses in native helpers"
+  },
+  {
+   "id": "CPP040",
+   "title": "Start with a struct and a function"
+  },
+  {
+   "id": "CPP041",
+   "title": "Make ownership survive an early return"
+  },
+  {
+   "id": "CPP042",
+   "title": "Keep types visible"
+  },
+  {
+   "id": "CPP043",
+   "title": "Bound the standard library work"
+  },
+  {
+   "id": "CPP044",
+   "title": "Pay for abstractions where they run"
+  },
+  {
+   "id": "CPP045",
+   "title": "Contain exceptions and type information"
+  },
+  {
+   "id": "CPP046",
+   "title": "Separate the tick from presentation"
+  },
+  {
+   "id": "CPP047",
+   "title": "Record the exact host contract"
+  },
+  {
+   "id": "CPP048",
+   "title": "Separate the record from the game object"
+  },
+  {
+   "id": "CPP049",
+   "title": "Decode bytes in the format's order"
+  },
+  {
+   "id": "CPP050",
+   "title": "Round-trip the untouched save first"
+  },
+  {
+   "id": "CPP051",
+   "title": "Give a mod an unload path"
+  },
+  {
+   "id": "CPP052",
+   "title": "Prove the change at its boundary"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "",
+   "kind": "do",
+   "language": "cpp",
+   "code": "enum class MenuPage : u8 {\n    CLOSED = 0,\n    PAUSE = 1,\n    SETTINGS = 2,\n    COUNT = 3\n};\nstatic_assert(sizeof(MenuPage) == 1, \"One byte per page.\");\n\nstruct Menu {\n    MenuPage page;\n    u8 cursor;\n};\n\nstatic void menu_reset(Menu* menu) {\n    menu->page = MenuPage::CLOSED;\n    menu->cursor = 0;\n}\n"
+  },
+  {
+   "rule": "",
+   "kind": "do",
+   "language": "cpp",
+   "code": "enum MenuPageLegacy {\n    MENU_PAGE_CLOSED = 0,\n    MENU_PAGE_PAUSE = 1,\n    MENU_PAGE_SETTINGS = 2,\n    MENU_PAGE_COUNT = 3\n};\n\nstruct MenuLegacy {\n    MenuPageLegacy page;\n    u8 cursor;\n};\n\nstatic bool menu_legacy_read_page(MenuLegacy* menu, u8 saved_page) {\n    if (saved_page >= MENU_PAGE_COUNT) {\n        return false;\n    }\n    menu->page = static_cast<MenuPageLegacy>(saved_page);\n    return true;\n}\n"
+  },
+  {
+   "rule": "",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static void menu_reset_all(Menu* menu) {\n    *menu = Menu {\n        .page = MenuPage::CLOSED,\n        .cursor = 0,\n    };\n}\n"
+  },
+  {
+   "rule": "CPP006",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static void palette_invert(u8* palette) {\n    for (u8 index {0};; ++index) {\n        palette[index] = static_cast<u8>(UINT8_MAX - palette[index]);\n        if (index == UINT8_MAX) {\n            break;\n        }\n    }\n}\n"
+  },
+  {
+   "rule": "CPP007",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static bool tile_count(u16* count_ptr, u16 columns, u16 rows) {\n    const u32 count {static_cast<u32>(columns) * rows};\n    if (count > UINT16_MAX) {\n        return false;\n    }\n    *count_ptr = static_cast<u16>(count);\n    return true;\n}\n"
+  },
+  {
+   "rule": "CPP010",
+   "kind": "do",
+   "language": "cpp",
+   "code": "class SaveSlot {\npublic:\n    SaveSlot(u8 index, u8 level) : private_index(index), private_level(level) {\n    }\n\n    u8 index() const {\n        return private_index;\n    }\n\n    u8 level() const {\n        return private_level;\n    }\n\nprivate:\n    u8 private_index;\n    u8 private_level;\n};\n"
+  },
+  {
+   "rule": "CPP012",
+   "kind": "do",
+   "language": "cpp",
+   "code": "struct Spawn {\n    u8 level;\n    u8 lane;\n};\nstatic_assert(sizeof(Spawn) <= sizeof(void*), \"Spawns pass by value.\");\n\nstatic bool spawn_is_valid(Spawn spawn) {\n    return spawn.level <= 7 && spawn.lane <= 3;\n}\n\nstruct Vec2 {\n    float x;\n    float y;\n};\n\n/* Console code passes Vec2 by pointer: 8 bytes exceed a 4-byte pointer. */\n/* The output may overwrite the input because the axes are independent. */\nstatic void vec2_scale(Vec2* out, const Vec2* vector, float factor) {\n    out->x = vector->x * factor;\n    out->y = vector->y * factor;\n}\n"
+  },
+  {
+   "rule": "CPP016",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static bool menu_can_move(MenuPage page) {\n    switch (page) {\n    case MenuPage::CLOSED:\n        return false;\n    case MenuPage::PAUSE:\n    case MenuPage::SETTINGS:\n        return true;\n    case MenuPage::COUNT:\n    default:\n        report_unexpected_value(\"menu_can_move\", \"page\", static_cast<u32>(page));\n        return false;\n    }\n}\n"
+  },
+  {
+   "rule": "CPP020",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static constexpr u8 EFFECT_CAPACITY {64};\n\nstruct EffectPool {\n    u8 remaining_ticks[EFFECT_CAPACITY];\n    u8 count;\n};\n\nstatic bool effect_add(EffectPool* pool, u8 duration_ticks) {\n    if (duration_ticks == 0 || pool->count >= EFFECT_CAPACITY) {\n        return false;\n    }\n    pool->remaining_ticks[pool->count] = duration_ticks;\n    ++pool->count;\n    return true;\n}\n"
+  },
+  {
+   "rule": "CPP021",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static_assert(sizeof(std::optional<u8>) <= sizeof(void*), \"Levels return by value.\");\n\nstatic std::optional<u8> level_parse(const char* text) {\n    if (text == nullptr || text[0] < '0' || text[0] > '7' || text[1] != '\\0') {\n        return std::nullopt;\n    }\n    return static_cast<u8>(text[0] - '0');\n}\n\nstatic void level_apply(Game* game, const char* text) {\n    const std::optional<u8> level {level_parse(text)};\n    if (!level.has_value()) {\n        return;\n    }\n    game->level = *level;\n}\n"
+  },
+  {
+   "rule": "CPP023",
+   "kind": "do",
+   "language": "cpp",
+   "code": "namespace SaveWriter {\n    struct PendingWrite {\n        u16 offset;\n        u8 value;\n    };\n}\n\nstatic_assert(sizeof(SaveWriter::PendingWrite) <= sizeof(void*), \"Pending writes pass by value.\");\n\nstatic u16 save_writer_write_end(SaveWriter::PendingWrite write) {\n    return static_cast<u16>(write.offset + 1);\n}\n\nstatic u8 volume_clamp(u8 volume) {\n    if (volume > 100) {\n        return 100;\n    }\n    return volume;\n}\n"
+  },
+  {
+   "rule": "CPP024",
+   "kind": "do",
+   "language": "cpp",
+   "code": "#ifndef SKYRACE_MENU_PAGE_HPP\n#define SKYRACE_MENU_PAGE_HPP\n\nenum class MenuPage : u8 {\n    CLOSED = 0,\n    PAUSE = 1\n};\n\n#endif\n"
+  },
+  {
+   "rule": "CPP026",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static u32 depth_bits(float depth) {\n    static_assert(sizeof(float) == sizeof(u32), \"Depth needs a 32-bit float.\");\n    u32 bits {0};\n    std::memcpy(&bits, &depth, sizeof(bits));\n    return bits;\n}\n"
+  },
+  {
+   "rule": "CPP027",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static u8 lives_start(const Game* game) {\n    u8 lives {3};\n    if (game->level > 4) {\n        lives = 2;\n    }\n    return lives;\n}\n"
+  },
+  {
+   "rule": "CPP030",
+   "kind": "do",
+   "language": "cpp",
+   "code": "/* The decoder borrows the palette until the upload completes. */\nbool palette_queue(const u8* palette, u16 color_count);\n"
+  },
+  {
+   "rule": "CPP041",
+   "kind": "do",
+   "language": "cpp",
+   "code": "class SlotLease {\npublic:\n    /* The pool outlives the lease and the slot is already reserved. */\n    SlotLease(SlotPool* pool, u8 slot) : private_pool(pool), private_slot(slot) {\n    }\n\n    ~SlotLease() {\n        slot_release(private_pool, private_slot);\n    }\n\n    SlotLease(const SlotLease&) = delete;\n    SlotLease& operator=(const SlotLease&) = delete;\n\nprivate:\n    SlotPool* private_pool;\n    u8 private_slot;\n};\n"
+  },
+  {
+   "rule": "CPP044",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static constexpr u8 ENEMY_CAPACITY {32};\n\nstruct Enemy {\n    i16 x;\n    u8 health;\n};\n\nstruct EnemyPool {\n    Enemy enemies[ENEMY_CAPACITY];\n    u8 count;\n};\n\ntemplate <typename VisitFunction>\nstatic void enemy_pool_each(const EnemyPool* pool, VisitFunction visit) {\n    for (u8 index {0}; index < pool->count; ++index) {\n        visit(&pool->enemies[index]);\n    }\n}\n\nstatic u16 enemy_pool_health(const EnemyPool* pool) {\n    u16 total {0};\n    enemy_pool_each(pool, [&total](const Enemy* enemy) {\n        total = static_cast<u16>(total + enemy->health);\n    });\n    return total;\n}\n\n/* Proof: stored during play, where std::function may allocate (CPP020). */\nusing FrameCallback = void (*)(void* context, u32 tick);\n\nstruct FrameHook {\n    FrameCallback callback;\n    void* context;\n};\n\nstatic void frame_hook_run(const FrameHook* hook, u32 tick) {\n    hook->callback(hook->context, tick);\n}\n"
+  },
+  {
+   "rule": "CPP045",
+   "kind": "do",
+   "language": "cpp",
+   "code": "/* std::optional<u32> is 8 bytes, so the rate comes back through rate_ptr. */\n[[nodiscard]] static bool config_rate(u32* rate_ptr, const char* text) {\n    if (text == nullptr || text[0] == '\\0') {\n        return false;\n    }\n    u32 rate {0};\n    for (const char* digit {text}; *digit != '\\0'; ++digit) {\n        if (*digit < '0' || *digit > '9' || rate > 400000000u) {\n            return false;\n        }\n        rate = rate * 10 + static_cast<u32>(*digit - '0');\n    }\n    *rate_ptr = rate;\n    return true;\n}\n"
+  },
+  {
+   "rule": "CPP047",
+   "kind": "do",
+   "language": "cpp",
+   "code": "struct PluginHeader {\n    u32 version;\n    u32 table_bytes;\n};\n\nstatic constexpr u32 PLUGIN_VERSION {3};\n\nstatic bool plugin_accepts(const PluginHeader* header, size_t available_bytes) {\n    if (header == nullptr || available_bytes < sizeof(PluginHeader)) {\n        return false;\n    }\n    if (header->version != PLUGIN_VERSION) {\n        return false;\n    }\n    return header->table_bytes >= sizeof(PluginHeader) && header->table_bytes <= available_bytes;\n}\n"
+  },
+  {
+   "rule": "CPP048",
+   "kind": "do",
+   "language": "cpp",
+   "code": "struct ReplayRecord {\n    u32 first_tick;\n    u16 frame_count;\n    u8 player_slot;\n    u8 unknown;\n};\nstatic_assert(sizeof(ReplayRecord) == 8, \"The host advances eight bytes.\");\nstatic_assert(alignof(ReplayRecord) == 4, \"The host aligns records to four bytes.\");\nstatic_assert(offsetof(ReplayRecord, first_tick) == 0, \"Tick offset.\");\nstatic_assert(offsetof(ReplayRecord, frame_count) == 4, \"Count offset.\");\nstatic_assert(offsetof(ReplayRecord, player_slot) == 6, \"Slot offset.\");\nstatic_assert(offsetof(ReplayRecord, unknown) == 7, \"Keep the last byte.\");\n"
+  },
+  {
+   "rule": "CPP049",
+   "kind": "do",
+   "language": "cpp",
+   "code": "static bool read_u16_be(u16* value_ptr, const u8* bytes, size_t size, size_t offset) {\n    if (offset > size || size - offset < sizeof(u16)) {\n        return false;\n    }\n    const u32 high {static_cast<u32>(bytes[offset]) << 8};\n    *value_ptr = static_cast<u16>(high | bytes[offset + 1]);\n    return true;\n}\n"
+  }
+ ]
+}

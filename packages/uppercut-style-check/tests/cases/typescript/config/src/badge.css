@@ -1,0 +1,4 @@
+.badge::before {
+  content: "\1F680"; /* expect: D026 */
+}
+/* A rocket in a comment is fine: 🚀 */

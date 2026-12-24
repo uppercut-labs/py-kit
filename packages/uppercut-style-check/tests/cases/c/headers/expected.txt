@@ -1,0 +1,2 @@
+include/game.h:1: C024
+include/square.h:1: CPP024

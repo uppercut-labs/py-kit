@@ -1,0 +1,3 @@
+src/playerRow.kt:1: K031
+src/playerRow.kt:5: K034
+src/playerRow.kt:9: K034

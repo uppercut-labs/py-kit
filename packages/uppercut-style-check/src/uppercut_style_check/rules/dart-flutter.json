@@ -1,0 +1,177 @@
+[
+ {
+  "id": "DF001",
+  "title": "Write explicit, truthful types",
+  "checked_by": "the style checker for simple bindings, parameters and function results, and by review for how precise a type is"
+ },
+ {
+  "id": "DF002",
+  "title": "Choose the final policy for mutable local objects",
+  "checked_by": "the analyzer (prefer_final_locals, prefer_final_fields), and by review"
+ },
+ {
+  "id": "DF003",
+  "title": "Treat const as a language constant, not a runtime freeze call",
+  "checked_by": "the analyzer (prefer_const_constructors, prefer_const_declarations), and by review"
+ },
+ {
+  "id": "DF004",
+  "title": "Construct snapshots without mutable collection aliases",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF005",
+  "title": "Use values for records and classes for continuing owners",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF006",
+  "title": "Closed payload alternatives use sealed variants",
+  "checked_by": "the style checker for enums and sealed classes declared in the project, by the analyzer, and by review"
+ },
+ {
+  "id": "DF007",
+  "title": "Use enums for finite payload-free choices",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF008",
+  "title": "Nullability represents deliberate absence",
+  "checked_by": "the style checker for postfix `!`, and by review"
+ },
+ {
+  "id": "DF009",
+  "title": "late and initialization timing require a lifecycle proof",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF010",
+  "title": "Validate dynamic input before claiming an owned type",
+  "checked_by": "the style checker for dynamic and for decoded JSON given a type unchecked, by the analyzer (strict-casts), and by review"
+ },
+ {
+  "id": "DF011",
+  "title": "Failure results, exceptions, and bugs stay distinct",
+  "checked_by": "the style checker for a catch that names no type and passes nothing on, and by review"
+ },
+ {
+  "id": "DF012",
+  "title": "Assertions are not production validation",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF013",
+  "title": "Interfaces are earned behavioral seams",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF014",
+  "title": "Generics and code generation need concrete value",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF015",
+  "title": "Functions and callback contracts stay explicit",
+  "checked_by": "the style checker for callback parameters without a type, and by review"
+ },
+ {
+  "id": "DF016",
+  "title": "State has one canonical writer",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF017",
+  "title": "Choose whether Riverpod is a profile or a default",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF018",
+  "title": "Riverpod observation and commands retain their jobs",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF019",
+  "title": "Widgets present state; owners perform domain work",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF020",
+  "title": "Widget identity and equality remain meaningful",
+  "checked_by": "the style checker for keys made in build, and by review"
+ },
+ {
+  "id": "DF021",
+  "title": "Lifecycle callbacks each own one relationship phase",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF022",
+  "title": "setState callbacks stay synchronous and focused",
+  "checked_by": "the style checker for async setState callbacks, and by review"
+ },
+ {
+  "id": "DF023",
+  "title": "Check context validity after suspension, then check identity",
+  "checked_by": "the analyzer (use_build_context_synchronously), and by review"
+ },
+ {
+  "id": "DF024",
+  "title": "Async contracts use Future and Stream deliberately",
+  "checked_by": "the style checker for async void and a raw Future, and by review"
+ },
+ {
+  "id": "DF025",
+  "title": "unawaited is not an error handler",
+  "checked_by": "the style checker for detached work whose code shows no handler, by the analyzer (discarded_futures, unawaited_futures), and by review"
+ },
+ {
+  "id": "DF026",
+  "title": "Cancellation support must exist in the underlying operation",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF027",
+  "title": "Dispose subscriptions and async cleanup through the correct owner",
+  "checked_by": "the analyzer (cancel_subscriptions, close_sinks), and by review"
+ },
+ {
+  "id": "DF028",
+  "title": "Keep time and execution affinity explicit",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF029",
+  "title": "Persistence and routing do not define domain truth",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF030",
+  "title": "Use native semantic controls and accessible presentation",
+  "checked_by": "the style checker for a GestureDetector tap with no Semantics around it, and by review"
+ },
+ {
+  "id": "DF031",
+  "title": "Library privacy and names stay native",
+  "checked_by": "the style checker for file, type and member names, and by review"
+ },
+ {
+  "id": "DF032",
+  "title": "Organize code around features and semantic owners",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF033",
+  "title": "Analyzer and formatter policy is specific and honest",
+  "checked_by": "the style checker for strict-casts, strict-inference, strict-raw-types and whole-file ignores, by the pinned formatter, and by review"
+ },
+ {
+  "id": "DF034",
+  "title": "Test values, widgets, and integrations separately",
+  "checked_by": "review"
+ },
+ {
+  "id": "DF035",
+  "title": "Agents preserve versions, platform scope, and evidence",
+  "checked_by": "review"
+ }
+]

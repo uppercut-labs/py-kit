@@ -1,0 +1,165 @@
+{
+ "version": "1.0.0",
+ "rules": [
+  {
+   "id": "PY001",
+   "title": "Write explicit contracts wherever Python has a useful position"
+  },
+  {
+   "id": "PY002",
+   "title": "Use a real checker; annotations do not validate runtime input"
+  },
+  {
+   "id": "PY003",
+   "title": "Treat binding stability as a separate explicit policy"
+  },
+  {
+   "id": "PY004",
+   "title": "Make snapshot immutability real"
+  },
+  {
+   "id": "PY005",
+   "title": "Give values, mappings, and runtime owners distinct roles"
+  },
+  {
+   "id": "PY006",
+   "title": "Keep domain alternatives named and internally consistent"
+  },
+  {
+   "id": "PY007",
+   "title": "Choose one default representation for closed payload variants"
+  },
+  {
+   "id": "PY008",
+   "title": "Use a checked complete consumer, not a silent fallback"
+  },
+  {
+   "id": "PY009",
+   "title": "Choose literal or enum identity for closed scalar domains"
+  },
+  {
+   "id": "PY010",
+   "title": "Custom scalars must establish more than a new spelling"
+  },
+  {
+   "id": "PY011",
+   "title": "Unknown input stays unknown until inspected"
+  },
+  {
+   "id": "PY012",
+   "title": "Separate schema validation from domain representation"
+  },
+  {
+   "id": "PY013",
+   "title": "Failure contracts follow meaning"
+  },
+  {
+   "id": "PY014",
+   "title": "Assertions and diagnostics are not recovery policy"
+  },
+  {
+   "id": "PY015",
+   "title": "Use functions before manufacturing continuing objects"
+  },
+  {
+   "id": "PY016",
+   "title": "Callbacks carry their complete callable contract"
+  },
+  {
+   "id": "PY017",
+   "title": "Protocols are behavioral seams, not mandatory wrappers"
+  },
+  {
+   "id": "PY018",
+   "title": "Generics must earn their place"
+  },
+  {
+   "id": "PY019",
+   "title": "State has one authoritative writer"
+  },
+  {
+   "id": "PY020",
+   "title": "Inject dependencies where objects are composed"
+  },
+  {
+   "id": "PY021",
+   "title": "Imports establish dependencies, not surprise execution"
+  },
+  {
+   "id": "PY022",
+   "title": "Async signatures describe awaited outcomes"
+  },
+  {
+   "id": "PY023",
+   "title": "Own tasks, concurrency, and their failures"
+  },
+  {
+   "id": "PY024",
+   "title": "Cancellation must not become an ordinary failure"
+  },
+  {
+   "id": "PY025",
+   "title": "Release resources deterministically"
+  },
+  {
+   "id": "PY026",
+   "title": "Keep units, clocks, and timezone meaning explicit"
+  },
+  {
+   "id": "PY027",
+   "title": "Make collection and iterator contracts deliberate"
+  },
+  {
+   "id": "PY028",
+   "title": "Keep filesystem and subprocess boundaries safe and explicit"
+  },
+  {
+   "id": "PY029",
+   "title": "Keep serialization and persistence outside ordinary records"
+  },
+  {
+   "id": "PY030",
+   "title": "Use native names and narrow module APIs"
+  },
+  {
+   "id": "PY031",
+   "title": "Organize by feature and ownership"
+  },
+  {
+   "id": "PY032",
+   "title": "Logs and CLI output serve different consumers"
+  },
+  {
+   "id": "PY033",
+   "title": "Format deterministically without erasing the house contract"
+  },
+  {
+   "id": "PY034",
+   "title": "Test the smallest truthful boundary"
+  },
+  {
+   "id": "PY035",
+   "title": "Versions and validation claims stay repository-specific"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "PY003",
+   "kind": "do",
+   "language": "python",
+   "code": "from typing import Final\n\nMAX_RETRIES: Final[int] = 3\n\ndef build_labels() -> tuple[str, ...]:\n    labels: list[str] = []\n    labels.append(\"Live\")\n    return tuple(labels)\n"
+  },
+  {
+   "rule": "PY007",
+   "kind": "do",
+   "language": "python",
+   "code": "from dataclasses import dataclass\nfrom typing import TypeAlias, assert_never\n\n@dataclass(frozen=True)\nclass Saved:\n    record_id: str\n\n@dataclass(frozen=True)\nclass Rejected:\n    reason: str\n\nSaveResult: TypeAlias = Saved | Rejected\n\ndef result_label(result: SaveResult) -> str:\n    match result:\n        case Saved(record_id=record_id):\n            return f\"Saved: {record_id}\"\n        case Rejected(reason=reason):\n            return f\"Rejected: {reason}\"\n    assert_never(result)\n"
+  },
+  {
+   "rule": "PY009",
+   "kind": "do",
+   "language": "python",
+   "code": "from typing import Literal, TypeAlias\n\nRunPhase: TypeAlias = Literal[\"queued\", \"running\", \"finished\"]\n\ndef is_finished(phase: RunPhase) -> bool:\n    return phase == \"finished\"\n"
+  }
+ ]
+}

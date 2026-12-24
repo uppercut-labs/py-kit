@@ -1,0 +1,132 @@
+[
+ {
+  "id": "D001",
+  "title": "Explicit types by default",
+  "checked_by": "the style checker, and by tsc (noImplicitAny); types that satisfies, as const, a schema builder or `typeof` in a type keep exact are left to review"
+ },
+ {
+  "id": "D002",
+  "title": "`const` means immutable; `let` means mutable",
+  "checked_by": "the style checker for a const changed through its own name, and by review"
+ },
+ {
+  "id": "D003",
+  "title": "Maximum practical compiler strictness",
+  "checked_by": "the style checker for the flags in tsconfig.json, and by tsc"
+ },
+ {
+  "id": "D004",
+  "title": "Named domain states first; semantic nullish fallback",
+  "checked_by": "review"
+ },
+ {
+  "id": "D005",
+  "title": "`type` for data; `interface` for implementation contracts",
+  "checked_by": "the style checker for interfaces that only hold data, and by review"
+ },
+ {
+  "id": "D006",
+  "title": "Name meaningful union variants",
+  "checked_by": "the style checker for exported or larger type aliases with unnamed variants, and by review"
+ },
+ {
+  "id": "D007",
+  "title": "Use a shared `assertNever` for exhaustiveness",
+  "checked_by": "the style checker for a switch on `kind` with no default, by tsc in assertNever, and by review"
+ },
+ {
+  "id": "D008",
+  "title": "Owned unions use `kind`; external discriminators stay truthful",
+  "checked_by": "review"
+ },
+ {
+  "id": "D009",
+  "title": "Literal unions for closed scalar domains",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "D010",
+  "title": "No unconstrained scalar wrapper types",
+  "checked_by": "the style checker for aliases of a bare primitive, and by review"
+ },
+ {
+  "id": "D011",
+  "title": "Match runtime validation APIs to the meaning of failure",
+  "checked_by": "the style checker for the results of isX and parseX functions, and by review"
+ },
+ {
+  "id": "D012",
+  "title": "Untrusted values start as `unknown`",
+  "checked_by": "the style checker for `any` outside generic constraints and for types written on JSON.parse and .json(), and by review"
+ },
+ {
+  "id": "D013",
+  "title": "Explicit annotations by default; use `satisfies` when precision helps",
+  "checked_by": "the style checker for `as any` and `as unknown as T` with no explanation beside them, and by review"
+ },
+ {
+  "id": "D014",
+  "title": "Function declarations for named behavior; arrows for function values",
+  "checked_by": "the style checker for arrows and function expressions that name a module's behavior and for one-expression blocks, and by review"
+ },
+ {
+  "id": "D015",
+  "title": "Keep callback parameter and return types explicit",
+  "checked_by": "the style checker"
+ },
+ {
+  "id": "D016",
+  "title": "Use `as const` selectively for useful literal precision",
+  "checked_by": "review"
+ },
+ {
+  "id": "D017",
+  "title": "Do not use non-null assertions",
+  "checked_by": "the style checker, and by typescript-eslint (no-non-null-assertion)"
+ },
+ {
+  "id": "D018",
+  "title": "Freeze at runtime only when enforcement matters",
+  "checked_by": "review"
+ },
+ {
+  "id": "D019",
+  "title": "Generics must earn their place",
+  "checked_by": "the style checker for type parameters that relate nothing, and by review"
+ },
+ {
+  "id": "D020",
+  "title": "Prefer data and functions; classes represent continuing runtime objects",
+  "checked_by": "the style checker for classes with no state outside tests, and by review"
+ },
+ {
+  "id": "D021",
+  "title": "Represent failure according to what it means",
+  "checked_by": "review"
+ },
+ {
+  "id": "D022",
+  "title": "Async structure should expose causality",
+  "checked_by": "the style checker for `void call()` with no catch in sight, by typescript-eslint (no-floating-promises with ignoreVoid off), and by review"
+ },
+ {
+  "id": "D023",
+  "title": "Keep module boundaries narrow and named",
+  "checked_by": "the style checker for default exports, export * and type-only imports, and by review"
+ },
+ {
+  "id": "D024",
+  "title": "Use semantic names with conventional TypeScript casing",
+  "checked_by": "the style checker for casing, category prefixes, acronyms and file names, and by review"
+ },
+ {
+  "id": "D025",
+  "title": "Automate formatting and enforce reliable rules in CI",
+  "checked_by": "the style checker for suppressions that are blanket or unexplained, by the project's formatter, linter and tsc in CI, and by review"
+ },
+ {
+  "id": "D026",
+  "title": "Use text and proper icons; emoji require an explicit request",
+  "checked_by": "the style checker for characters and escapes in strings and templates outside tests, and by review of the rendered page"
+ }
+]

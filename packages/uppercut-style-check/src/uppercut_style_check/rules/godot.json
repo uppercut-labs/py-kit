@@ -1,0 +1,127 @@
+[
+ {
+  "id": "G001",
+  "title": "Write explicit static types by default",
+  "checked_by": "the style checker, by the engine (untyped_declaration and inferred_declaration as errors), and by review"
+ },
+ {
+  "id": "G002",
+  "title": "Enforce maximum practical static safety",
+  "checked_by": "the style checker for the warning settings and unexplained suppressions, by the engine, and by review"
+ },
+ {
+  "id": "G003",
+  "title": "Follow Godot naming and give types real identity",
+  "checked_by": "the style checker for file, class, member, enum and node names, and by review"
+ },
+ {
+  "id": "G004",
+  "title": "Keep declarations in Godot's role-first order",
+  "checked_by": "the style checker, and by review for overridden methods"
+ },
+ {
+  "id": "G005",
+  "title": "Acquire Node references according to relationship semantics",
+  "checked_by": "the style checker for chained parent access, and by review"
+ },
+ {
+  "id": "G006",
+  "title": "Export only intentional authoring configuration",
+  "checked_by": "review"
+ },
+ {
+  "id": "G007",
+  "title": "Connect signals in code at the relationship-owning boundary",
+  "checked_by": "the style checker for string-based connections and connections saved in scenes, and by review"
+ },
+ {
+  "id": "G008",
+  "title": "Commands and queries are calls; events are signals",
+  "checked_by": "review"
+ },
+ {
+  "id": "G009",
+  "title": "Give self-contained composed game objects their own scenes",
+  "checked_by": "review"
+ },
+ {
+  "id": "G010",
+  "title": "Compose by default; inheritance must prove is-a",
+  "checked_by": "review"
+ },
+ {
+  "id": "G011",
+  "title": "Use the lightest truthful runtime representation",
+  "checked_by": "review"
+ },
+ {
+  "id": "G012",
+  "title": "State flows through one authoritative owner",
+  "checked_by": "review"
+ },
+ {
+  "id": "G013",
+  "title": "Autoloads are exceptional global infrastructure",
+  "checked_by": "the style checker for a class_name that hides its autoload, and by review"
+ },
+ {
+  "id": "G014",
+  "title": "Groups represent semantic sets, not hidden services",
+  "checked_by": "the style checker for literal group names and get_first_node_in_group, and by review"
+ },
+ {
+  "id": "G015",
+  "title": "Give each lifecycle callback one semantic job",
+  "checked_by": "the style checker for child nodes read in _init, and by review"
+ },
+ {
+  "id": "G016",
+  "title": "Give each time-based responsibility one semantic clock",
+  "checked_by": "review"
+ },
+ {
+  "id": "G017",
+  "title": "Route input by semantic ownership",
+  "checked_by": "review"
+ },
+ {
+  "id": "G018",
+  "title": "Use await for short, owned, linear sequences",
+  "checked_by": "the style checker for await in per-frame callbacks, and by review"
+ },
+ {
+  "id": "G019",
+  "title": "Let loading communicate ownership and timing",
+  "checked_by": "the style checker for scripts preloaded to name a type, and by review"
+ },
+ {
+  "id": "G020",
+  "title": "Spawn at an explicit ownership boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "G021",
+  "title": "Distinguish bugs, expected failures, and diagnostics",
+  "checked_by": "the style checker for assertions that change state, and by review"
+ },
+ {
+  "id": "G022",
+  "title": "Organize res:// by game concept and ownership",
+  "checked_by": "review"
+ },
+ {
+  "id": "G023",
+  "title": "Test public behavior; isolate tool and debug code",
+  "checked_by": "review"
+ },
+ {
+  "id": "G024",
+  "title": "Automate only what tools can actually prove",
+  "checked_by": "the style checker for all of the mechanical style but line endings, by the engine for the G001 and G002 warnings, and by review"
+ },
+ {
+  "id": "G025",
+  "title": "Agents preserve semantic ownership and verify reality",
+  "checked_by": "review"
+ }
+]

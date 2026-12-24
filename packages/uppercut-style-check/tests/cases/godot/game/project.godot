@@ -1,0 +1,14 @@
+config_version=5  # review: G022
+
+[application]
+
+config/name="game"
+
+[autoload]
+
+GameManager="*res://autoload/game_manager.gd"  # review: G013
+QuestSystem="*res://autoload/quest_system.gd"
+
+[debug]  # expect: G002
+
+gdscript/warnings/untyped_declaration=2

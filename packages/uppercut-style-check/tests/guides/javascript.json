@@ -1,0 +1,153 @@
+{
+ "version": "1.1.0",
+ "rules": [
+  {
+   "id": "JS001",
+   "title": "Choose where new checked JavaScript belongs"
+  },
+  {
+   "id": "JS002",
+   "title": "Use TypeScript-supported JSDoc as a real contract"
+  },
+  {
+   "id": "JS003",
+   "title": "Keep source-visible contracts even without annotation syntax"
+  },
+  {
+   "id": "JS004",
+   "title": "Shared contract placement is an explicit authoring choice"
+  },
+  {
+   "id": "JS005",
+   "title": "Preserve the stronger const/let convention"
+  },
+  {
+   "id": "JS006",
+   "title": "Name data shapes and their variants"
+  },
+  {
+   "id": "JS007",
+   "title": "Complete consumers retain assertNever"
+  },
+  {
+   "id": "JS008",
+   "title": "Use literal domains without fake runtime enums"
+  },
+  {
+   "id": "JS009",
+   "title": "Keep null and undefined meanings deliberate"
+  },
+  {
+   "id": "JS010",
+   "title": "Raw runtime input begins as unknown"
+  },
+  {
+   "id": "JS011",
+   "title": "Assertions and satisfies retain their distinct meanings"
+  },
+  {
+   "id": "JS012",
+   "title": "Use named declarations for named behavior"
+  },
+  {
+   "id": "JS013",
+   "title": "Behavioral capabilities do not require classes"
+  },
+  {
+   "id": "JS014",
+   "title": "Generics express supported variation"
+  },
+  {
+   "id": "JS015",
+   "title": "Failures follow the operation contract"
+  },
+  {
+   "id": "JS016",
+   "title": "Async returns and callback adaptation stay explicit"
+  },
+  {
+   "id": "JS017",
+   "title": "Cancellation, concurrency, and retries are real policies"
+  },
+  {
+   "id": "JS018",
+   "title": "State has one writer and explicit readers"
+  },
+  {
+   "id": "JS019",
+   "title": "Own resources and listener relationships"
+  },
+  {
+   "id": "JS020",
+   "title": "Use one clock for each timed responsibility"
+  },
+  {
+   "id": "JS021",
+   "title": "Module and runtime configuration must agree"
+  },
+  {
+   "id": "JS022",
+   "title": "Static checking must include the files it claims to cover"
+  },
+  {
+   "id": "JS023",
+   "title": "Keep the type checker independent of formatting and lint"
+  },
+  {
+   "id": "JS024",
+   "title": "Persist and migrate data through an intentional adapter"
+  },
+  {
+   "id": "JS025",
+   "title": "Scripts are applications with side effects, not disposable exceptions"
+  },
+  {
+   "id": "JS026",
+   "title": "Organize modules around feature ownership"
+  },
+  {
+   "id": "JS027",
+   "title": "Test both runtime behavior and rejected static operations"
+  },
+  {
+   "id": "JS028",
+   "title": "Agents must not turn checked JavaScript into unchecked convenience"
+  },
+  {
+   "id": "JS029",
+   "title": "Use text and proper icons; emoji require an explicit request"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "JS002",
+   "kind": "do",
+   "language": "js",
+   "code": "/**\n * @param {number} seconds\n * @returns {number}\n */\nexport function milliseconds(seconds) {\n  if (!Number.isFinite(seconds) || seconds < 0) {\n    throw new Error(\"Expected finite nonnegative seconds\");\n  }\n  return seconds * 1_000;\n}\n"
+  },
+  {
+   "rule": "JS004",
+   "kind": "do",
+   "language": "js",
+   "code": "// contracts.mjs\n/** @typedef {Readonly<{ id: string, title: string }>} Item */\nexport {};\n\n// labels.mjs\n/** @typedef {import(\"./contracts.mjs\").Item} Item */\n/** @param {Item} item @returns {string} */\nexport function itemLabel(item) { return item.title; }\n"
+  },
+  {
+   "rule": "JS006",
+   "kind": "do",
+   "language": "js",
+   "code": "/** @typedef {Readonly<{ kind: \"saved\", recordId: string }>} Saved */\n/** @typedef {Readonly<{ kind: \"rejected\", reason: string }>} Rejected */\n/** @typedef {Saved | Rejected} SaveResult */\n"
+  },
+  {
+   "rule": "JS007",
+   "kind": "do",
+   "language": "js",
+   "code": "/** @param {never} value @returns {never} */\nexport function assertNever(value) {\n  throw new Error(\"Unexpected union variant\");\n}\n"
+  },
+  {
+   "rule": "JS010",
+   "kind": "do",
+   "language": "js",
+   "code": "/** @param {unknown} value @returns {string} */\nexport function parseTitle(value) {\n  if (typeof value !== \"string\" || value.trim().length === 0) {\n    throw new Error(\"Expected a nonblank title\");\n  }\n  return value.trim();\n}\n"
+  }
+ ]
+}

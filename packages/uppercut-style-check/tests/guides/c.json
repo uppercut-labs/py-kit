@@ -1,0 +1,589 @@
+{
+ "version": "2.0.0",
+ "rules": [
+  {
+   "id": "C001",
+   "title": "Exact-width integers everywhere"
+  },
+  {
+   "id": "C002",
+   "title": "`bool` for anything with exactly two states"
+  },
+  {
+   "id": "C003",
+   "title": "The pointer star belongs to the type"
+  },
+  {
+   "id": "C004",
+   "title": "`char` is for text only"
+  },
+  {
+   "id": "C005",
+   "title": "`size_t` is for host and SDK sizes only"
+  },
+  {
+   "id": "C006",
+   "title": "A loop over a byte range uses `u8` and leaves before it wraps"
+  },
+  {
+   "id": "C007",
+   "title": "The smallest width that covers every reachable value"
+  },
+  {
+   "id": "C008",
+   "title": "A name says what the thing is"
+  },
+  {
+   "id": "C009",
+   "title": "Code uses the glossary's words"
+  },
+  {
+   "id": "C010",
+   "title": "One form for each kind of name"
+  },
+  {
+   "id": "C011",
+   "title": "A pointer to a single value says so in its name"
+  },
+  {
+   "id": "C012",
+   "title": "Pass by value what fits in a pointer; pass every structure by pointer"
+  },
+  {
+   "id": "C013",
+   "title": "No typedef that only renames"
+  },
+  {
+   "id": "C014",
+   "title": "A closed set is an enum, the enum states its width, and the enum is the type"
+  },
+  {
+   "id": "C015",
+   "title": "Enumerators carry their enum's name"
+  },
+  {
+   "id": "C016",
+   "title": "A switch handles every expected value and always has a default that reports"
+  },
+  {
+   "id": "C017",
+   "title": "Integer constants are enum blocks; float constants are `static const`"
+  },
+  {
+   "id": "C018",
+   "title": "A number that means something gets a name"
+  },
+  {
+   "id": "C019",
+   "title": "State lives in a structure with one owner"
+  },
+  {
+   "id": "C020",
+   "title": "No allocation during play"
+  },
+  {
+   "id": "C021",
+   "title": "Failure shows in the return type"
+  },
+  {
+   "id": "C022",
+   "title": "A helper exists once"
+  },
+  {
+   "id": "C023",
+   "title": "Everything is `static` unless a header declares it"
+  },
+  {
+   "id": "C024",
+   "title": "Headers have one guard form and one include order"
+  },
+  {
+   "id": "C025",
+   "title": "Portable code includes no SDK header"
+  },
+  {
+   "id": "C026",
+   "title": "Reinterpret bits through a union, never through a cast pointer"
+  },
+  {
+   "id": "C027",
+   "title": "Initialise by field name, and reset by naming every field"
+  },
+  {
+   "id": "C028",
+   "title": "No `goto`"
+  },
+  {
+   "id": "C029",
+   "title": "`assert` is for tests; a static assert is for layout facts"
+  },
+  {
+   "id": "C030",
+   "title": "Comments give the reason, in full sentences"
+  },
+  {
+   "id": "C031",
+   "title": "Open every brace on the same line"
+  },
+  {
+   "id": "C032",
+   "title": "Spaced"
+  },
+  {
+   "id": "C033",
+   "title": "Braces on every body; one statement and one declaration per line"
+  },
+  {
+   "id": "C034",
+   "title": "Lines stop at 120 columns"
+  },
+  {
+   "id": "C035",
+   "title": "Small forms: literals, increments, and no ternary"
+  },
+  {
+   "id": "C036",
+   "title": "No hard limit on function size; long functions are flagged"
+  },
+  {
+   "id": "C037",
+   "title": "Tests are `test_<module>.c` with plain `assert`"
+  },
+  {
+   "id": "C038",
+   "title": "One standard and the same warnings on every build"
+  },
+  {
+   "id": "C039",
+   "title": "Pointers become addresses only through the console's address helpers"
+  }
+ ],
+ "examples": [
+  {
+   "rule": "C001",
+   "kind": "do",
+   "language": "c",
+   "code": "i8 lives;\nu16 score_ticks;\n"
+  },
+  {
+   "rule": "C001",
+   "kind": "avoid",
+   "language": "c",
+   "code": "int lives;\nunsigned score_ticks;\nuint16_t combo;\n"
+  },
+  {
+   "rule": "C002",
+   "kind": "do",
+   "language": "c",
+   "code": "bool is_shielded;\n\nbool player_can_jump(const Player* player);\n"
+  },
+  {
+   "rule": "C002",
+   "kind": "avoid",
+   "language": "c",
+   "code": "u8 shielded;\n\nu8 player_can_jump(const Player* player);   /* returns 1 or 0 */\n"
+  },
+  {
+   "rule": "C003",
+   "kind": "do",
+   "language": "c",
+   "code": "const u8* bytes;\n"
+  },
+  {
+   "rule": "C003",
+   "kind": "avoid",
+   "language": "c",
+   "code": "const u8 *bytes;\n"
+  },
+  {
+   "rule": "C004",
+   "kind": "do",
+   "language": "c",
+   "code": "const char* stage_name;\nu8 difficulty;\n"
+  },
+  {
+   "rule": "C004",
+   "kind": "avoid",
+   "language": "c",
+   "code": "char difficulty;\nunsigned char damage;\n"
+  },
+  {
+   "rule": "C005",
+   "kind": "do",
+   "language": "c",
+   "code": "u16 enemy_count;\n"
+  },
+  {
+   "rule": "C005",
+   "kind": "avoid",
+   "language": "c",
+   "code": "size_t enemy_count;\n"
+  },
+  {
+   "rule": "C006",
+   "kind": "do",
+   "language": "c",
+   "code": "for (u8 slot = 0; slot < PLAYER_COUNT; ++slot) {\n    reset_player(&players[slot]);\n}\n\nfor (u8 index = 0;; ++index) {\n    palette[index] = shade(index);\n    if (index == UINT8_MAX) {\n        break;\n    }\n}\n"
+  },
+  {
+   "rule": "C006",
+   "kind": "avoid",
+   "language": "c",
+   "code": "for (i32 slot = 0; slot < PLAYER_COUNT; ++slot) {\n    reset_player(&players[slot]);\n}\n"
+  },
+  {
+   "rule": "C007",
+   "kind": "do",
+   "language": "c",
+   "code": "u8 stage; /* 0 to 7 everywhere it is passed */\n\nvoid stage_start(Game* game, u8 stage);\n\nif (enemy->age_ticks < UINT8_MAX) {\n    ++enemy->age_ticks;\n}\n"
+  },
+  {
+   "rule": "C007",
+   "kind": "avoid",
+   "language": "c",
+   "code": "i8 stage;\nvoid stage_start(Game* game, i32 stage);  /* the same value at two widths */\n"
+  },
+  {
+   "rule": "C008",
+   "kind": "do",
+   "language": "c",
+   "code": "i32 fixed_multiply(i32 left, i32 right);\ntypedef struct {\n    float x;\n    float y;\n    float z;\n} Vec3;\n"
+  },
+  {
+   "rule": "C008",
+   "kind": "avoid",
+   "language": "c",
+   "code": "i32 sim_fx_mul(i32 a, i32 b);\ntypedef struct { float x, y, z; } V;\n"
+  },
+  {
+   "rule": "C009",
+   "kind": "do",
+   "language": "c",
+   "code": "/* The glossary says: Level, World. */\nvoid level_start(Game* game, u8 level);\n"
+  },
+  {
+   "rule": "C009",
+   "kind": "avoid",
+   "language": "c",
+   "code": "/* The glossary retired \"course\" and the screen says \"Level\". */\nvoid course_start(Game* game, u8 course);\n"
+  },
+  {
+   "rule": "C010",
+   "kind": "do",
+   "language": "c",
+   "code": "typedef struct {\n    bool is_ready;\n    bool has_shield;\n} Player;\n"
+  },
+  {
+   "rule": "C010",
+   "kind": "avoid",
+   "language": "c",
+   "code": "typedef struct {\n    u8 ready;\n    u8 shield;\n} player_t;\n"
+  },
+  {
+   "rule": "C011",
+   "kind": "do",
+   "language": "c",
+   "code": "void aim_at_target(const Player* player, bool* is_on_target_ptr);\n"
+  },
+  {
+   "rule": "C011",
+   "kind": "avoid",
+   "language": "c",
+   "code": "void aim_at_target(const Player* player, bool* is_on_target);\n"
+  },
+  {
+   "rule": "C012",
+   "kind": "do",
+   "language": "c",
+   "code": "typedef struct {\n    float x;\n    float y;\n    float z;\n} Vec3;\n\nvoid vec3_scale(Vec3* out, const Vec3* vector, float factor);\nvoid vec3_add(Vec3* out, const Vec3* left, const Vec3* right);\n\nvoid predict_position(Vec3* out, const Vec3* position, const Vec3* velocity, float ticks) {\n    Vec3 step;\n    vec3_scale(&step, velocity, ticks);\n    vec3_add(out, position, &step);\n}\n"
+  },
+  {
+   "rule": "C012",
+   "kind": "avoid",
+   "language": "c",
+   "code": "typedef struct {\n    float x;\n    float y;\n    float z;\n} Vec3;\n\nVec3 predict_position(Vec3 position, Vec3 velocity, float ticks) {\n    return vec3_add(position, vec3_scale(velocity, ticks));\n}\n\nvoid set_volume(const u8* volume);        /* smaller than a pointer: pass it by value */\n"
+  },
+  {
+   "rule": "C013",
+   "kind": "do",
+   "language": "c",
+   "code": "u32 random_state;\n"
+  },
+  {
+   "rule": "C013",
+   "kind": "avoid",
+   "language": "c",
+   "code": "typedef u32 RandomState;\ntypedef Vec3 Position;\n"
+  },
+  {
+   "rule": "C014",
+   "kind": "do",
+   "language": "c",
+   "code": "typedef enum : u8 {\n    VIDEO_MODE_480I,\n    VIDEO_MODE_480P,\n    VIDEO_MODE_720P,\n    VIDEO_MODE_COUNT\n} VideoMode;\nstatic_assert(sizeof(VideoMode) == 1, \"VideoMode is one byte\");\n\nVideoMode video_mode(void);\nbool video_set_mode(VideoMode mode);\n"
+  },
+  {
+   "rule": "C014",
+   "kind": "avoid",
+   "language": "c",
+   "code": "enum VideoMode { VIDEO_480I, VIDEO_480P, VIDEO_720P };\nu8 video_mode(void);                      /* the enum exists and is never used */\n\ntypedef u8 VideoMode;                     /* an alias plus loose constants */\nenum { VIDEO_480I, VIDEO_480P, VIDEO_720P };\n"
+  },
+  {
+   "rule": "C015",
+   "kind": "do",
+   "language": "c",
+   "code": "typedef enum : u8 {\n    MENU_PAGE_CLOSED,\n    MENU_PAGE_PAUSE,\n    MENU_PAGE_SETTINGS,\n    MENU_PAGE_COUNT\n} MenuPage;\n"
+  },
+  {
+   "rule": "C015",
+   "kind": "avoid",
+   "language": "c",
+   "code": "typedef enum { CLOSED, PAUSE, SETTINGS } MenuPage;\n"
+  },
+  {
+   "rule": "C016",
+   "kind": "do",
+   "language": "c",
+   "code": "switch (page) {\ncase MENU_PAGE_CLOSED:\n    break;\ncase MENU_PAGE_PAUSE:\n    draw_pause_menu(menu);\n    break;\ncase MENU_PAGE_SETTINGS:\n    draw_settings_menu(menu);\n    break;\ndefault:\n    report_unexpected_value(\"menu_draw\", \"page\", (u32)page);\n    break;\n}\n"
+  },
+  {
+   "rule": "C016",
+   "kind": "avoid",
+   "language": "c",
+   "code": "switch (page) {\ncase MENU_PAGE_PAUSE:\n    draw_pause_menu(menu);\n    break;\ndefault:\n    break;                                /* settings silently draws nothing */\n}\n"
+  },
+  {
+   "rule": "C017",
+   "kind": "do",
+   "language": "c",
+   "code": "/* Constants. */\nenum {\n    GAME_TICKS_PER_SECOND = 60,\n    PLAYER_COUNT = 4\n};\n\nstatic const float GRAVITY_PER_TICK = 0.35f;\n"
+  },
+  {
+   "rule": "C017",
+   "kind": "avoid",
+   "language": "c",
+   "code": "#define GAME_TICKS_PER_SECOND 60\n#define GRAVITY_PER_TICK (0.35f)\n"
+  },
+  {
+   "rule": "C018",
+   "kind": "do",
+   "language": "c",
+   "code": "/* Constants. */\nenum {\n    HURT_GRACE_TICKS = 32\n};\n\nplayer->hurt_ticks = HURT_GRACE_TICKS;\n"
+  },
+  {
+   "rule": "C018",
+   "kind": "avoid",
+   "language": "c",
+   "code": "player->hurt_ticks = 32;\n"
+  },
+  {
+   "rule": "C019",
+   "kind": "do",
+   "language": "c",
+   "code": "void game_reset(Game* game);\n"
+  },
+  {
+   "rule": "C019",
+   "kind": "avoid",
+   "language": "c",
+   "code": "extern u8 current_stage;\nstatic Player players[PLAYER_COUNT];      /* in a simulation file */\n"
+  },
+  {
+   "rule": "C020",
+   "kind": "do",
+   "language": "c",
+   "code": "/* Constants. */\nenum {\n    ENEMY_CAPACITY = 64\n};\n\nstatic Enemy enemies[ENEMY_CAPACITY]; /* in a platform or pool-owning file */\n"
+  },
+  {
+   "rule": "C020",
+   "kind": "avoid",
+   "language": "c",
+   "code": "Enemy* enemy = malloc(sizeof(Enemy));     /* inside the step */\n"
+  },
+  {
+   "rule": "C021",
+   "kind": "do",
+   "language": "c",
+   "code": "bool save_load(Game* game);\n\ntypedef enum : u8 {\n    SAVE_RESULT_SAVED,\n    SAVE_RESULT_NO_DEVICE,\n    SAVE_RESULT_DEVICE_FULL,\n    SAVE_RESULT_COUNT\n} SaveResult;\n\nSaveResult save_write(const Game* game);\n"
+  },
+  {
+   "rule": "C021",
+   "kind": "avoid",
+   "language": "c",
+   "code": "u8 save_load(Game* game);\ni8 save_write(const Game* game);          /* -1, -2 and 0 with comments */\n"
+  },
+  {
+   "rule": "C022",
+   "kind": "do",
+   "language": "c",
+   "code": "#include \"uce/math.h\"\n\nspeed = uce_clamp_float(speed, 0.0f, SPEED_LIMIT);\n"
+  },
+  {
+   "rule": "C022",
+   "kind": "avoid",
+   "language": "c",
+   "code": "static float clamp(float value, float low, float high)   /* in each file */\n"
+  },
+  {
+   "rule": "C023",
+   "kind": "do",
+   "language": "c",
+   "code": "#include \"sound.h\"\n\nsound_logo_start();\n"
+  },
+  {
+   "rule": "C023",
+   "kind": "avoid",
+   "language": "c",
+   "code": "void sound_logo_start(void);              /* a prototype pasted into the caller */\n\nsound_logo_start();\n"
+  },
+  {
+   "rule": "C024",
+   "kind": "do",
+   "language": "c",
+   "code": "#ifndef SKYRACE_PLAYER_H\n#define SKYRACE_PLAYER_H\n"
+  },
+  {
+   "rule": "C024",
+   "kind": "do",
+   "language": "c",
+   "code": "#include \"player.h\"\n#include \"game.h\"\n#include \"uce/types.h\"\n\n#include <string.h>\n"
+  },
+  {
+   "rule": "C024",
+   "kind": "avoid",
+   "language": "c",
+   "code": "#ifndef PLAYER_H                          /* collides across projects */\n#include <uce/types.h>                    /* a project header in angle brackets */\n"
+  },
+  {
+   "rule": "C025",
+   "kind": "do",
+   "language": "c",
+   "code": "/* render.h, included by game code */\nvoid render_prepare(void);\n"
+  },
+  {
+   "rule": "C025",
+   "kind": "avoid",
+   "language": "c",
+   "code": "/* render.h, included by game code */\n#include <gsKit.h>\nvoid render_prepare(GSGLOBAL* context);\n"
+  },
+  {
+   "rule": "C026",
+   "kind": "do",
+   "language": "c",
+   "code": "union {\n    float as_float;\n    u32 as_bits;\n} depth = {.as_float = inverse_depth};\n"
+  },
+  {
+   "rule": "C026",
+   "kind": "avoid",
+   "language": "c",
+   "code": "u32 bits = *(u32*)&inverse_depth;\n"
+  },
+  {
+   "rule": "C027",
+   "kind": "do",
+   "language": "c",
+   "code": "*menu = (Menu){\n    .page = MENU_PAGE_CLOSED,\n    .cursor = 0,\n    .is_open = false,\n};\n"
+  },
+  {
+   "rule": "C027",
+   "kind": "avoid",
+   "language": "c",
+   "code": "memset(menu, 0, sizeof(*menu));\nmenu->page = MENU_PAGE_CLOSED;\n"
+  },
+  {
+   "rule": "C028",
+   "kind": "do",
+   "language": "c",
+   "code": "static bool copy_save(const SaveSlot* from, SaveSlot* to) {\n    if (!slot_read(from)) {\n        return false;\n    }\n    if (!slot_write(to)) {\n        return false;\n    }\n    return true;\n}\n"
+  },
+  {
+   "rule": "C028",
+   "kind": "avoid",
+   "language": "c",
+   "code": "    if (!slot_read(from)) goto failed;\n"
+  },
+  {
+   "rule": "C029",
+   "kind": "do",
+   "language": "c",
+   "code": "static_assert(sizeof(MeshVertex) == 16, \"mesh vertex stride\");\n"
+  },
+  {
+   "rule": "C029",
+   "kind": "avoid",
+   "language": "c",
+   "code": "assert(index < count);                    /* in shipping code */\n"
+  },
+  {
+   "rule": "C030",
+   "kind": "do",
+   "language": "c",
+   "code": "/* Collision grace keeps a simultaneous volley to one hit per player. */\n"
+  },
+  {
+   "rule": "C030",
+   "kind": "avoid",
+   "language": "c",
+   "code": "// increment i\n/* TODO fix later */\n"
+  },
+  {
+   "rule": "C031",
+   "kind": "do",
+   "language": "c",
+   "code": "void game_reset(Game* game) {\n    if (game->is_paused) {\n        game_resume(game);\n    } else {\n        game_restart(game);\n    }\n}\n"
+  },
+  {
+   "rule": "C031",
+   "kind": "avoid",
+   "language": "c",
+   "code": "void game_reset(Game* game)\n{\n"
+  },
+  {
+   "rule": "C032",
+   "kind": "do",
+   "language": "c",
+   "code": "if (player->age_ticks < UINT8_MAX) {\n    armor = (pilot_count + 1) * base_armor / 2;\n}\n"
+  },
+  {
+   "rule": "C032",
+   "kind": "avoid",
+   "language": "c",
+   "code": "if(player->age_ticks<UINT8_MAX){armor=(pilot_count+1)*base_armor/2;}\n"
+  },
+  {
+   "rule": "C033",
+   "kind": "do",
+   "language": "c",
+   "code": "u8 kind;\nu8 lane;\nbool is_active;\n\nif (!game->is_started) {\n    return;\n}\n"
+  },
+  {
+   "rule": "C033",
+   "kind": "avoid",
+   "language": "c",
+   "code": "u8 active,kind,lane;\n\nif (!game->is_started) return;\nclear_enemies(game); clear_shots(game);\n"
+  },
+  {
+   "rule": "C035",
+   "kind": "do",
+   "language": "c",
+   "code": "float ledge_height = 14.0f;\nif (kind == ENEMY_KIND_BALLOON) {\n    ledge_height = 30.0f;\n}\n"
+  },
+  {
+   "rule": "C035",
+   "kind": "avoid",
+   "language": "c",
+   "code": "float ledge_height = kind == ENEMY_KIND_BALLOON ? 30 : kind == ENEMY_KIND_THROWER ? 22 : 14;\nfloat half = .5f;\n"
+  },
+  {
+   "rule": "C039",
+   "kind": "do",
+   "language": "c",
+   "code": "#include \"uce/native/ps2_address.h\"\n\nstatic const volatile u32* vu1_data(void) {\n    return uce_ps2_hardware_word(VU1_DATA_ADDRESS);\n}\n"
+  },
+  {
+   "rule": "C039",
+   "kind": "avoid",
+   "language": "c",
+   "code": "static u32 dma_address(const void* pointer) {\n    union {\n        const void* as_pointer;\n        u32 as_word;\n    } address = {.as_pointer = pointer};\n    return address.as_word;\n}\n"
+  }
+ ]
+}

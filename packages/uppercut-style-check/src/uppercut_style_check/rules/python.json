@@ -1,0 +1,177 @@
+[
+ {
+  "id": "PY001",
+  "title": "Write explicit contracts wherever Python has a useful position",
+  "checked_by": "the style checker for parameters, results, plain bindings and the fields of classes whose bases it can read, by a strict type checker (mypy, disallow_untyped_defs), and by review"
+ },
+ {
+  "id": "PY002",
+  "title": "Use a real checker; annotations do not validate runtime input",
+  "checked_by": "the style checker for a configured strict type checker, and by review"
+ },
+ {
+  "id": "PY003",
+  "title": "Treat binding stability as a separate explicit policy",
+  "checked_by": "the style checker for module constants and bare Final, by the type checker, and by review"
+ },
+ {
+  "id": "PY004",
+  "title": "Make snapshot immutability real",
+  "checked_by": "the style checker for list, dict and set fields of frozen dataclasses, and by review"
+ },
+ {
+  "id": "PY005",
+  "title": "Give values, mappings, and runtime owners distinct roles",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY006",
+  "title": "Keep domain alternatives named and internally consistent",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY007",
+  "title": "Choose one default representation for closed payload variants",
+  "checked_by": "the style checker for undeclared union aliases, and by review"
+ },
+ {
+  "id": "PY008",
+  "title": "Use a checked complete consumer, not a silent fallback",
+  "checked_by": "the style checker for matches over two or more of the project's classes, by the type checker (assert_never), and by review"
+ },
+ {
+  "id": "PY009",
+  "title": "Choose literal or enum identity for closed scalar domains",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY010",
+  "title": "Custom scalars must establish more than a new spelling",
+  "checked_by": "the style checker for renamed scalars and unproven NewType, and by review"
+ },
+ {
+  "id": "PY011",
+  "title": "Unknown input stays unknown until inspected",
+  "checked_by": "the style checker for Any and for decoded JSON, YAML and TOML given a type, and by review"
+ },
+ {
+  "id": "PY012",
+  "title": "Separate schema validation from domain representation",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY013",
+  "title": "Failure contracts follow meaning",
+  "checked_by": "the style checker for hidden broad failures, lost causes, and is_ and parse_ results, and by review"
+ },
+ {
+  "id": "PY014",
+  "title": "Assertions and diagnostics are not recovery policy",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY015",
+  "title": "Use functions before manufacturing continuing objects",
+  "checked_by": "the style checker for classes made only of static methods, and by review"
+ },
+ {
+  "id": "PY016",
+  "title": "Callbacks carry their complete callable contract",
+  "checked_by": "the style checker for callables without a signature, and by review"
+ },
+ {
+  "id": "PY017",
+  "title": "Protocols are behavioral seams, not mandatory wrappers",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY018",
+  "title": "Generics must earn their place",
+  "checked_by": "the style checker for a bare type parameter used once, and by review"
+ },
+ {
+  "id": "PY019",
+  "title": "State has one authoritative writer",
+  "checked_by": "the style checker for methods that return a private list, dict or set, and by review"
+ },
+ {
+  "id": "PY020",
+  "title": "Inject dependencies where objects are composed",
+  "checked_by": "the style checker for environment reads in constructors, and by review"
+ },
+ {
+  "id": "PY021",
+  "title": "Imports establish dependencies, not surprise execution",
+  "checked_by": "the style checker for network calls, subprocesses, argument parsing and main() run on import, and by review"
+ },
+ {
+  "id": "PY022",
+  "title": "Async signatures describe awaited outcomes",
+  "checked_by": "the style checker for nested awaitable results and known blocking calls, and by review"
+ },
+ {
+  "id": "PY023",
+  "title": "Own tasks, concurrency, and their failures",
+  "checked_by": "the style checker for discarded asyncio tasks, and by review"
+ },
+ {
+  "id": "PY024",
+  "title": "Cancellation must not become an ordinary failure",
+  "checked_by": "the style checker for swallowed cancellation and bare except, and by review"
+ },
+ {
+  "id": "PY025",
+  "title": "Release resources deterministically",
+  "checked_by": "the style checker for files opened outside with and for classes that rely on __del__, and by review"
+ },
+ {
+  "id": "PY026",
+  "title": "Keep units, clocks, and timezone meaning explicit",
+  "checked_by": "the style checker for naive datetimes and time.time() differences, and by review"
+ },
+ {
+  "id": "PY027",
+  "title": "Make collection and iterator contracts deliberate",
+  "checked_by": "the style checker for comprehensions used as statements, and by review"
+ },
+ {
+  "id": "PY028",
+  "title": "Keep filesystem and subprocess boundaries safe and explicit",
+  "checked_by": "the style checker for os.path strings, shells, unread exit statuses and missing text encodings, and by review"
+ },
+ {
+  "id": "PY029",
+  "title": "Keep serialization and persistence outside ordinary records",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY030",
+  "title": "Use native names and narrow module APIs",
+  "checked_by": "the style checker for names, wildcard imports and leading double underscores, and by review"
+ },
+ {
+  "id": "PY031",
+  "title": "Organize by feature and ownership",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY032",
+  "title": "Logs and CLI output serve different consumers",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY033",
+  "title": "Format deterministically without erasing the house contract",
+  "checked_by": "the style checker for tabs and unexplained suppressions, by a formatter (ruff format --check), and by review"
+ },
+ {
+  "id": "PY034",
+  "title": "Test the smallest truthful boundary",
+  "checked_by": "review"
+ },
+ {
+  "id": "PY035",
+  "title": "Versions and validation claims stay repository-specific",
+  "checked_by": "review"
+ }
+]
