@@ -23,6 +23,7 @@ from uppercut_wave_gate import (
     summarize_samples,
     write_atomic,
 )
+from uppercut_wave_gate.cli import split_command
 
 PY = sys.executable
 # A command gate: passes any file that does not contain the word BAD.
@@ -482,6 +483,13 @@ def test_command_runner_without_stdin_passes_text_in_argv():
 def cli_args(cfg, *extra):
     return ["--pieces", cfg.pieces, "--prompt", cfg.prompt, "--out", cfg.out, "--worker", "a=m1",
             "--bad", cfg.bad, *extra]
+
+
+def test_split_command_removes_quotes_and_keeps_windows_paths():
+    command = r'"C:\Program Files\Python\python.exe" ask.py --host {host} "two words"'
+    assert split_command(command, windows=True) == [
+        r"C:\Program Files\Python\python.exe", "ask.py", "--host", "{host}", "two words"]
+    assert split_command(r'"/opt/my python" a\ b', windows=False) == ["/opt/my python", "a b"]
 
 
 def test_cli_with_runner_cmd(run, capsys):
