@@ -558,13 +558,6 @@ def _implemented_names(sources: Sequence[Source]) -> frozenset[str]:
     )
 
 
-def _collected(project: Project, name: str) -> frozenset[str]:
-    """A fact of this module. It is collected here when the registry has not done it."""
-    if name not in project.facts:
-        project.facts[name] = FACTS[name](project.sources)
-    return project.fact(name)
-
-
 def check_interfaces(source: Source, project: Project) -> Iterator[Hit]:
     """D005: an interface describes behavior, and data is a type."""
     for item in source.nodes("interface_declaration"):
@@ -574,7 +567,7 @@ def check_interfaces(source: Source, project: Project) -> Iterator[Hit]:
         if name is None or is_ambient(item) or any(member.kind() != "property_signature" for member in members):
             continue
         kinds: list[bool | None] = [_reads_as_data(member) for member in members]
-        if False in kinds or True not in kinds or name.text() in _collected(project, "ts_implemented"):
+        if False in kinds or True not in kinds or name.text() in project.fact("ts_implemented"):
             continue
         if child_of_kind(item, "extends_type_clause") is None:
             yield Hit("D005", line_of(item), f"{name.text()} only holds data; declare it with type")

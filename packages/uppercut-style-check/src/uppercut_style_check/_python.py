@@ -8,7 +8,7 @@ import io
 import re
 import tokenize
 import warnings
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Final, Literal, TypeAlias, TypeVar
@@ -209,13 +209,12 @@ def _is_test(source: Source) -> bool:
     return source.is_test or source.name.startswith("test-")
 
 
-def _project_names(project: Project, key: str, pattern: str) -> frozenset[str]:
-    """Every match of a pattern in the project's Python files, collected once per run."""
-    if key not in project.facts:
-        compiled: re.Pattern[str] = re.compile(pattern, re.MULTILINE)
-        found: set[str] = {name for source in project.sources if source.suffix == ".py" for name in compiled.findall(source.text)}
-        project.facts[key] = frozenset(found)
-    return project.facts[key]
+def _names_matching(pattern: str) -> Callable[[list[Source]], frozenset[str]]:
+    """A collector of every match of a pattern in the project's Python files."""
+    compiled: re.Pattern[str] = re.compile(pattern, re.MULTILINE)
+    return lambda sources: frozenset(
+        name for source in sources if source.suffix == ".py" for name in compiled.findall(source.text)
+    )
 
 
 def _scope_nodes(scope: ast.AST) -> Iterator[ast.AST]:
@@ -661,7 +660,7 @@ def check_snapshots(source: Source, project: Project) -> Iterator[Hit]:
                 if not name.startswith("_"):
                     yield Hit("PY004", line, f"a frozen record still shares its {held}; make {name} a {replacements[held]}")
         elif (frozen is None or _is_constant(frozen, False)) and names and not kinds and not cls.bases:
-            if not names & _project_names(project, "python_assigned", _ASSIGNED):
+            if not names & project.fact("python_assigned"):
                 yield Hit(
                     "PY004",
                     cls.lineno,
@@ -684,7 +683,7 @@ def check_aliases(source: Source, project: Project) -> Iterator[Hit]:
         if _is_union(module, node.value):
             yield Hit("PY007", node.lineno, f"declare the union: {target.id}: TypeAlias = ...")
         if module.called(node.value) in ("typing.NewType", "typing_extensions.NewType"):
-            builders: frozenset[str] = _project_names(project, "python_results", r"->\s*[\"']?(\w+)")
+            builders: frozenset[str] = project.fact("python_results")
             if target.id not in builders and not module.has_reason(node.lineno):
                 yield Hit(
                     "PY010",
@@ -747,7 +746,7 @@ def check_matches(source: Source, project: Project) -> Iterator[Hit]:
         return
     for match in module.of(ast.Match):
         matched: set[str] = {name for case in match.cases for name in _case_classes(case.pattern)}
-        if len(matched) < 2 or not matched <= _project_names(project, "python_classes", r"^[ \t]*class (\w+)"):
+        if len(matched) < 2 or not matched <= project.fact("python_classes"):
             continue
         last: ast.match_case = match.cases[-1]
         is_open: bool = last.guard is None and _matches_anything(last.pattern)
@@ -1429,3 +1428,9 @@ CHECKS: Final[tuple[Check, ...]] = (
     check_names,
     check_form,
 )
+
+FACTS: Final[dict[str, Callable[[list[Source]], frozenset[str]]]] = {
+    "python_assigned": _names_matching(_ASSIGNED),
+    "python_classes": _names_matching(r"^[ \t]*class (\w+)"),
+    "python_results": _names_matching(r"->\s*[\"']?(\w+)"),
+}

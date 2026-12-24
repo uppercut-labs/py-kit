@@ -44,6 +44,8 @@ CHECKS: Final[dict[str, tuple[Check, ...]]] = {
 # Names learned from every source before the checks run, such as the enums a crate declares.
 FACTS: Final[dict[str, Callable[[list[Source]], frozenset[str]]]] = {
     **_typescript.FACTS,
+    **_python.FACTS,
+    **_godot.FACTS,
     **_rust.FACTS,
     **_kotlin.FACTS,
     **_swift.FACTS,

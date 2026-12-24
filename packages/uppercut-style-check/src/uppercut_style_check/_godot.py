@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -448,7 +448,7 @@ def _private_before_public(script: _Script, top: list[_Declaration], project: Pr
     extended: re.Match[str] | None = _BASE.search(script.code)
     base: str = extended[1] if extended is not None else "RefCounted"
     # A script may override methods of its own project's classes, and overrides come first whatever their name.
-    may_override: bool = not base or base in _class_names(project)
+    may_override: bool = not base or base in project.fact("godot_classes")
     for declaration in top:
         rank: int = _rank(declaration, script)
         if rank not in _PRIVATE_FIRST_RANKS and (rank != 12 or may_override):
@@ -465,17 +465,14 @@ def _private_before_public(script: _Script, top: list[_Declaration], project: Pr
             private.setdefault(rank, declaration.name)
 
 
-def _class_names(project: Project) -> frozenset[str]:
-    """Every class_name in the project, collected once per run."""
-    if "godot_classes" not in project.facts:
-        found: set[str] = {
-            name
-            for source in project.sources
-            if source.suffix == ".gd"
-            for name in re.findall(r"^(?:@\w+(?:\([^)]*\))?\s+)*class_name\s+(\w+)", source.text, re.MULTILINE)
-        }
-        project.facts["godot_classes"] = frozenset(found)
-    return project.facts["godot_classes"]
+def collect_class_names(sources: list[Source]) -> frozenset[str]:
+    """Every class_name in the project."""
+    return frozenset(
+        name
+        for source in sources
+        if source.suffix == ".gd"
+        for name in re.findall(r"^(?:@\w+(?:\([^)]*\))?\s+)*class_name\s+(\w+)", source.text, re.MULTILINE)
+    )
 
 
 def check_node_paths(source: Source, _project: Project) -> Iterator[Hit]:
@@ -753,3 +750,5 @@ CHECKS: Final[tuple[Check, ...]] = (
 )
 
 PROJECT_CHECKS: Final[tuple[ProjectCheck, ...]] = (check_scenes, check_project_settings)
+
+FACTS: Final[dict[str, Callable[[list[Source]], frozenset[str]]]] = {"godot_classes": collect_class_names}

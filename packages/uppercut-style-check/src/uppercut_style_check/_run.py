@@ -6,7 +6,7 @@ import ast
 import json
 import re
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
@@ -145,14 +145,14 @@ def _unread_parts(source: Source) -> list[Finding]:
     return [Finding(source.path, lines[0], "unread", f"the parser could not follow {len(lines)} place(s) from this line on")]
 
 
-def check_project(project: Project) -> Report:
-    """Run every check on a loaded project."""
-    for name, collect in FACTS.items():
-        project.facts[name] = collect(project.sources)
+def check_project(project: Project, only: Set[str] | None = None) -> Report:
+    """Run every check on a loaded project, or only on some of its files. The other files still supply names and settings."""
+    project.collectors = FACTS
     found: list[Finding] = []
     unread: list[Finding] = []
     allowances: list[Allowance] = []
-    for source in project.sources:
+    checked: list[Source] = [source for source in project.sources if only is None or source.path in only]
+    for source in checked:
         for check in CHECKS.get(source.suffix, ()):
             found.extend(Finding(source.path, hit.line, hit.rule, hit.message, hit.is_review) for hit in check(source, project))
         unread.extend(_unread_parts(source))
@@ -169,12 +169,12 @@ def check_project(project: Project) -> Report:
         if not allowance.is_used and _applies(allowance.rule, project)
     )
     kept.sort(key=lambda finding: (finding.path, finding.line, finding.rule, finding.message))
-    seen: set[Guide] = {guide for source in project.sources for guide in _SUFFIX_GUIDES.get(source.suffix, ())}
+    seen: set[Guide] = {guide for source in checked for guide in _SUFFIX_GUIDES.get(source.suffix, ())}
     return Report(
         findings=tuple(finding for finding in kept if not finding.is_review),
         reviews=tuple(finding for finding in kept if finding.is_review),
         unread=tuple(unread),
-        checked=len(project.sources),
+        checked=len(checked),
         guides=tuple(guide for guide in GUIDES if guide in seen and guide in project.settings.guides),
         skipped=project.skipped,
     )
@@ -192,10 +192,10 @@ def _on_changed_lines(findings: Sequence[Finding], changed: Mapping[str, set[int
 def check_path(root: Path, paths: Sequence[str] = (), changed_since: str | None = None) -> Report:
     """Check a folder with its own settings, or only the lines changed since a commit."""
     project: Project = load_project(root, paths, find_settings(root))
-    report: Report = check_project(project)
     if changed_since is None:
-        return report
+        return check_project(project)
     changed: dict[str, set[int]] = changed_lines(root, changed_since)
+    report: Report = check_project(project, only=changed.keys())
     sources: set[str] = {source.path for source in project.sources}
     return Report(
         findings=_on_changed_lines(report.findings, changed, sources),

@@ -97,6 +97,29 @@ def test_changed_reports_only_new_lines(tmp_path: Path) -> None:
         check_path(tmp_path, changed_since="nowhere")
 
 
+def test_changed_passes_over_a_repository_inside_this_one(tmp_path: Path) -> None:
+    write(tmp_path, old_dot_ts=GOOD_LINE)
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "Start")
+    write(tmp_path, inner__other_dot_ts=BAD_LINE, logo_dot_png="not text", new_dot_ts=BAD_LINE)
+    git(tmp_path / "inner", "init", "-q")
+    git(tmp_path / "inner", "add", ".")
+    git(tmp_path / "inner", "commit", "-q", "-m", "Start")
+    assert [finding.path for finding in check_path(tmp_path, changed_since="HEAD").findings] == ["new.ts"]
+
+
+def test_changed_still_knows_the_unchanged_files(tmp_path: Path) -> None:
+    write(tmp_path, src__phase_dot_rs="pub enum Phase {\n    Queued,\n    Running,\n}\n")
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "Start")
+    label: str = "fn label(phase: Phase) -> u8 {\n    match phase {\n        Phase::Queued => 1,\n        _ => 0,\n    }\n}\n"
+    write(tmp_path, src__label_dot_rs=label)
+    report: Report = check_path(tmp_path, changed_since="HEAD")
+    assert (report.checked, rules(report)) == (1, [(4, "RS006")])
+
+
 def test_vendored_and_generated_code_is_left_alone(tmp_path: Path) -> None:
     write(
         tmp_path,
