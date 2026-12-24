@@ -15,5 +15,7 @@ members = ["packages/*"]
 dev = ["pytest==8.4.2", "jsonschema==4.26.0", "tzdata==2026.6; sys_platform == 'win32'"]
 
 [tool.pytest.ini_options]
+# A test that takes longer than 60 seconds prints where it is.
+faulthandler_timeout = 60
 testpaths = ["packages"]
 addopts = "--import-mode=importlib"
