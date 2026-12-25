@@ -102,4 +102,12 @@ function start(): void {
     }
   })();
 }
-export { Bus, Connection, Formatter, TaskManager, count, decode, identity, makeStore, outer, pick, start, subscribe };
+function saveNext(): void {
+  const next: Promise<void> = previous.then(save);
+  void next.finally(close); // expect: D022
+}
+function savePrevious(): void {
+  const previous: Promise<void> = next.then(save);
+  void previous.finally(close); // expect: D022
+}
+export { Bus, Connection, Formatter, TaskManager, count, decode, identity, makeStore, outer, pick, saveNext, savePrevious, start, subscribe };

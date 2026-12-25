@@ -208,7 +208,7 @@ def check_switches(source: Source, project: Project) -> Iterator[Hit]:
             if _is_catch_all(entry):
                 fallback = entry
             else:
-                listed.extend(pattern for pattern in _patterns(entry) if pattern.text() != "null")
+                listed.extend(pattern for pattern in _patterns(entry) if pattern.text() not in ("null", "_"))
         if fallback is None or not listed or not all(_names_variant(pattern, enums, variants) for pattern in listed):
             continue
         answers: list[str] = [re.sub(r"^(?:return\s+)?(.*?);?$", r"\1", entry.children()[-1].text()) for entry in entries]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Final
 
@@ -146,6 +147,33 @@ def test_a_file_the_parser_cannot_read_is_named(tmp_path: Path) -> None:
     report: Report = check_path(tmp_path)
     assert sorted(finding.path for finding in report.unread) == ["broken.ts", "old.py"]
     assert ("widget.h", "CPP024") in [(finding.path, finding.rule) for finding in report.findings]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ['"""An app."""\n\nname: "\\ud800" = 1\ncount = 2\n', '"""An app."""\rtitle: int = 1\r\u00e9: int = 2\rcount = 2\r'],
+    ids=["a lone surrogate in an annotation", "lines that end in a carriage return"],
+)
+def test_odd_text_that_python_accepts_is_checked(tmp_path: Path, text: str) -> None:
+    (tmp_path / "app.py").write_bytes(text.encode("utf-8"))
+    report: Report = check_path(tmp_path, ["app.py"])
+    assert report.unread == ()
+    assert "PY001" in [finding.rule for finding in report.findings]
+
+
+@pytest.mark.skipif(sys.version_info < (3, 11), reason="Python 3.11 added except*")
+def test_a_file_closed_after_an_exception_group_is_closed(tmp_path: Path) -> None:
+    body: str = "    file: TextIO = open(path)\n    try:\n        return file.read()\n    except* ValueError:\n        report()\n"
+    write(tmp_path, app_dot_py=f"def load(path: Path) -> str:\n{body}    finally:\n        file.close()\n    return ''\n")
+    assert "PY025" not in [finding.rule for finding in check_path(tmp_path).findings]
+
+
+def test_configs_that_extend_each_other_are_reported(tmp_path: Path) -> None:
+    write(tmp_path, app_dot_ts=GOOD_LINE)
+    write(
+        tmp_path, tsconfig_dot_json='{"extends": "./config/base.json"}', config__base_dot_json='{"extends": "../tsconfig.json"}'
+    )
+    assert ("tsconfig.json", "D003") in [(finding.path, finding.rule) for finding in check_path(tmp_path).reviews]
 
 
 def test_long_output_is_cut_and_counted(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

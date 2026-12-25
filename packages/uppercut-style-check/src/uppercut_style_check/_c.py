@@ -160,6 +160,7 @@ class Declared:
     type: str
     words: frozenset[str]
     stars: int = 0
+    is_fixed: bool = False
     is_reference: bool = False
     is_array: bool = False
     is_callback: bool = False
@@ -204,6 +205,7 @@ def _read_declarator(
     value: SgNode | None = default
     function: SgNode | None = None
     is_callback: bool = False
+    is_fixed: bool = not words.isdisjoint({"const", "constexpr"})
     while current is not None:
         kind: str = current.kind()
         if kind in _NAMES:
@@ -214,6 +216,7 @@ def _read_declarator(
                 type=type_name,
                 words=words,
                 stars=seen.count("pointer_declarator"),
+                is_fixed=is_fixed,
                 is_reference="reference_declarator" in seen,
                 is_array="array_declarator" in seen,
                 is_callback=is_callback,
@@ -233,7 +236,12 @@ def _read_declarator(
             inner = next(
                 (child for child in current.children() if child.kind() in _NAMES or child.kind().endswith("_declarator")), None
             )
-        elif kind not in ("pointer_declarator", "array_declarator"):
+        elif kind == "pointer_declarator":
+            # The const in `const char* name` belongs to the text. Only one after the star keeps the name itself.
+            is_fixed = "constexpr" in words or any(
+                child.text() == "const" for child in children_of_kind(current, "type_qualifier")
+            )
+        elif kind != "array_declarator":
             return None
         current = inner
     return None
@@ -422,10 +430,10 @@ def collect_game_code(sources: list[Source]) -> frozenset[str]:
 
 
 def _read_integer(text: str) -> int | None:
-    match: re.Match[str] | None = re.match(r"^\(?\s*(0[xX][\da-fA-F]+|\d+)[uUlL]*\s*\)?$", text.strip())
+    match: re.Match[str] | None = re.match(r"^\(?\s*(0[xX][\da-fA-F]+|0[0-7]*|[1-9]\d*)[uUlL]*\s*\)?$", text.strip())
     if match is None:
         return None
-    return int(match[1], 16) if match[1][:2] in ("0x", "0X") else int(match[1])
+    return int(match[1], 8) if re.match(r"0\d", match[1]) else int(match[1], 0)
 
 
 def _constants_in(source: Source) -> Iterator[tuple[str, int | None]]:
@@ -1176,12 +1184,11 @@ def check_state(source: Source, project: Project) -> Iterator[Hit]:
     """C019: no extern variables, and no file-scope state in simulation code."""
     first: Declared | None = None
     for item in variables(source):
-        is_constant: bool = bool({"const", "constexpr"} & item.words)
-        if item.is_field or item.is_parameter or is_constant or not is_file_scope(item.statement):
+        if item.is_field or item.is_parameter or item.is_fixed or not is_file_scope(item.statement):
             continue
         if "extern" in item.words:
-            # A symbol of the linker or the C library exists only as an extern name.
-            if not item.name.startswith("_") and item.name not in _LIBRARY_SYMBOLS:
+            # A symbol of the linker or the C library exists only as an extern name, and a const table is not state.
+            if not item.name.startswith("_") and item.name not in _LIBRARY_SYMBOLS and "const" not in item.words:
                 yield Hit(
                     rule(source, 19), line_of(item.node), f"keep {item.name} in a structure with one owner; no extern variables"
                 )

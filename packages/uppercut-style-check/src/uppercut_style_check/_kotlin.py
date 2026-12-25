@@ -359,7 +359,7 @@ def _unobserved_fields(declaration: SgNode, promise: str) -> Iterator[SgNode]:
         is_observed: bool = promise == "Stable" and child_of_kind(field, "property_delegate") is not None
         if binding.text() == "var" and not is_computed and not is_observed:
             yield name
-        elif promise == "Immutable" and binding.text() == "val" and not is_computed and _WRITABLE.match(_type_name(holder) or ""):
+        elif promise == "Immutable" and binding.text() == "val" and not is_computed and _holds_writable(field, holder):
             yield name
 
 
@@ -403,6 +403,15 @@ def check_scope_chains(source: Source, _project: Project) -> Iterator[Hit]:
         yield Hit("K014", target.range().end.line + 1, f"name the steps instead of stacking {inner} and {outer}")
 
 
+def _holds_writable(declaration: SgNode, holder: SgNode) -> bool:
+    """Whether a property's type, or the call that makes its value, is a writable flow, state or collection."""
+    if has_token(holder, ":"):
+        return _WRITABLE.match(_type_name(holder) or "") is not None
+    value: SgNode | None = child_of_kind(declaration, "call_expression")
+    made: str = "" if value is None else callee_name(value) or ""
+    return _WRITABLE.match(made) is not None or _WRITABLE_BUILDER.match(made) is not None
+
+
 def check_writers(source: Source, _project: Project) -> Iterator[Hit]:
     """K015: a writable flow, state or collection stays private to its owner."""
     if source.is_test:
@@ -419,9 +428,7 @@ def check_writers(source: Source, _project: Project) -> Iterator[Hit]:
         if declared is None:
             continue
         holder, name = declared
-        value: SgNode | None = child_of_kind(declaration, "call_expression")
-        written: str = _type_name(holder) or ("" if has_token(holder, ":") or value is None else callee_name(value) or "")
-        if _WRITABLE.match(written) or (not has_token(holder, ":") and _WRITABLE_BUILDER.match(written)):
+        if _holds_writable(declaration, holder):
             yield Hit("K015", line_of(name), f"keep {name.text()} private and expose a read-only type, so only the owner writes")
 
 

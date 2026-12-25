@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-style-check"
-version = "1.0.0"
+version = "1.0.1"
 description = "Checks source code against the Uppercut style guides: TypeScript, React, JavaScript, Python, Rust, Kotlin, Swift, Dart, Godot, C and C++, one finding per line with the guide's rule number."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from pathlib import PurePosixPath
+from posixpath import normpath
 from typing import Final
 
 from ._model import Finding, ProjectCheck, Source
@@ -54,8 +55,12 @@ def _sources(project: Project, *suffixes: str) -> list[Source]:
     return [source for source in project.sources if source.suffix in suffixes]
 
 
-def _compiler_options(project: Project, path: str) -> tuple[dict[str, object], str | None]:
-    """The options after following `extends`, and the first base that cannot be read here."""
+def _compiler_options(
+    project: Project, path: str, followed: frozenset[str] = frozenset()
+) -> tuple[dict[str, object], str | None]:
+    """The options after following `extends`, and the first base that cannot be read here or leads back to itself."""
+    if path in followed:
+        return {}, path
     try:
         config: dict[str, object] = _table(read_jsonc(project.read(path)))
     except ValueError:
@@ -65,7 +70,7 @@ def _compiler_options(project: Project, path: str) -> tuple[dict[str, object], s
     unreadable: str | None = None
     for base in [bases] if isinstance(bases, str) else bases if isinstance(bases, list) else []:
         folder: PurePosixPath = PurePosixPath(path).parent
-        target: str = str(folder / str(base)) if str(base).startswith(".") else str(folder / "node_modules" / str(base))
+        target: str = normpath(folder / str(base)) if str(base).startswith(".") else str(folder / "node_modules" / str(base))
         readable: str | None = next(
             (option for option in (target, f"{target}.json", f"{target}/tsconfig.json") if (project.root / option).is_file()),
             None,
@@ -73,7 +78,7 @@ def _compiler_options(project: Project, path: str) -> tuple[dict[str, object], s
         if readable is None:
             unreadable = str(base)
             continue
-        inherited, missing = _compiler_options(project, readable)
+        inherited, missing = _compiler_options(project, readable, followed | {path})
         merged.update(inherited)
         unreadable = unreadable or missing
     merged.update(_table(config.get("compilerOptions")))

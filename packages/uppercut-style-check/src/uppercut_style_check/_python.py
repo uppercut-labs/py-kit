@@ -173,7 +173,7 @@ def _comments(text: str) -> dict[int, str]:
     try:
         tokens: list[tokenize.TokenInfo] = list(tokenize.generate_tokens(io.StringIO(text).readline))
     # The parser accepts a lone carriage return and a last line that ends in a backslash. On some versions tokenize does not.
-    except (tokenize.TokenError, SyntaxError):  # pragma: no cover - depends on the Python version
+    except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):  # pragma: no cover - depends on the Python version
         return {}
     return {token.start[0]: token.string for token in tokens if token.type == tokenize.COMMENT}
 
@@ -292,7 +292,8 @@ def _unquoted(node: ast.expr) -> ast.expr:
         return node
     try:
         parsed: ast.expr = ast.parse(node.value.strip(), mode="eval").body
-    except SyntaxError:
+    # A lone surrogate cannot be encoded for the parser, and Python 3.10 refuses a null character with a ValueError.
+    except (SyntaxError, ValueError):
         return node
     for part in ast.walk(parsed):
         if isinstance(part, ast.expr):
@@ -1173,6 +1174,8 @@ def _is_in_finally(module: _Module, node: ast.AST) -> bool:
     child: ast.AST = node
     for ancestor in module.ancestors(node):
         if isinstance(ancestor, ast.Try) and child in ancestor.finalbody:
+            return True
+        if sys.version_info >= (3, 11) and isinstance(ancestor, ast.TryStar) and child in ancestor.finalbody:
             return True
         child = ancestor
     return False

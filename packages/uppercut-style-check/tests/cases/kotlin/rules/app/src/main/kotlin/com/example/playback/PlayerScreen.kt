@@ -38,3 +38,9 @@ internal class BadgeState(var size: Int, val shape: Int) { // expect: K025
 
 @Immutable
 internal class BadgeColors(val all: MutableList<Int>, val first: Int) // expect: K015, K025
+
+@Immutable
+internal class BadgeSizes {
+    val all = mutableListOf<Int>() // expect: K001, K015, K025
+    val fixed: List<Int> = listOf(1)
+}

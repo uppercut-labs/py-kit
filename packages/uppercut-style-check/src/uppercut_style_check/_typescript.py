@@ -309,6 +309,12 @@ class Scopes:
 
 
 _ARRAY: Final[frozenset[str]] = frozenset({"push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"})
+_ARRAY_MAKERS: Final[frozenset[str]] = frozenset(
+    {
+        *("from", "of", "map", "filter", "flat", "flatMap", "concat", "slice", "splice", "sort", "reverse", "fill"),
+        *("copyWithin", "toSorted", "toReversed", "toSpliced", "with"),
+    }
+)
 _TABLE: Final[frozenset[str]] = frozenset({"set", "delete", "clear"})
 _SET: Final[frozenset[str]] = frozenset({"add", "delete", "clear"})
 _FORM: Final[frozenset[str]] = frozenset({"append", "set", "delete", "sort"})
@@ -339,7 +345,7 @@ def container_mutators(written: str | None, value: SgNode | None) -> frozenset[s
         name: str | None = None if made is None else made.text()
         return _ARRAY if name == "Array" else _mutators_of_type(name)
     if value.kind() == "call_expression" and re.match(r"Array\.(?:from|of)\b", value.text()):
-        return _ARRAY
+        return _ARRAY if last_name(value) in _ARRAY_MAKERS else frozenset()
     return frozenset()
 
 
@@ -930,7 +936,10 @@ def _failure_owner(node: SgNode, known: Mapping[str, SgNode]) -> FailureOwner:
         return _owner_in_function(node)
     if node.kind() != "call_expression":
         made: SgNode | None = known.get(node.text()) if node.kind() == "identifier" else None
-        return _failure_owner(made, known) if made is not None and made.kind() == "call_expression" else "nobody"
+        if made is None or made.kind() != "call_expression":
+            return "nobody"
+        # Two functions can each make a promise under the name the other one reads, so a name is followed once.
+        return _failure_owner(made, {name: maker for name, maker in known.items() if name != node.text()})
     function: SgNode | None = node.field("function")
     if function is None:
         return "nobody"
@@ -1002,15 +1011,17 @@ _ENTRY_CLASS: Final[re.Pattern[str]] = re.compile(
 )
 
 
-def _is_worker_entry(value: SgNode, scopes: Scopes) -> bool:
+def _is_worker_entry(value: SgNode, scopes: Scopes, followed: frozenset[str] = frozenset()) -> bool:
     """Whether a default export is a Worker's handler object, or an app object that serves as one."""
     inner: SgNode = bare(value)
     if inner.kind() == "identifier":
         binding: Binding | None = scopes.resolve(inner)
         made: SgNode | None = binding.value if binding is not None else None
-        if binding is None or made is None:
+        if binding is None or made is None or inner.text() in followed:
             return False
-        return _ENTRY_CLASS.search(declared_type(binding.node) or "") is not None or _is_worker_entry(made, scopes)
+        if _ENTRY_CLASS.search(declared_type(binding.node) or ""):
+            return True
+        return _is_worker_entry(made, scopes, followed | {inner.text()})
     if inner.kind() == "object":
         return any(
             (member.field("key") or member.field("name") or member).text() in _HANDLERS for member in named_children(inner)
