@@ -207,27 +207,28 @@ def has_comment_beside(source: Source, line: int, skipped: str = r"@") -> bool:
     return above >= 0 and re.search(r"^\s*(?://|/\*|\*)|\*/\s*$|\s//", lines[above]) is not None
 
 
+def _opens_line(node: SgNode, lines: list[str]) -> bool:
+    """Whether only spaces stand in front of a node, on a line without tabs."""
+    line: str = lines[line_of(node) - 1]
+    return "\t" not in line and not line[: node.range().start.column].strip()
+
+
 def first_member_indent(source: Source, declarations: list[SgNode], bodies: tuple[str, ...]) -> tuple[int, int] | None:
     """The line and indentation of the first member that is not indented by four, in a type that starts at the margin."""
+    lines: list[str] = source.lines
     for declaration in declarations:
         body: SgNode | None = child_of_kind(declaration, *bodies)
         if body is None or declaration.range().start.column != 0:
             continue
-        for member in body.children():
-            line: int = line_of(member)
-            text: str = source.lines[line - 1]
-            indent: int = len(text) - len(text.lstrip())
-            if (
-                member.is_named()
-                and "comment" not in member.kind()
-                and indent == member.range().start.column
-                and "\t" not in text
-            ):
-                if line == line_of(declaration):
-                    break
-                if indent != 4:
-                    return line, indent
-                break
+        members: Iterator[SgNode] = (
+            child for child in body.children() if child.is_named() and "comment" not in child.kind() and _opens_line(child, lines)
+        )
+        member: SgNode | None = next(members, None)
+        if member is None or line_of(member) == line_of(declaration):
+            continue
+        indent: int = member.range().start.column
+        if indent != 4:
+            return line_of(member), indent
     return None
 
 

@@ -41,7 +41,6 @@ CHECKS: Final[dict[str, tuple[Check, ...]]] = {
     ".htm": _markup.CHECKS,
 }
 
-# Names learned from every source before the checks run, such as the enums a crate declares.
 FACTS: Final[dict[str, Callable[[list[Source]], frozenset[str]]]] = {
     **_typescript.FACTS,
     **_python.FACTS,

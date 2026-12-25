@@ -3,18 +3,12 @@
 from __future__ import annotations
 
 import re
-import sys
 from collections.abc import Iterator
 from pathlib import PurePosixPath
 from typing import Final
 
 from ._model import Finding, ProjectCheck, Source
-from ._project import Project, read_jsonc
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover - only Python 3.10 takes this branch
-    import tomli as tomllib
+from ._project import Project, read_jsonc, read_toml
 
 _STRICT_FLAGS: Final[tuple[str, ...]] = (
     "strict",
@@ -46,8 +40,8 @@ def _table(value: object) -> dict[str, object]:
 
 def _toml(project: Project, path: str) -> dict[str, object]:
     try:
-        return _table(tomllib.loads(project.read(path)))
-    except tomllib.TOMLDecodeError:
+        return read_toml(project.read(path))
+    except ValueError:
         return {}
 
 
@@ -64,7 +58,7 @@ def _compiler_options(project: Project, path: str) -> tuple[dict[str, object], s
     """The options after following `extends`, and the first base that cannot be read here."""
     try:
         config: dict[str, object] = _table(read_jsonc(project.read(path)))
-    except (ValueError, OSError):
+    except ValueError:
         return {}, path
     bases: object = config.get("extends", [])
     merged: dict[str, object] = {}
@@ -116,14 +110,11 @@ def _covers(project: Project, config_path: str, source: Source) -> bool:
     relative: str = source.path if folder == "." else source.path.removeprefix(f"{folder}/")
     if folder != "." and relative == source.path:
         return False
-    try:
-        config: dict[str, object] = _table(read_jsonc(project.read(config_path)))
-    except ValueError:
-        return False
+    config: dict[str, object] = _table(read_jsonc(project.read(config_path)))
     wanted: object = config.get("include", config.get("files", ["**/*"]))
-    patterns: list[str] = [str(item).removeprefix("./").rstrip("/") for item in wanted] if isinstance(wanted, list) else []
-    for pattern in patterns:
-        expression: str = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
+    for item in wanted if isinstance(wanted, list) else []:
+        pattern: str = re.escape(str(item).removeprefix("./").rstrip("/"))
+        expression: str = pattern.replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
         if re.fullmatch(rf"{expression}(?:/.*)?", relative):
             return True
     return False
@@ -238,12 +229,14 @@ def check_dart_analyzer(project: Project) -> Iterator[Finding]:
 
 def check_godot_warnings(project: Project) -> Iterator[Finding]:
     """G002: the static-safety warnings are errors."""
+    if not _sources(project, ".gd"):
+        return
     for path in project.configs("project.godot"):
         text: str = project.read(path)
         missing: list[str] = [
             name for name in _GODOT_WARNINGS if not re.search(rf"^gdscript/warnings/{name}=2\b", text, re.MULTILINE)
         ]
-        if missing and _sources(project, ".gd"):
+        if missing:
             yield Finding(path, _line_with(text, r"^\[debug\]"), "G002", f"set these warnings to error (2): {', '.join(missing)}")
 
 
