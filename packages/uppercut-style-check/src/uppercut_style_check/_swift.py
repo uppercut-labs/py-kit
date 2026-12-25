@@ -13,6 +13,7 @@ from ._model import (
     Hit,
     NodeKey,
     Source,
+    callee_name,
     child_of_kind,
     children_of_kind,
     first_member_indent,
@@ -63,15 +64,6 @@ def _modifiers(node: SgNode) -> str:
     )
 
 
-def _callee(call: SgNode) -> str | None:
-    """The function a call names: onTapGesture for `Text("x").onTapGesture { }`."""
-    target: SgNode | None = child_of_kind(call, "simple_identifier", "navigation_expression")
-    if target is not None and target.kind() == "navigation_expression":
-        suffixes: list[SgNode] = children_of_kind(target, "navigation_suffix")
-        target = child_of_kind(suffixes[-1], "simple_identifier") if suffixes else None
-    return None if target is None else target.text()
-
-
 def _call_of(closure: SgNode) -> tuple[SgNode | None, str | None]:
     """The call that receives a closure, and the closure's argument label, or None when it trails the call."""
     argument: SgNode | None = closure.parent()
@@ -89,7 +81,7 @@ def _is_builder(closure: SgNode) -> bool:
     call, label = _call_of(closure)
     if call is None or label not in (None, "content", "label", "header", "footer"):
         return False
-    name: str | None = _callee(call)
+    name: str | None = callee_name(call)
     return name is None or name[0].isupper() or name in _BUILDER_MODIFIERS
 
 
@@ -254,8 +246,7 @@ def _is_discarded(attempt: SgNode) -> bool:
     """Whether nothing reads the result of a `try?`."""
     parent: SgNode | None = attempt.parent()
     if parent is not None and parent.kind() == "assignment":
-        target: SgNode | None = parent.children()[0] if parent.children() else None
-        return target is not None and target.text() == "_"
+        return parent.children()[0].text() == "_"
     if parent is None or parent.kind() != "statements":
         return False
     following: SgNode | None = attempt.next()
@@ -279,7 +270,7 @@ def check_failures(source: Source, _project: Project) -> Iterator[Hit]:
         elif mark is not None and mark.text() == "try?" and _is_discarded(attempt) and not _HARMLESS.search(attempt.text()):
             yield Hit("SW008", line_of(attempt), "confirm nobody needs to know that this failed", is_review=True)
     for call in source.nodes("call_expression"):
-        name: str | None = _callee(call) if child_of_kind(call, "simple_identifier") is not None else None
+        name: str | None = callee_name(call) if child_of_kind(call, "simple_identifier") is not None else None
         initializer: SgNode | None = nearest(call, "init_declaration")
         if name not in ("fatalError", "preconditionFailure") or (initializer is not None and "coder" in initializer.text()[:80]):
             continue
@@ -314,7 +305,7 @@ def check_views(source: Source, project: Project) -> Iterator[Hit]:
         if name.text() not in required and "override" not in _modifiers(member):
             yield Hit("SW017", line_of(name), f"return some View from {name.text()} instead of AnyView")
     for call in source.nodes("call_expression"):
-        callee: str | None = _callee(call)
+        callee: str | None = callee_name(call)
         if callee == "AnyView":
             if not any(node_key(ancestor) in erased for ancestor in call.ancestors()):
                 yield Hit(
@@ -322,13 +313,9 @@ def check_views(source: Source, project: Project) -> Iterator[Hit]:
                 )
         elif callee == "UUID" and call.text() == "UUID()" and _is_remade(call):
             yield Hit("SW027", line_of(call), "store the identifier; a computed property makes a new one on every read")
-        elif callee == "onTapGesture" and _is_bare_tap(call):
-            target: SgNode | None = child_of_kind(call, "navigation_expression")
-            yield Hit(
-                "SW028",
-                (target or call).range().end.line + 1,
-                "use a Button, or add the button trait and an accessibility action",
-            )
+        elif callee == "onTapGesture" and (target := child_of_kind(call, "navigation_expression")) and _is_bare_tap(call):
+            line: int = target.range().end.line + 1
+            yield Hit("SW028", line, "use a Button, or add the button trait and an accessibility action")
 
 
 def _is_remade(call: SgNode) -> bool:
@@ -336,7 +323,7 @@ def _is_remade(call: SgNode) -> bool:
     argument: SgNode | None = call.parent()
     receiver: SgNode | None = nearest(call, "call_expression")
     is_view_identity: bool = (
-        argument is not None and argument.kind() == "value_argument" and receiver is not None and _callee(receiver) == "id"
+        argument is not None and argument.kind() == "value_argument" and receiver is not None and callee_name(receiver) == "id"
     )
     for ancestor in call.ancestors():
         if ancestor.kind() in ("function_declaration", "computed_setter", "willset_didset_block"):
@@ -354,7 +341,7 @@ def _is_bare_tap(call: SgNode) -> bool:
     if suffix is None or re.match(r"\(\s*count:\s*[2-9]", suffix.text()) or _DISMISSES.search(suffix.text()):
         return False
     if any(
-        (_callee(ancestor) or "").startswith("accessibility")
+        (callee_name(ancestor) or "").startswith("accessibility")
         for ancestor in call.ancestors()
         if ancestor.kind() == "call_expression"
     ):
@@ -362,10 +349,10 @@ def _is_bare_tap(call: SgNode) -> bool:
     link: SgNode = call
     while (target := child_of_kind(link, "navigation_expression")) is not None:
         receiver: SgNode | None = child_of_kind(target, "call_expression")
-        if receiver is None or (_callee(receiver) or "").startswith("accessibility"):
+        if receiver is None or (callee_name(receiver) or "").startswith("accessibility"):
             return False
         link = receiver
-    base: str = _callee(link) or ""
+    base: str = callee_name(link) or ""
     return base[:1].isupper() and base not in _CONTROLS
 
 

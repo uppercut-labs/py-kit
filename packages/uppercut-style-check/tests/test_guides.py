@@ -26,8 +26,6 @@ FILE_NAMES: Final[dict[str, str]] = {
     "c": "example.c",
     "cpp": "example.cpp",
 }
-# An example shows one rule, so these other rules may point at what the fragment leaves out.
-FRAGMENT_RULES: Final[dict[str, frozenset[str]]] = {}
 
 
 def snapshot(guide: Guide) -> dict[str, list[dict[str, str]]]:
@@ -60,8 +58,7 @@ def example_findings(example: dict[str, str], root: Path) -> list[str]:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(example["code"], encoding="utf-8", newline="\n")
     report: Report = check_path(root, [path.relative_to(root).as_posix()])
-    ignored: frozenset[str] = FRAGMENT_RULES.get(example["language"], frozenset())
-    return [str(finding) for finding in report.findings if finding.rule not in ignored]
+    return [str(finding) for finding in report.findings]
 
 
 @pytest.mark.parametrize("guide", GUIDES)

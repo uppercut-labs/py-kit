@@ -14,6 +14,7 @@ from ._model import (
     Hit,
     NodeKey,
     Source,
+    callee_name,
     child_of_kind,
     children_of_kind,
     first_member_indent,
@@ -73,10 +74,7 @@ def _nodes(source: Source, *kinds: str) -> list[SgNode]:
         for node in source.nodes("infix_expression")
         if _MODIFIER.match(re.split(r"\W", node.text(), maxsplit=1)[0])
     ]
-    found: list[SgNode] = source.nodes(*kinds)
-    if not misread:
-        return found
-    return [node for node in found if not any(start <= node.range().start.index < end for start, end in misread)]
+    return [node for node in source.nodes(*kinds) if not any(start <= node.range().start.index < end for start, end in misread)]
 
 
 def _name(node: SgNode) -> SgNode | None:
@@ -109,13 +107,13 @@ def _type_name(node: SgNode) -> str | None:
     return names[-1].text() if names else None
 
 
-def _callee(call: SgNode) -> str | None:
-    """The function a call names: launch for both `launch { }` and `scope.launch { }`."""
-    target: SgNode | None = child_of_kind(call, "simple_identifier", "navigation_expression")
-    if target is not None and target.kind() == "navigation_expression":
-        suffixes: list[SgNode] = children_of_kind(target, "navigation_suffix")
-        target = child_of_kind(suffixes[-1], "simple_identifier") if suffixes else None
-    return None if target is None else target.text()
+def _holder_and_name(declaration: SgNode) -> tuple[SgNode, SgNode] | None:
+    """The node that holds the name and type of a property or constructor parameter, and the name. None for `val (a, b)`."""
+    holder: SgNode | None = (
+        declaration if declaration.kind() == "class_parameter" else child_of_kind(declaration, "variable_declaration")
+    )
+    name: SgNode | None = child_of_kind(holder, "simple_identifier") if holder is not None else None
+    return None if holder is None or name is None else (holder, name)
 
 
 def _is_local(node: SgNode) -> bool:
@@ -132,7 +130,7 @@ def _returns_nothing(function: SgNode) -> bool:
     if has_token(function, ":"):
         return _type_name(function) == "Unit"
     body: SgNode | None = child_of_kind(function, "function_body")
-    return body is None or has_token(body, "{") or body.text().startswith("{")
+    return body is None or has_token(body, "{")
 
 
 def _states_its_type(value: SgNode) -> bool:
@@ -172,6 +170,19 @@ def check_contracts(source: Source, _project: Project) -> Iterator[Hit]:
                 yield Hit("K001", line_of(parameter), f"write the type of the lambda parameter {parameter.text()}")
 
 
+def _lambda_of_it(name: SgNode) -> SgNode | None:
+    """The lambda whose unnamed parameter an `it` reads, or None when a lambda around it writes `it` as a parameter."""
+    for ancestor in name.ancestors():
+        if ancestor.kind() != "lambda_literal":
+            continue
+        parameters: SgNode | None = child_of_kind(ancestor, "lambda_parameters")
+        if parameters is None:
+            return ancestor
+        if re.search(r"\bit\b", parameters.text()):
+            return None
+    return None
+
+
 def check_implicit_parameters(source: Source, _project: Project) -> Iterator[Hit]:
     """K004: lambdas name their parameter. Tests and build scripts are not business logic."""
     if source.is_test or source.suffix == ".kts":
@@ -183,17 +194,10 @@ def check_implicit_parameters(source: Source, _project: Project) -> Iterator[Hit
             continue
         if parent.kind() == "value_argument" and has_token(parent, "=") and node_key(parent.children()[0]) == node_key(name):
             continue
-        for lambda_literal in name.ancestors():
-            if lambda_literal.kind() != "lambda_literal":
-                continue
-            parameters: SgNode | None = child_of_kind(lambda_literal, "lambda_parameters")
-            if parameters is not None and re.search(r"\bit\b", parameters.text()):
-                break
-            if parameters is None:
-                if node_key(lambda_literal) not in seen:
-                    seen.add(node_key(lambda_literal))
-                    yield Hit("K004", line_of(name), "name and type the lambda parameter instead of using it")
-                break
+        owner: SgNode | None = _lambda_of_it(name)
+        if owner is not None and node_key(owner) not in seen:
+            seen.add(node_key(owner))
+            yield Hit("K004", line_of(name), "name and type the lambda parameter instead of using it")
 
 
 def check_data_classes(source: Source, _project: Project) -> Iterator[Hit]:
@@ -344,10 +348,10 @@ def _unobserved_fields(declaration: SgNode, promise: str) -> Iterator[SgNode]:
     ]
     for field in fields:
         binding: SgNode | None = child_of_kind(field, "binding_pattern_kind")
-        holder: SgNode | None = child_of_kind(field, "variable_declaration") if field.kind() == "property_declaration" else field
-        name: SgNode | None = child_of_kind(holder, "simple_identifier") if holder is not None else None
-        if binding is None or holder is None or name is None or "private" in _modifiers(field):
+        declared: tuple[SgNode, SgNode] | None = _holder_and_name(field)
+        if binding is None or declared is None or "private" in _modifiers(field):
             continue
+        holder, name = declared
         following: SgNode | None = field.next()
         while following is not None and following.kind() == "setter":
             following = following.next()
@@ -355,7 +359,7 @@ def _unobserved_fields(declaration: SgNode, promise: str) -> Iterator[SgNode]:
         is_observed: bool = promise == "Stable" and child_of_kind(field, "property_delegate") is not None
         if binding.text() == "var" and not is_computed and not is_observed:
             yield name
-        elif promise == "Immutable" and binding.text() == "val" and not is_computed and _WRITABLE.match(_type_name(holder) or ""):
+        elif promise == "Immutable" and binding.text() == "val" and not is_computed and _holds_writable(field, holder):
             yield name
 
 
@@ -377,26 +381,35 @@ def check_absence(source: Source, _project: Project) -> Iterator[Hit]:
 def _scope_function(call: SgNode) -> str | None:
     """The scope function a call applies to a value, such as also in `value.also { }`, or None."""
     is_member: bool = child_of_kind(call, "navigation_expression") is not None
-    name: str | None = _callee(call)
+    name: str | None = callee_name(call)
     return name if is_member and name in _SCOPE_FUNCTIONS else None
 
 
 def check_scope_chains(source: Source, _project: Project) -> Iterator[Hit]:
     """K014: scope functions are not stacked."""
     for call in _nodes(source, "call_expression"):
-        outer: str | None = _scope_function(call)
-        if outer is None:
-            continue
         target: SgNode | None = child_of_kind(call, "navigation_expression")
         receiver: SgNode | None = child_of_kind(target, "call_expression") if target is not None else None
-        inner: str | None = _scope_function(receiver) if receiver is not None else None
-        if target is None or inner is None:
+        if target is None or receiver is None:
+            continue
+        outer: str | None = _scope_function(call)
+        inner: str | None = _scope_function(receiver)
+        if outer is None or inner is None:
             continue
         parent: SgNode | None = call.parent()
         following: SgNode | None = parent.parent() if parent is not None and parent.kind() == "navigation_expression" else None
         if following is not None and following.kind() == "call_expression" and _scope_function(following) is not None:
             continue
         yield Hit("K014", target.range().end.line + 1, f"name the steps instead of stacking {inner} and {outer}")
+
+
+def _holds_writable(declaration: SgNode, holder: SgNode) -> bool:
+    """Whether a property's type, or the call that makes its value, is a writable flow, state or collection."""
+    if has_token(holder, ":"):
+        return _WRITABLE.match(_type_name(holder) or "") is not None
+    value: SgNode | None = child_of_kind(declaration, "call_expression")
+    made: str = "" if value is None else callee_name(value) or ""
+    return _WRITABLE.match(made) is not None or _WRITABLE_BUILDER.match(made) is not None
 
 
 def check_writers(source: Source, _project: Project) -> Iterator[Hit]:
@@ -411,13 +424,11 @@ def check_writers(source: Source, _project: Project) -> Iterator[Hit]:
         owner: SgNode | None = nearest(declaration, "class_declaration", "object_declaration")
         if owner is not None and "private" in _modifiers(owner):
             continue
-        holder: SgNode | None = declaration if is_parameter else child_of_kind(declaration, "variable_declaration")
-        name: SgNode | None = child_of_kind(holder, "simple_identifier") if holder is not None else None
-        if holder is None or name is None:
+        declared: tuple[SgNode, SgNode] | None = _holder_and_name(declaration)
+        if declared is None:
             continue
-        value: SgNode | None = child_of_kind(declaration, "call_expression")
-        written: str = _type_name(holder) or ("" if has_token(holder, ":") or value is None else _callee(value) or "")
-        if _WRITABLE.match(written) or (not has_token(holder, ":") and _WRITABLE_BUILDER.match(written)):
+        holder, name = declared
+        if _holds_writable(declaration, holder):
             yield Hit("K015", line_of(name), f"keep {name.text()} private and expose a read-only type, so only the owner writes")
 
 
@@ -442,16 +453,17 @@ def collect_suspending(sources: list[Source]) -> frozenset[str]:
 def _suspends(node: SgNode, ours: frozenset[str]) -> bool:
     """Whether a suspending call runs directly in this code, not in a coroutine or thread it starts."""
     for call in walk(node):
-        name: str | None = _callee(call) if call.kind() == "call_expression" else None
+        name: str | None = callee_name(call) if call.kind() == "call_expression" else None
         # A one-word method, such as sound.load(), may belong to a library type that shares our function's name.
         is_clear: bool = name is not None and (child_of_kind(call, "simple_identifier") is not None or name != name.lower())
         if name not in _SUSPENDING and not (name in ours and is_clear):
             continue
-        starters: list[SgNode] = [node, *(ancestor for ancestor in call.ancestors() if ancestor.kind() == "call_expression")]
-        inside: list[str | None] = [
-            _callee(starter) for starter in starters[1:] if starter.range().start.index >= node.range().start.index
-        ]
-        if not _STARTERS.intersection(filter(None, inside)):
+        inside: set[str | None] = {
+            callee_name(ancestor)
+            for ancestor in call.ancestors()
+            if ancestor.kind() == "call_expression" and ancestor.range().start.index >= node.range().start.index
+        }
+        if inside.isdisjoint(_STARTERS):
             return True
     return False
 
@@ -463,7 +475,7 @@ def check_coroutines(source: Source, project: Project) -> Iterator[Hit]:
         if name.text() == "GlobalScope" and nearest(name, "import_header") is None:
             yield Hit("K018", line_of(name), "launch in a scope that ends with its owner instead of GlobalScope")
     for call in _nodes(source, "call_expression"):
-        callee: str | None = _callee(call)
+        callee: str | None = callee_name(call)
         function: SgNode | None = nearest(call, "function_declaration")
         if callee == "runBlocking" and not source.is_test and source.suffix == ".kt":
             enclosing: SgNode | None = _name(function) if function is not None else None
@@ -510,13 +522,12 @@ def check_compose(source: Source, _project: Project) -> Iterator[Hit]:
                 message: str = f"confirm {name.text()} needs the whole {written}, not a value or a callback"
                 yield Hit("K023", line_of(parameter), message, is_review=True)
     for call in _nodes(source, "call_expression"):
-        if _callee(call) == "collectAsState" and child_of_kind(call, "navigation_expression") is not None and not source.is_test:
-            target: SgNode | None = child_of_kind(call, "navigation_expression")
-            yield Hit("K024", (target or call).range().end.line + 1, "collect with collectAsStateWithLifecycle()")
-    mobile: list[SgNode] = [
-        node for node, path, _, alias in _imports(source) if path.startswith("androidx.compose.material3") and not alias
-    ]
-    television: bool = any(path.startswith("androidx.tv.material3") and not alias for _, path, _, alias in _imports(source))
+        target: SgNode | None = child_of_kind(call, "navigation_expression")
+        if target is not None and callee_name(call) == "collectAsState" and not source.is_test:
+            yield Hit("K024", target.range().end.line + 1, "collect with collectAsStateWithLifecycle()")
+    plain: list[tuple[SgNode, str]] = [(node, path) for node, path, _, has_alias in _imports(source) if not has_alias]
+    mobile: list[SgNode] = [node for node, path in plain if path.startswith("androidx.compose.material3")]
+    television: bool = any(path.startswith("androidx.tv.material3") for _, path in plain)
     if mobile and television:
         yield Hit("K026", line_of(mobile[0]), "use one Material family here, or import the mobile component under an alias")
 
@@ -576,17 +587,10 @@ def check_member_names(source: Source, _project: Project) -> Iterator[Hit]:
             yield Hit("K033", line_of(name), f"name {text} in camelCase")
         elif _SHOUTED.search(text):
             yield Hit("K033", line_of(name), f"write the acronym in {text} as a word, such as parseJson")
-    holders: list[tuple[SgNode, SgNode]] = [
-        (declaration, holder)
-        for declaration in _nodes(source, "property_declaration", "class_parameter")
-        if (
-            holder := declaration
-            if declaration.kind() == "class_parameter"
-            else child_of_kind(declaration, "variable_declaration")
-        )
-    ]
     names: list[tuple[SgNode, SgNode]] = [
-        (declaration, name) for declaration, holder in holders if (name := child_of_kind(holder, "simple_identifier")) is not None
+        (declaration, declared[1])
+        for declaration in _nodes(source, "property_declaration", "class_parameter")
+        if (declared := _holder_and_name(declaration)) is not None
     ]
     public: set[str] = {name.text() for _, name in names} | {
         name.text() for function in functions if (name := _name(function)) is not None

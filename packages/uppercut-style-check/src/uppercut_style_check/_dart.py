@@ -174,6 +174,25 @@ def collect_variants(sources: list[Source]) -> frozenset[str]:
     return frozenset(variants)
 
 
+def _patterns(entry: SgNode) -> list[SgNode]:
+    return [child for child in entry.children() if child.kind().endswith("_pattern")]
+
+
+def _is_catch_all(entry: SgNode) -> bool:
+    """Whether a switch entry takes every value that is left: `default`, or `_` without a guard."""
+    if entry.kind() == "switch_statement_default":
+        return True
+    return [pattern.text() for pattern in _patterns(entry)] == ["_"] and not has_token(entry, "when")
+
+
+def _names_variant(pattern: SgNode, enums: frozenset[str], variants: frozenset[str]) -> bool:
+    """Whether a pattern is a value of one of our enums or a class of one of our sealed types."""
+    owner: str = re.split(r"\W", pattern.text().removeprefix("final "), maxsplit=1)[0]
+    if pattern.kind() == "constant_pattern":
+        return "." in pattern.text() and owner in enums
+    return pattern.kind() in ("object_pattern", "variable_pattern") and owner in variants
+
+
 def check_switches(source: Source, project: Project) -> Iterator[Hit]:
     """DF006: a switch over one of our closed types lists every variant."""
     enums: frozenset[str] = project.fact("dart_enums")
@@ -184,27 +203,15 @@ def check_switches(source: Source, project: Project) -> Iterator[Hit]:
             block, "switch_statement_case", "switch_expression_case", "switch_statement_default"
         )
         fallback: SgNode | None = None
-        matched: int = 0
-        is_ours: bool = True
-        answers: list[str] = []
+        listed: list[SgNode] = []
         for entry in entries:
-            patterns: list[SgNode] = [child for child in entry.children() if child.kind().endswith("_pattern")]
-            answers.append(re.sub(r"^(?:return\s+)?(.*?);?$", r"\1", entry.children()[-1].text()))
-            if entry.kind() == "switch_statement_default" or (
-                len(patterns) == 1 and patterns[0].text() == "_" and not has_token(entry, "when")
-            ):
+            if _is_catch_all(entry):
                 fallback = entry
-                continue
-            for pattern in patterns:
-                owner: str = re.split(r"\W", pattern.text().removeprefix("final "), maxsplit=1)[0]
-                if (pattern.kind() == "constant_pattern" and "." in pattern.text() and owner in enums) or (
-                    pattern.kind() in ("object_pattern", "variable_pattern") and owner in variants
-                ):
-                    matched += 1
-                elif pattern.text() != "null":
-                    is_ours = False
-        if fallback is None or matched == 0 or not is_ours:
+            else:
+                listed.extend(pattern for pattern in _patterns(entry) if pattern.text() not in ("null", "_"))
+        if fallback is None or not listed or not all(_names_variant(pattern, enums, variants) for pattern in listed):
             continue
+        answers: list[str] = [re.sub(r"^(?:return\s+)?(.*?);?$", r"\1", entry.children()[-1].text()) for entry in entries]
         if all(answer in ("true", "false") for answer in answers) or answers[-1] in (
             "null",
             "break",
@@ -248,18 +255,17 @@ def check_absence(source: Source, _project: Project) -> Iterator[Hit]:
         if not has_token(declaration, "late") or "=" in re.sub(r"[<>=]=", "", declaration.text()):
             continue
         owner: SgNode | None = nearest(declaration, "class_declaration")
-        parent: SgNode | None = owner.field("superclass") or child_of_kind(owner, "superclass") if owner is not None else None
+        parent: SgNode | None = owner.field("superclass") if owner is not None else None
         is_state: bool = parent is not None and re.search(r"\b\w*State<", parent.text()) is not None
-        if not (is_state and (has_token(declaration, "final") or _is_set_in_init_state(owner, names[0].text()))):
-            message: str = f"confirm {names[0].text()} is always set before the first read"
-            yield Hit("DF009", line_of(names[0]), message, is_review=True)
+        if owner is not None and is_state and (has_token(declaration, "final") or _is_set_in_init_state(owner, names[0].text())):
+            continue
+        message: str = f"confirm {names[0].text()} is always set before the first read"
+        yield Hit("DF009", line_of(names[0]), message, is_review=True)
 
 
-def _is_set_in_init_state(state: SgNode | None, field: str) -> bool:
+def _is_set_in_init_state(state: SgNode, field: str) -> bool:
     """Whether a State's initState gives a field its value, which is before the first build."""
-    match: re.Match[str] | None = (
-        re.search(r"void initState\(\) \{.*?\n  \}", state.text(), re.DOTALL) if state is not None else None
-    )
+    match: re.Match[str] | None = re.search(r"void initState\(\) \{.*?\n  \}", state.text(), re.DOTALL)
     return match is not None and re.search(rf"\b{re.escape(field)}\s*=[^=]", match[0]) is not None
 
 
@@ -306,14 +312,14 @@ def check_failures(source: Source, _project: Project) -> Iterator[Hit]:
             if clause.kind() != "catch_clause" or (index > 0 and children[index - 1].kind() == "type"):
                 continue
             body: SgNode | None = next((child for child in children[index + 1 :] if child.kind() == "block"), None)
+            if body is None or _PASSES_FAILURE_ON.search(body.text()):
+                continue
             caught: list[str] = [name.text() for name in children_of_kind(clause, "identifier")]
-            is_forwarded: bool = (
-                body is not None and len(caught) == 2 and re.search(rf"\b{caught[0]},\s*{caught[1]}\b", body.text()) is not None
-            )
+            is_forwarded: bool = len(caught) == 2 and re.search(rf"\b{caught[0]},\s*{caught[1]}\b", body.text()) is not None
             is_deliberate: bool = "avoid_catches_without_on_clauses" in "".join(
                 source.lines[max(0, line_of(clause) - 2) : line_of(clause)]
             )
-            if body is not None and not is_forwarded and not is_deliberate and not _PASSES_FAILURE_ON.search(body.text()):
+            if not is_forwarded and not is_deliberate:
                 yield Hit("DF011", line_of(clause), "name the failure you expect: on SomeException catch (error)")
     for statement in source.nodes("assert_statement"):
         function: SgNode | None = _enclosing_function(statement)
@@ -341,20 +347,21 @@ def _declared_name(function: SgNode) -> SgNode | None:
     return signature.field("name") if signature is not None else None
 
 
+def _runs_in_build(node: SgNode) -> bool:
+    """Whether a widget's build method runs this code."""
+    function: SgNode | None = _enclosing_function(node)
+    if function is None or "BuildContext" not in function.text().split("{", 1)[0]:
+        return False
+    name: SgNode | None = _declared_name(function)
+    return name is not None and name.text() == "build"
+
+
 def check_widgets(source: Source, _project: Project) -> Iterator[Hit]:
     """DF020, DF022 and DF030: stable keys, synchronous state changes and real controls."""
     for call in source.nodes("call_expression", "new_expression", "constructor_invocation"):
         key: re.Match[str] | None = _FRESH_KEY.match(call.text())
-        if key is not None:
-            function: SgNode | None = _enclosing_function(call)
-            name: SgNode | None = _declared_name(function) if function is not None else None
-            if (
-                function is not None
-                and name is not None
-                and name.text() == "build"
-                and "BuildContext" in function.text().split("{", 1)[0]
-            ):
-                yield Hit("DF020", line_of(call), f"keep the {key[1]} in a field; build makes a new one every time")
+        if key is not None and _runs_in_build(call):
+            yield Hit("DF020", line_of(call), f"keep the {key[1]} in a field; build makes a new one every time")
         if call.kind() != "call_expression":
             continue
         called: str = _function_name(call)

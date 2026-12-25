@@ -81,6 +81,12 @@ static void loops() {
     }
 }
 
+static void octal_loop() {
+    for (u32 index {0}; index < 0400; ++index) { /* expect: CPP006 */
+        write_pointer(nullptr);
+    }
+}
+
 static void read_count(u16* count) { /* review: CPP011 */
     *count = 3;
 }

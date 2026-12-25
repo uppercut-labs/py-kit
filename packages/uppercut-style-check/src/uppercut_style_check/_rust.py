@@ -46,11 +46,21 @@ def _has_comment_beside(source: Source, line: int, pattern: str = r"//|/\*") -> 
     return False
 
 
-def _method(call: SgNode) -> str | None:
-    """The method name of a call such as value.unwrap(), or None."""
+def _method(call: SgNode) -> tuple[SgNode, SgNode] | None:
+    """The receiver and the method name of a call such as value.unwrap(), or None."""
     function: SgNode | None = call.field("function")
-    name: SgNode | None = function.field("field") if function is not None and function.kind() == "field_expression" else None
-    return None if name is None else name.text()
+    if function is None or function.kind() != "field_expression":
+        return None
+    receiver: SgNode | None = function.field("value")
+    name: SgNode | None = function.field("field")
+    return None if receiver is None or name is None else (receiver, name)
+
+
+def _takes_lock(call: SgNode) -> bool:
+    """Whether a call is one of lock(), read() and write() without arguments."""
+    method: tuple[SgNode, SgNode] | None = _method(call) if call.kind() == "call_expression" else None
+    arguments: SgNode | None = call.field("arguments")
+    return method is not None and method[1].text() in _LOCKS and arguments is not None and arguments.text() == "()"
 
 
 def check_contracts(source: Source, _project: Project) -> Iterator[Hit]:
@@ -121,9 +131,10 @@ def check_scalars(source: Source, _project: Project) -> Iterator[Hit]:
     for alias in source.nodes("type_item"):
         target: SgNode | None = alias.field("type")
         name: SgNode | None = alias.field("name")
+        if target is None or name is None or nearest(alias, "impl_item", "trait_item") is not None:
+            continue
         # An all-capitals alias, such as WPARAM, repeats a foreign API's own name.
-        is_ours: bool = nearest(alias, "impl_item", "trait_item") is None and name is not None and not UPPER.match(name.text())
-        if target is not None and name is not None and is_ours and _SCALAR.match(target.text()):
+        if _SCALAR.match(target.text()) and not UPPER.match(name.text()):
             yield Hit("RS008", line_of(alias), f"{name.text()} only renames {target.text()}; use {target.text()}")
     for item in source.nodes("struct_item"):
         body: SgNode | None = item.field("body")
@@ -160,7 +171,7 @@ def check_errors(source: Source, _project: Project) -> Iterator[Hit]:
         is_public: bool = child_of_kind(function, "visibility_modifier") is not None
         if re.match(r"^(?:std::result::)?Result<.*, ?(?:String|&'static str)>$", text):
             yield Hit("RS016", line_of(function), "return an error type a caller can match on, not a string")
-        elif is_public and "Box<dyn" in text and re.search(r"Box<dyn (?:std::error::)?Error", text) and source.name != "main.rs":
+        elif is_public and re.search(r"Box<dyn (?:std::error::)?Error", text) and source.name != "main.rs":
             yield Hit(
                 "RS016",
                 line_of(function),
@@ -171,18 +182,16 @@ def check_errors(source: Source, _project: Project) -> Iterator[Hit]:
 def check_panics(source: Source, _project: Project) -> Iterator[Hit]:
     """RS017 and RS023: no unwrap outside tests, and a stated choice for poisoned locks."""
     for call in source.nodes("call_expression"):
-        method: str | None = _method(call)
-        if method not in ("unwrap", "expect", "unwrap_err", "expect_err") or _is_in_test(source, call):
+        method: tuple[SgNode, SgNode] | None = _method(call)
+        if method is None:
             continue
-        function: SgNode | None = call.field("function")
-        target: SgNode | None = function.field("value") if function is not None else None
-        arguments: SgNode | None = (
-            target.field("arguments") if target is not None and target.kind() == "call_expression" else None
-        )
-        line: int = function.field("field").range().start.line + 1 if function is not None else line_of(call)  # type: ignore[union-attr]  # _method proved the field exists
-        if target is not None and arguments is not None and _method(target) in _LOCKS and arguments.text() == "()":
+        receiver, called = method
+        if called.text() not in ("unwrap", "expect", "unwrap_err", "expect_err") or _is_in_test(source, call):
+            continue
+        line: int = line_of(called)
+        if _takes_lock(receiver):
             yield Hit("RS023", line, "choose what a poisoned lock means here; do not unwrap it")
-        elif method.startswith("unwrap"):
+        elif called.text().startswith("unwrap"):
             yield Hit("RS017", line, "handle the missing or failed case with ?, match or a default; do not unwrap")
         else:
             yield Hit("RS017", line, "confirm this is a proven invariant and the message says why", is_review=True)
@@ -228,9 +237,7 @@ def check_unsafe(source: Source, _project: Project) -> Iterator[Hit]:
         statement: SgNode = next(
             (node for node in (block, *block.ancestors()) if (up := node.parent()) and up.kind() == "block"), block
         )
-        if not _has_comment_beside(source, line_of(block), "SAFETY") and not _has_comment_beside(
-            source, line_of(statement), "SAFETY"
-        ):
+        if not any(_has_comment_beside(source, line_of(node), "SAFETY") for node in (block, statement)):
             yield Hit("RS026", line_of(block), "say in a SAFETY comment what makes this unsafe block sound")
     for function in source.nodes("function_item", "function_signature_item"):
         modifiers: SgNode | None = child_of_kind(function, "function_modifiers")

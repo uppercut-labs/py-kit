@@ -158,9 +158,9 @@ def find_settings(root: Path) -> Settings:
     pyproject: Path = root / "pyproject.toml"
     try:
         if own.is_file():
-            return settings_from_table(tomllib.loads(own.read_text(encoding="utf-8")))
+            return settings_from_table(read_toml(own.read_text(encoding="utf-8")))
         if pyproject.is_file():
-            tool: object = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool", {})
+            tool: object = read_toml(pyproject.read_text(encoding="utf-8")).get("tool", {})
             if isinstance(tool, dict) and isinstance(tool.get(TABLE), dict):
                 return settings_from_table(tool[TABLE])
     except tomllib.TOMLDecodeError as error:
@@ -220,9 +220,7 @@ def load_project(root: Path, paths: Sequence[str], settings: Settings) -> Projec
             continue
         if CONFIG_NAMES.match(absolute_path.name):
             configs.append(path)
-        if not _within(path, wanted):
-            continue
-        if absolute_path.suffix not in SOURCE_SUFFIXES:
+        if absolute_path.suffix not in SOURCE_SUFFIXES or not _within(path, wanted):
             continue
         text: str = absolute_path.read_bytes().decode("utf-8", errors="replace").removeprefix("\ufeff")
         is_minified: bool = absolute_path.suffix in WEB_SUFFIXES and max(map(len, text.split("\n"))) > MINIFIED_LINE
@@ -241,19 +239,23 @@ def changed_lines(root: Path, base: str) -> dict[str, set[int]]:
     changed: dict[str, set[int]] = {}
     path: str = ""
     for line in diff.split("\n"):
+        hunk: re.Match[str] | None = re.match(r"@@ \S+ \+(\d+)(?:,(\d+))? @@", line)
         if line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else ""
-        elif line.startswith("@@") and path:
-            numbers: re.Match[str] | None = re.search(r"\+(\d+)(?:,(\d+))?", line)
-            if numbers is not None:
-                start: int = int(numbers[1])
-                changed.setdefault(path, set()).update(range(start, start + int(numbers[2] or "1")))
+        elif hunk is not None and path:
+            start: int = int(hunk[1])
+            changed.setdefault(path, set()).update(range(start, start + int(hunk[2] or "1")))
     for new in filter(None, (_git(root, "ls-files", "--others", "--exclude-standard", "-z") or "").split("\0")):
         # Git lists a repository or worktree inside this one as a folder.
         if (root / new).is_file():
             is_source: bool = Path(new).suffix in SOURCE_SUFFIXES
             changed[new] = set(range(1, (root / new).read_bytes().count(b"\n") + 2)) if is_source else set()
     return changed
+
+
+def read_toml(text: str) -> dict[str, object]:
+    """A TOML document. Raises ValueError, as read_jsonc does, when the text is not valid."""
+    return tomllib.loads(text)
 
 
 def read_jsonc(text: str) -> object:

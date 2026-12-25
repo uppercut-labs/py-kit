@@ -55,7 +55,7 @@ _BLOCKS: Final[tuple[str, ...]] = (
 _WRAPPERS: Final[frozenset[str]] = frozenset(
     {"parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "await_expression"}
 )
-_PRIMITIVES: Final[frozenset[str]] = frozenset({"string", "number", "boolean", "bigint", "symbol"})
+PRIMITIVES: Final[frozenset[str]] = frozenset({"string", "number", "boolean", "bigint", "symbol"})
 # What JSON.parse truthfully returns, so naming it claims nothing that was not checked.
 _RAW_TYPES: Final[re.Pattern[str]] = re.compile(r"^(?:unknown|any|\*|(?:\w+\.)?J(?:son|SON)(?:Value)?)$")
 
@@ -117,9 +117,6 @@ def is_explained(source: Source, node: SgNode) -> bool:
     return re.search(r"(?:^|\s)(?://|/\*)\s*\S", lines[index]) is not None or (
         index > 0 and re.match(r"\s*(?://|/\*|\*)", lines[index - 1]) is not None
     )
-
-
-# JSDoc
 
 
 @dataclass(frozen=True)
@@ -212,9 +209,6 @@ def declared_result(function: SgNode) -> str | None:
     return _annotation(function.field("return_type")) or next(
         (tag.type for tag in doc_of(function) if tag.name in ("return", "returns") and tag.type), None
     )
-
-
-# Scopes
 
 
 @dataclass(frozen=True)
@@ -314,9 +308,13 @@ class Scopes:
         return min(visible, key=lambda item: item.end - item.start, default=None)
 
 
-# Mutation
-
 _ARRAY: Final[frozenset[str]] = frozenset({"push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"})
+_ARRAY_MAKERS: Final[frozenset[str]] = frozenset(
+    {
+        *("from", "of", "map", "filter", "flat", "flatMap", "concat", "slice", "splice", "sort", "reverse", "fill"),
+        *("copyWithin", "toSorted", "toReversed", "toSpliced", "with"),
+    }
+)
 _TABLE: Final[frozenset[str]] = frozenset({"set", "delete", "clear"})
 _SET: Final[frozenset[str]] = frozenset({"add", "delete", "clear"})
 _FORM: Final[frozenset[str]] = frozenset({"append", "set", "delete", "sort"})
@@ -344,9 +342,10 @@ def container_mutators(written: str | None, value: SgNode | None) -> frozenset[s
         return _ARRAY
     if value.kind() == "new_expression":
         made: SgNode | None = value.field("constructor")
-        return _ARRAY if made is not None and made.text() == "Array" else _mutators_of_type(made.text() if made else None)
-    if value.kind() == "call_expression" and re.match(r"Array\.(?:from|of)\b", value.text()[:12]):
-        return _ARRAY
+        name: str | None = None if made is None else made.text()
+        return _ARRAY if name == "Array" else _mutators_of_type(name)
+    if value.kind() == "call_expression" and re.match(r"Array\.(?:from|of)\b", value.text()):
+        return _ARRAY if last_name(value) in _ARRAY_MAKERS else frozenset()
     return frozenset()
 
 
@@ -416,7 +415,7 @@ def find_mutated_consts(source: Source, rule: str) -> Iterator[Hit]:
         if binding is None or binding.keyword != "const" or mutation.member in _COMPONENT_LABELS:
             continue
         value: SgNode | None = binding.value
-        if value is not None and last_name(value) in HOOK_HANDLES:
+        if last_name(value) in HOOK_HANDLES:
             continue
         if mutation.method and not (
             binding.is_whole and mutation.method in container_mutators(declared_type(binding.node), value)
@@ -429,9 +428,6 @@ def find_mutated_consts(source: Source, rule: str) -> Iterator[Hit]:
         yield Hit(rule, line_of(binding.node), f"use let for {binding.name}; line {line} changes what it holds")
 
 
-# Contracts
-
-
 def _is_import_call(value: SgNode) -> bool:
     function: SgNode | None = value.field("function") if value.kind() == "call_expression" else None
     return function is not None and function.kind() == "import"
@@ -439,8 +435,8 @@ def _is_import_call(value: SgNode) -> bool:
 
 def _is_precise(value: SgNode) -> bool:
     """Whether a value ends in `satisfies T` or `as const`, whose exact type is the point."""
-    while value.kind() == "parenthesized_expression" and named_children(value):
-        value = named_children(value)[0]
+    while value.kind() == "parenthesized_expression" and (inner := named_children(value)):
+        value = inner[0]
     return value.kind() == "satisfies_expression" or (value.kind() == "as_expression" and has_token(value, "const"))
 
 
@@ -465,7 +461,7 @@ def _has_inferred_contract(source: Source, name: SgNode, value: SgNode | None, q
 
 def _queried_names(source: Source) -> frozenset[str]:
     """Names read by `typeof name` in a type, where the inferred type is the source of another one."""
-    return frozenset(chain_root(named_children(query)[0]).text() for query in source.nodes("type_query") if named_children(query))
+    return frozenset(chain_root(parts[0]).text() for query in source.nodes("type_query") if (parts := named_children(query)))
 
 
 def _missing_contract(function: SgNode, name: str) -> str | None:
@@ -519,8 +515,6 @@ def check_bindings(source: Source, _project: Project) -> Iterator[Hit]:
     yield from find_mutated_consts(source, "D002")
 
 
-# Data shapes
-
 _CALLABLE_NAME: Final[re.Pattern[str]] = re.compile(
     r"(?:Handler|Callback|Listener|Function|Fn|Dispatch|Factory|Constructor)$|^typeof\b"
 )
@@ -529,17 +523,16 @@ _CALLABLE_NAME: Final[re.Pattern[str]] = re.compile(
 def _union_members(node: SgNode) -> list[SgNode]:
     if node.kind() == "union_type":
         return [member for child in named_children(node) for member in _union_members(child)]
-    if node.kind() == "parenthesized_type" and named_children(node):
-        return _union_members(named_children(node)[0])
+    if node.kind() == "parenthesized_type" and (inner := named_children(node)):
+        return _union_members(inner[0])
     return [node]
 
 
 def _reads_as_data(field: SgNode) -> bool | None:
     """True for a property that is surely data, False for a callable one, None when its type name does not say."""
     annotation: SgNode | None = field.field("type")
-    members: list[SgNode] = (
-        _union_members(named_children(annotation)[0]) if annotation is not None and named_children(annotation) else []
-    )
+    written: list[SgNode] = named_children(annotation) if annotation is not None else []
+    members: list[SgNode] = _union_members(written[0]) if written else []
     if not members or any(member.kind() == "function_type" or _CALLABLE_NAME.search(member.text()) for member in members):
         return False
     is_plain: bool = any(member.kind() in ("predefined_type", "literal_type", "array_type", "object_type") for member in members)
@@ -586,9 +579,8 @@ def _shape_alternatives(node: SgNode) -> list[SgNode]:
         return max((_shape_alternatives(child) for child in named_children(node)), key=len, default=[])
     if node.kind() == "generic_type" and node.text().startswith("Readonly<"):
         arguments: SgNode | None = child_of_kind(node, "type_arguments")
-        return (
-            _shape_alternatives(named_children(arguments)[0]) if arguments is not None and named_children(arguments) else [node]
-        )
+        given: list[SgNode] = named_children(arguments) if arguments is not None else []
+        return _shape_alternatives(given[0]) if given else [node]
     if node.kind() in ("union_type", "parenthesized_type"):
         return [member for child in named_children(node) for member in _shape_alternatives(child)]
     return [node]
@@ -601,7 +593,7 @@ def check_aliases(source: Source, _project: Project) -> Iterator[Hit]:
         value: SgNode | None = alias.field("value")
         if name is None or value is None or is_ambient(alias):
             continue
-        if value.kind() == "predefined_type" and value.text() in _PRIMITIVES:
+        if value.kind() == "predefined_type" and value.text() in PRIMITIVES:
             yield Hit("D010", line_of(alias), f"{name.text()} allows every {value.text()}; use {value.text()}")
         inline: list[SgNode] = [
             member
@@ -659,9 +651,6 @@ def check_enums(source: Source, _project: Project) -> Iterator[Hit]:
         name: SgNode | None = item.field("name")
         if name is not None and not is_ambient(item):
             yield Hit("D009", line_of(item), f"write {name.text()} as a union of literals")
-
-
-# Untrusted input
 
 
 def result_without_promise(written: str) -> str:
@@ -758,9 +747,9 @@ def _claimed_type(call: SgNode) -> str | None:
             return named_children(parent)[0].text()[1:-1].strip()
         if kind in ("variable_declarator", "public_field_definition"):
             return declared_type(parent)
-        function: SgNode | None = (
-            nearest(parent, *FUNCTIONS) if kind == "return_statement" else parent if kind == "arrow_function" else None
-        )
+        if kind not in ("return_statement", "arrow_function"):
+            return None
+        function: SgNode | None = parent if kind == "arrow_function" else nearest(parent, *FUNCTIONS)
         written: str | None = declared_result(function) if function is not None else None
         return result_without_promise(written) if written is not None else None
     return None
@@ -798,21 +787,16 @@ def check_assertions(source: Source, _project: Project) -> Iterator[Hit]:
             continue
         value: SgNode = parts[0] if cast.kind() == "as_expression" else parts[1]
         target: str = parts[1].text() if cast.kind() == "as_expression" else parts[0].text()[1:-1].strip()
-        line: int = parts[1].range().start.line + 1
+        line: int = line_of(parts[1])
         is_double: bool = value.kind() == "as_expression" and named_children(value)[-1].text() == "unknown"
         if target == "any" or is_double:
             advice: str = "narrow the value or fix its type instead of casting through any or unknown"
             # Interop that is explained in place is the exception the rule allows.
             yield Hit("D013", line, advice, is_review=is_explained(source, cast))
-        elif target != "unknown" and not source.is_test and not is_explained(source, cast):
-            inner: SgNode = bare(value)
-            if inner.kind() != "call_expression" or not _is_raw_json(inner):
-                yield Hit("D013", line, f"confirm a check just above proves this is {target.split(chr(10))[0]}", is_review=True)
+        elif target != "unknown" and not (source.is_test or is_explained(source, cast) or _is_raw_json(bare(value))):
+            yield Hit("D013", line, f"confirm a check just above proves this is {target.split(chr(10))[0]}", is_review=True)
     for assertion in source.nodes("non_null_expression"):
         yield Hit("D017", assertion.range().end.line + 1, "check for the missing value instead of writing !")
-
-
-# Functions, generics and classes
 
 
 def is_module_level(declaration: SgNode | None) -> bool:
@@ -834,15 +818,14 @@ def find_function_forms(source: Source, rule: str) -> Iterator[Hit]:
             yield Hit(rule, line_of(declarator), f"declare it with function {name.text()}")
     for arrow in source.nodes("arrow_function"):
         body: SgNode | None = arrow.field("body")
-        inside: list[SgNode] = (
-            [child for child in body.children() if child.is_named()]
-            if body is not None and body.kind() == "statement_block"
-            else []
-        )
-        if len(inside) == 1 and inside[0].kind() == "return_statement":
-            returned: list[SgNode] = [child for child in inside[0].children() if child.is_named()]
-            if len(returned) == 1 and returned[0].kind() not in ("comment", "sequence_expression"):
-                yield Hit(rule, line_of(arrow), "drop the braces and return; the expression says it all")
+        if body is None or body.kind() != "statement_block":
+            continue
+        inside: list[SgNode] = [child for child in body.children() if child.is_named()]
+        if len(inside) != 1 or inside[0].kind() != "return_statement":
+            continue
+        returned: list[SgNode] = [child for child in inside[0].children() if child.is_named()]
+        if len(returned) == 1 and returned[0].kind() not in ("comment", "sequence_expression"):
+            yield Hit(rule, line_of(arrow), "drop the braces and return; the expression says it all")
 
 
 def check_functions(source: Source, _project: Project) -> Iterator[Hit]:
@@ -927,9 +910,6 @@ def check_classes(source: Source, _project: Project) -> Iterator[Hit]:
     yield from find_groundless_classes(source, "D020")
 
 
-# Detached work
-
-
 def _catches_everything(body: SgNode | None) -> bool:
     """Whether a function body is one try with a catch, apart from declarations."""
     if body is None or body.kind() != "statement_block":
@@ -956,7 +936,10 @@ def _failure_owner(node: SgNode, known: Mapping[str, SgNode]) -> FailureOwner:
         return _owner_in_function(node)
     if node.kind() != "call_expression":
         made: SgNode | None = known.get(node.text()) if node.kind() == "identifier" else None
-        return _failure_owner(made, known) if made is not None and made.kind() == "call_expression" else "nobody"
+        if made is None or made.kind() != "call_expression":
+            return "nobody"
+        # Two functions can each make a promise under the name the other one reads, so a name is followed once.
+        return _failure_owner(made, {name: maker for name, maker in known.items() if name != node.text()})
     function: SgNode | None = node.field("function")
     if function is None:
         return "nobody"
@@ -1012,8 +995,6 @@ def check_promises(source: Source, _project: Project) -> Iterator[Hit]:
     yield from find_unowned_promises(source, "D022")
 
 
-# Modules
-
 _CONFIG_FILE: Final[re.Pattern[str]] = re.compile(
     r"\.(?:config|workspace|stories|story)(?:\.[\w-]+)*\.\w+$|(?:^|/)\.[^/]+(?:/|\.\w+$)|(?:^|/)(?:global-?setup|globalSetup|setup|teardown)\.\w+$"
 )
@@ -1030,15 +1011,17 @@ _ENTRY_CLASS: Final[re.Pattern[str]] = re.compile(
 )
 
 
-def _is_worker_entry(value: SgNode, scopes: Scopes) -> bool:
+def _is_worker_entry(value: SgNode, scopes: Scopes, followed: frozenset[str] = frozenset()) -> bool:
     """Whether a default export is a Worker's handler object, or an app object that serves as one."""
     inner: SgNode = bare(value)
     if inner.kind() == "identifier":
         binding: Binding | None = scopes.resolve(inner)
         made: SgNode | None = binding.value if binding is not None else None
-        if binding is None or made is None:
+        if binding is None or made is None or inner.text() in followed:
             return False
-        return _ENTRY_CLASS.search(declared_type(binding.node) or "") is not None or _is_worker_entry(made, scopes)
+        if _ENTRY_CLASS.search(declared_type(binding.node) or ""):
+            return True
+        return _is_worker_entry(made, scopes, followed | {inner.text()})
     if inner.kind() == "object":
         return any(
             (member.field("key") or member.field("name") or member).text() in _HANDLERS for member in named_children(inner)
@@ -1052,19 +1035,18 @@ def _is_worker_entry(value: SgNode, scopes: Scopes) -> bool:
 
 def find_open_exports(source: Source, rule: str) -> Iterator[Hit]:
     """Exports have names. A default export is for a file some framework or tool loads."""
-    is_entry: bool = _CONFIG_FILE.search(source.path) is not None or _ENTRY_FILE.search(source.path) is not None
     statements: list[SgNode] = source.nodes("export_statement")
-    scopes: Scopes | None = Scopes(source) if any(has_token(statement, "default") for statement in statements) else None
     for statement in statements:
         # `export * as names` stays legal: it gives the module one visible name.
         if has_token(statement, "*"):
             yield Hit(rule, line_of(statement), "export the names this module offers instead of export *")
-        if is_entry:
-            continue
+    if _CONFIG_FILE.search(source.path) or _ENTRY_FILE.search(source.path):
+        return
+    for statement in statements:
         value: SgNode | None = statement.field("value")
-        if scopes is not None and has_token(statement, "default") and (value is None or not _is_worker_entry(value, scopes)):
+        if has_token(statement, "default") and (value is None or not _is_worker_entry(value, Scopes(source))):
             yield Hit(rule, line_of(statement), _NO_DEFAULT)
-    for specifier in () if is_entry else source.nodes("export_specifier"):
+    for specifier in source.nodes("export_specifier"):
         alias: SgNode | None = specifier.field("alias")
         if alias is not None and alias.text() == "default":
             yield Hit(rule, line_of(specifier), _NO_DEFAULT)
@@ -1080,24 +1062,27 @@ def _is_type_use(identifier: SgNode) -> bool:
     return False
 
 
-def check_type_imports(source: Source, _project: Project) -> Iterator[Hit]:
-    """D023: a name used only as a type is imported as one."""
-    imported: dict[str, SgNode] = {}
+def _imported_values(source: Source) -> Iterator[SgNode]:
+    """The local names a file imports without marking them as types."""
     for statement in source.nodes("import_statement"):
         clause: SgNode | None = child_of_kind(statement, "import_clause")
         if clause is None or has_token(statement, "type"):
             continue
         for part in named_children(clause):
-            if part.kind() == "named_imports":
-                for specifier in children_of_kind(part, "import_specifier"):
-                    local: SgNode | None = specifier.field("alias") or specifier.field("name")
-                    if local is not None and not has_token(specifier, "type"):
-                        imported[local.text()] = local
-            else:
-                for node in walk(part):
-                    # The classic JSX transform reads React and h as values without naming them.
-                    if node.kind() == "identifier" and node.text() not in ("React", "h", "Preact"):
-                        imported[node.text()] = node
+            if part.kind() != "named_imports":
+                # The classic JSX transform reads React and h as values without naming them.
+                read_by_jsx: tuple[str, ...] = ("React", "h", "Preact")
+                yield from (node for node in walk(part) if node.kind() == "identifier" and node.text() not in read_by_jsx)
+                continue
+            for specifier in children_of_kind(part, "import_specifier"):
+                local: SgNode | None = specifier.field("alias") or specifier.field("name")
+                if local is not None and not has_token(specifier, "type"):
+                    yield local
+
+
+def check_type_imports(source: Source, _project: Project) -> Iterator[Hit]:
+    """D023: a name used only as a type is imported as one."""
+    imported: dict[str, SgNode] = {node.text(): node for node in _imported_values(source)}
     if not imported or source.nodes("decorator"):
         return
     as_type: set[str] = {node.text() for node in source.nodes("type_identifier")}
@@ -1116,8 +1101,6 @@ def check_modules(source: Source, _project: Project) -> Iterator[Hit]:
     """D023: named exports and narrow entry points."""
     yield from find_open_exports(source, "D023")
 
-
-# Names
 
 # Axes and byte units are symbols with a fixed spelling, not acronyms.
 _SYMBOLS: Final[re.Pattern[str]] = re.compile(r"XYZW?|XY|XZ|YZ|UV|(?<=[a-z])[KMGT]B$")
@@ -1210,8 +1193,6 @@ def check_names(source: Source, _project: Project) -> Iterator[Hit]:
             )
 
 
-# Suppressions and text
-
 _DIRECTIVE: Final[re.Pattern[str]] = re.compile(
     r"^(?://+|/\*+)\s*(@ts-(?:ignore|nocheck|expect-error)|eslint-disable(?:-next-line|-line)?)\b[ \t:]*(.*?)\s*(?:\*/)?$",
     re.DOTALL,
@@ -1226,16 +1207,17 @@ def find_suppressions(source: Source, rule: str) -> Iterator[Hit]:
         # React's dependency rule has its own finding, whatever the reason given.
         if match is None or "exhaustive-deps" in match[2]:
             continue
+        line: int = line_of(comment)
         rules, _, reason = match[2].partition("--")
         is_lint: bool = match[1].startswith("eslint")
         if is_lint and not re.search(r"\w", rules):
-            yield Hit(rule, line_of(comment), "name the one lint rule that does not apply here, and say why")
+            yield Hit(rule, line, "name the one lint rule that does not apply here, and say why")
             continue
-        above: str = lines[line_of(comment) - 2].strip() if line_of(comment) > 1 else ""
+        above: str = lines[line - 2].strip() if line > 1 else ""
         is_above_reason: bool = re.match(r"(?://|/\*|\*)\s*(?!@ts-|eslint-)\w", above) is not None
         given: str = reason if is_lint else match[2]
         if len(re.findall(r"[A-Za-z]{2,}", given)) < 2 and not is_above_reason:
-            yield Hit(rule, line_of(comment), f"say why {match[1]} is needed here")
+            yield Hit(rule, line, f"say why {match[1]} is needed here")
 
 
 def check_suppressions(source: Source, _project: Project) -> Iterator[Hit]:

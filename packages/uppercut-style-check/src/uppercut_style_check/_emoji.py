@@ -23,9 +23,5 @@ _ESCAPED: Final[re.Pattern[str]] = re.compile(
 
 
 def emoji_lines(text: str) -> list[int]:
-    """The 0-based offsets in lines of every emoji in the text, one entry per line that holds any."""
-    found: set[int] = set()
-    for pattern in (_LITERAL, _ESCAPED):
-        for match in pattern.finditer(text):
-            found.add(text.count("\n", 0, match.start()))
-    return sorted(found)
+    """The 0-based numbers of the lines that hold an emoji."""
+    return sorted({text.count("\n", 0, match.start()) for pattern in (_LITERAL, _ESCAPED) for match in pattern.finditer(text)})

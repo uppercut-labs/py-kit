@@ -13,6 +13,7 @@ from ._c import (
     ALIASES,
     ENTRY_POINTS,
     HEADER_SUFFIXES,
+    PASCAL,
     RAW_INTEGERS,
     RAW_OR_ALIAS,
     SCALARS,
@@ -33,7 +34,6 @@ from ._c import (
     is_excerpt,
     is_file_scope,
     is_platform,
-    is_test,
     is_tool,
     leaf_name,
     memset_targets,
@@ -47,7 +47,6 @@ from ._model import Check, Hit, Source, child_of_kind, children_of_kind, has_tok
 from ._names import UPPER, upper_snake
 from ._project import Project
 
-_PASCAL: Final[re.Pattern[str]] = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 _CPP11: Final[re.Pattern[str]] = re.compile(
     r"\b(?:nullptr|constexpr|static_assert|override|noexcept|decltype|enum\s+(?:class|struct))\b|\busing\s+\w+\s*="
     r"|=\s*(?:default|delete)\s*;|\bauto\b[\w\s*&]*[=:]|\bstd::(?:unique_ptr|shared_ptr|optional|array|move|span|string_view|variant"
@@ -96,7 +95,7 @@ def _is_fixed(source: Source, project: Project, function: Declared) -> bool:
     return (
         _is_override(function)
         or has_fixed_signature(source, project, function)
-        or function.node.kind() in ("operator_name", "destructor_name", "template_function")
+        or function.node.kind() in ("destructor_name", "template_function")
         or "operator" in function.name
         or _own_name(function) in project.fact("cpp_overrides")
         or nearest(function.statement, "linkage_specification", "friend_declaration") is not None
@@ -147,7 +146,7 @@ def _members(node: SgNode) -> list[Declared]:
 
 def _signature(function: Declared) -> str:
     """A method's name, parameter types and constness, as an override must repeat them."""
-    listed: SgNode | None = function.function.field("parameters") if function.function is not None else None
+    listed: SgNode | None = function.parameter_list
     types: list[str] = []
     for child in (
         children_of_kind(listed, "parameter_declaration", "optional_parameter_declaration") if listed is not None else []
@@ -164,13 +163,14 @@ def _signature(function: Declared) -> str:
 
 def collect_virtuals(sources: list[Source]) -> frozenset[str]:
     """Every virtual method of the project's classes, as Class::name(types)."""
-    names: set[str] = set()
-    for source in map(cpp_view, sources):
-        for node in source.nodes(*_CLASSES) if is_cpp(source) else []:
-            for member in _members(node):
-                if member.function is not None and "virtual" in member.words and not member.name.startswith("~"):
-                    names.add(f"{_class_name(node)}::{_signature(member)}")
-    return frozenset(names)
+    return frozenset(
+        f"{_class_name(node)}::{_signature(member)}"
+        for source in map(cpp_view, sources)
+        if is_cpp(source)
+        for node in source.nodes(*_CLASSES)
+        for member in _members(node)
+        if member.function is not None and "virtual" in member.words and not member.name.startswith("~")
+    )
 
 
 def collect_c_names(sources: list[Source]) -> frozenset[str]:
@@ -181,9 +181,6 @@ def collect_c_names(sources: list[Source]) -> frozenset[str]:
         if source.suffix == ".h" and cpp_view(source) is source
         for function in functions(source)
     )
-
-
-# CPP001 to CPP013: types, references, casts and names.
 
 
 def check_integers(source: Source, project: Project) -> Iterator[Hit]:
@@ -330,11 +327,11 @@ def _check_type_names(source: Source) -> Iterator[Hit]:
         if listed is not None:
             names.append(listed)
     for name in names:
-        if not _PASCAL.match(name.text()) and nearest(name, "linkage_specification", "ERROR") is None:
+        if not PASCAL.match(name.text()) and nearest(name, "linkage_specification", "ERROR") is None:
             yield Hit("CPP010", line_of(name), f"name the type {name.text()} in PascalCase with no _t")
     for space in source.nodes("namespace_definition"):
         title: SgNode | None = space.field("name")
-        if title is not None and title.text() != "std" and not all(_PASCAL.match(part) for part in title.text().split("::")):
+        if title is not None and title.text() != "std" and not all(PASCAL.match(part) for part in title.text().split("::")):
             yield Hit("CPP010", line_of(title), f"name the namespace {title.text()} in PascalCase")
 
 
@@ -387,14 +384,11 @@ def check_self(source: Source, _project: Project) -> Iterator[Hit]:
             yield Hit("CPP010", line_of(access), f"write {access.text().split('->', 1)[-1]} without this->")
     for node in source.nodes("class_specifier"):
         hidden: list[Declared] = _private_fields(node)
-        if any(field.name.startswith("private_") for field in hidden):
-            for field in hidden:
-                if not field.name.startswith("private_"):
-                    yield Hit(
-                        "CPP010",
-                        line_of(field.node),
-                        f"name {field.name} private_{field.name}, like the class's other private fields",
-                    )
+        unmarked: list[Declared] = [field for field in hidden if not field.name.startswith("private_")]
+        for field in unmarked if len(unmarked) < len(hidden) else []:
+            yield Hit(
+                "CPP010", line_of(field.node), f"name {field.name} private_{field.name}, like the class's other private fields"
+            )
     for trailing in source.nodes("trailing_return_type"):
         parent: SgNode | None = trailing.parent()
         if parent is None or parent.kind() != "function_declarator" or _is_template(trailing) or "decltype" in trailing.text():
@@ -434,14 +428,14 @@ def check_callables(source: Source, _project: Project) -> Iterator[Hit]:
             for node in walk(definition)
             if node.kind() == "call_expression" and (callee := node.field("function")) is not None
         }
-        for function in declared_in(definition):
-            for item in parameters(function) if function.function is not None else []:
-                if item.type in names and item.name in called and not item.type.endswith("Function"):
-                    yield Hit(
-                        "CPP010",
-                        line_of(names[item.type]),
-                        f"name {item.type} for what it does, ending in Function, such as VisitFunction",
-                    )
+        taken: list[Declared] = [item for function in declared_in(definition) for item in parameters(function)]
+        for item in taken:
+            if item.type in names and item.name in called and not item.type.endswith("Function"):
+                yield Hit(
+                    "CPP010",
+                    line_of(names[item.type]),
+                    f"name {item.type} for what it does, ending in Function, such as VisitFunction",
+                )
 
 
 def check_outputs(source: Source, project: Project) -> Iterator[Hit]:
@@ -493,9 +487,6 @@ def check_wrappers(source: Source, _project: Project) -> Iterator[Hit]:
             yield Hit("CPP013", line_of(node), f"{_class_name(node)} holds one value; use {fields[0].type} and name the variable")
 
 
-# CPP014 to CPP027: sets, constants, memory, failure, linkage and representation.
-
-
 def check_enums(source: Source, project: Project) -> Iterator[Hit]:
     """CPP014, CPP015 and CPP017: scoped, sized enums whose values do not repeat the name, and typed constants."""
     is_modern: bool = _is_modern(source)
@@ -521,10 +512,11 @@ def _enum_problems(source: Source, project: Project, enumeration: Enumeration, *
         yield Hit("CPP014", line, f"state the width: enum class {name} : u8")
     elif name not in project.fact("c_size_asserts") and not is_excerpt(source):
         yield Hit("CPP014", line, f'add static_assert(sizeof({name}) == 1, "...") with its size after the enum')
+    prefix: str = f"{upper_snake(name)}_"
     for enumerator in enumeration.enumerators:
         value: SgNode | None = enumerator.field("name")
-        if value is not None and value.text().startswith(f"{upper_snake(name)}_"):
-            yield Hit("CPP015", line_of(value), f"drop the prefix: {name}::{value.text().removeprefix(upper_snake(name) + '_')}")
+        if value is not None and value.text().startswith(prefix):
+            yield Hit("CPP015", line_of(value), f"drop the prefix: {name}::{value.text().removeprefix(prefix)}")
         elif value is not None and value.text() == "COUNT" and enumerator != enumeration.enumerators[-1]:
             yield Hit("CPP015", line_of(value), "put COUNT last")
 
@@ -555,11 +547,11 @@ def check_optionals(source: Source, _project: Project) -> Iterator[Hit]:
     for function in _all_functions(source):
         returning.setdefault(_own_name(function), set()).add(is_optional.match(function.type) is not None and function.stars == 0)
     for call in source.nodes("call_expression"):
-        function_node: SgNode | None = call.field("function")
-        field: SgNode | None = (
-            function_node.field("field") if function_node is not None and function_node.kind() == "field_expression" else None
-        )
-        owner: SgNode | None = function_node.field("argument") if function_node is not None and field is not None else None
+        method: SgNode | None = call.field("function")
+        if method is None or method.kind() != "field_expression":
+            continue
+        field: SgNode | None = method.field("field")
+        owner: SgNode | None = method.field("argument")
         if owner is None or field is None or field.text() != "value":
             continue
         callee: SgNode | None = owner.field("function") if owner.kind() == "call_expression" else None
@@ -576,7 +568,7 @@ def check_linkage(source: Source, project: Project) -> Iterator[Hit]:
             yield Hit("CPP023", line_of(space), "name the namespace for the file, and make its functions and variables static")
     shared: frozenset[str] = project.fact("cpp_c_names")
     for function in _all_functions(source):
-        listed: SgNode | None = function.function.field("parameters") if function.function is not None else None
+        listed: SgNode | None = function.parameter_list
         if listed is None or re.sub(r"\s", "", listed.text()) != "(void)" or _own_name(function) in shared | ENTRY_POINTS:
             continue
         if nearest(function.statement, "linkage_specification") is None:
@@ -585,12 +577,14 @@ def check_linkage(source: Source, project: Project) -> Iterator[Hit]:
 
 def _cast_type(call: SgNode, name: str) -> SgNode | None:
     """The type inside name<type>(...), or None when the call is something else."""
-    function: SgNode | None = call.field("function") if call.kind() == "call_expression" else None
-    title: SgNode | None = function.field("name") if function is not None and function.kind() == "template_function" else None
-    arguments: SgNode | None = (
-        function.field("arguments") if function is not None and title is not None and title.text() == name else None
-    )
-    return None if arguments is None else child_of_kind(arguments, "type_descriptor")
+    function: SgNode | None = call.field("function")
+    if function is None or function.kind() != "template_function":
+        return None
+    title: SgNode | None = function.field("name")
+    arguments: SgNode | None = function.field("arguments")
+    if title is None or arguments is None or title.text() != name:
+        return None
+    return child_of_kind(arguments, "type_descriptor")
 
 
 def _operand(call: SgNode) -> SgNode | None:
@@ -607,7 +601,7 @@ def check_retyped_pointers(source: Source, _project: Project) -> Iterator[Hit]:
         if target is None or value is None or child_of_kind(target, "abstract_pointer_declarator") is None:
             continue
         if value.kind() == "number_literal":
-            if value.text() not in ("0", "0u") and "address" not in source.name and not is_test(source):
+            if value.text() not in ("0", "0u") and "address" not in source.name and not source.is_test:
                 yield Hit("CPP039", line_of(call), "get this hardware address from the console's address helper")
             continue
         parent: SgNode | None = call.parent()
@@ -647,9 +641,6 @@ def check_initializers(source: Source, _project: Project) -> Iterator[Hit]:
         yield Hit("CPP027", line_of(call), "reset the object by naming every field, not with memset")
 
 
-# CPP032 and CPP034: what C++ adds to the form.
-
-
 def check_form(source: Source, _project: Project) -> Iterator[Hit]:
     """CPP032 and CPP034: a space before braces, tight calls, aligned labels, indented namespaces and no padded columns."""
     text: str = source.text
@@ -667,7 +658,8 @@ def check_form(source: Source, _project: Project) -> Iterator[Hit]:
             yield Hit("CPP032", line_of(call), "keep the call tight: no space before its parenthesis")
     for switch in source.nodes("switch_statement"):
         body: SgNode | None = switch.field("body")
-        margin: int = len(lines[line_of(switch) - 1]) - len(lines[line_of(switch) - 1].lstrip())
+        opening: str = lines[line_of(switch) - 1]
+        margin: int = len(opening) - len(opening.lstrip())
         for case in children_of_kind(body, "case_statement") if body is not None else []:
             if lines[line_of(case) - 1][: case.range().start.column].strip() == "" and case.range().start.column != margin:
                 yield Hit("CPP032", line_of(case), "align the case label with its switch")
@@ -690,24 +682,28 @@ def check_form(source: Source, _project: Project) -> Iterator[Hit]:
             yield Hit("CPP034", line_of(item.node), "use one space, not columns lined up with spaces")
 
 
-# CPP040 to CPP048: what C has no word for.
+def _late_public_label(node: SgNode) -> SgNode | None:
+    """The first public: that stands after a private member of a class, or None."""
+    body: SgNode | None = node.field("body")
+    has_private: bool = False
+    is_private: bool = True
+    for child in body.children() if body is not None else []:
+        if child.kind() == "access_specifier":
+            is_private = not child.text().startswith("public")
+            if has_private and not is_private:
+                return child
+        elif child.kind() in ("field_declaration", "function_definition", "declaration"):
+            has_private = has_private or is_private
+    return None
 
 
 def check_classes(source: Source, _project: Project) -> Iterator[Hit]:
     """CPP040 and CPP041: the public section first, and one owner for what a destructor releases."""
     for node in source.nodes("class_specifier"):
-        body: SgNode | None = node.field("body")
         name: str = _class_name(node)
-        has_private: bool = False
-        is_private: bool = True
-        for child in body.children() if body is not None else []:
-            if child.kind() == "access_specifier":
-                is_private = not child.text().startswith("public")
-                if not is_private and has_private:
-                    yield Hit("CPP040", line_of(child), f"put {name}'s public section before its private one", is_review=True)
-                    break
-            elif child.kind() in ("field_declaration", "function_definition", "declaration"):
-                has_private = has_private or is_private
+        label: SgNode | None = _late_public_label(node)
+        if label is not None:
+            yield Hit("CPP040", line_of(label), f"put {name}'s public section before its private one", is_review=True)
         members: list[Declared] = _members(node)
         destructor: Declared | None = next((member for member in members if member.name.startswith("~")), None)
         if destructor is None or "virtual" in destructor.words or not name:
@@ -753,12 +749,7 @@ def check_deduced(source: Source, _project: Project) -> Iterator[Hit]:
                 else parent.field("value")
             )
             is_function: bool = any(item.function is not None for item in declared_in(parent))
-            if (
-                not is_bound
-                and not is_function
-                and not _is_unnameable(value)
-                and not _is_unnameable(parent.field("right") if kind == "for_range_loop" else None)
-            ):
+            if not is_bound and not is_function and not _is_unnameable(value) and not _is_unnameable(parent.field("right")):
                 yield Hit("CPP042", line_of(node), "write the type instead of auto")
         elif kind == "function_definition":
             returned: list[SgNode] = [part for part in walk(parent) if part.kind() == "return_statement"]
@@ -774,9 +765,7 @@ def check_conversions(source: Source, _project: Project) -> Iterator[Hit]:
     for node in source.nodes(*_CLASSES):
         name: str = _class_name(node)
         for member in _members(node):
-            listed: SgNode | None = (
-                member.function.field("parameters") if member.function is not None and member.name == name else None
-            )
+            listed: SgNode | None = member.parameter_list if member.name == name else None
             if (
                 listed is None
                 or any(word.startswith("explicit") for word in member.words)

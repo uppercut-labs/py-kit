@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from typing import Final, TypeAlias
 
 from ast_grep_py import SgNode
 
-from ._model import Check, Hit, Source, child_of_kind, line_of, nearest, node_key, walk
+from ._model import Check, Hit, Source, child_of_kind, has_token, line_of, nearest, node_key, walk
 from ._names import silo_folder
 from ._project import Project
 from ._typescript import (
@@ -107,12 +107,7 @@ class _State:
         for declarator in source.nodes("variable_declarator"):
             pattern: SgNode | None = declarator.field("name")
             value: SgNode | None = declarator.field("value")
-            if (
-                pattern is None
-                or value is None
-                or pattern.kind() != "array_pattern"
-                or last_name(value) not in ("useState", "useReducer")
-            ):
+            if pattern is None or pattern.kind() != "array_pattern" or last_name(value) not in ("useState", "useReducer"):
                 continue
             parts: list[SgNode] = named_children(pattern)
             if len(parts) != 2:
@@ -192,12 +187,6 @@ def _separate_flags(state: _State) -> Iterator[Hit]:
             )
 
 
-def _effect_calls(source: Source) -> Iterator[tuple[SgNode, list[SgNode]]]:
-    for call in source.nodes("call_expression"):
-        if last_name(call) in _EFFECTS:
-            yield call, arguments_of(call)
-
-
 def _is_state_only(statement: SgNode, state: _State) -> bool:
     call: SgNode | None = child_of_kind(statement, "call_expression")
     return (
@@ -210,11 +199,12 @@ def _is_state_only(statement: SgNode, state: _State) -> bool:
 
 def _effects(source: Source, state: _State) -> Iterator[Hit]:
     """RX010 and RX018: effects reach outside React, and their callback is not async."""
-    for call, arguments in _effect_calls(source):
-        effect: SgNode | None = arguments[0] if arguments and arguments[0].kind() in FUNCTION_VALUES else None
-        if effect is None:
+    for call in source.nodes("call_expression"):
+        arguments: list[SgNode] = arguments_of(call) if last_name(call) in _EFFECTS else []
+        if not arguments or arguments[0].kind() not in FUNCTION_VALUES:
             continue
-        if any(child.kind() == "async" or (not child.is_named() and child.text() == "async") for child in effect.children()):
+        effect: SgNode = arguments[0]
+        if has_token(effect, "async"):
             yield Hit("RX018", line_of(call), "start the async work inside the effect; its callback returns a cleanup or nothing")
         body: SgNode | None = effect.field("body")
         has_dependencies: bool = len(arguments) > 1 and arguments[1].kind() == "array" and bool(named_children(arguments[1]))
@@ -244,7 +234,7 @@ def _render_work(source: Source, scopes: Scopes, rendering: _Rendering) -> Itera
             continue
         owner: SgNode | None = rendering.body_owner(call)
         # An async component runs once on the server, where awaiting data is its job.
-        if owner is None or any(child.text() == "async" for child in owner.children()[:1]):
+        if owner is None or owner.children()[0].text() == "async":
             continue
         function: SgNode | None = call.field("function")
         if is_request and function is not None and function.kind() == "identifier" and scopes.resolve(function) is not None:
@@ -278,7 +268,7 @@ def _render_ref_writes(source: Source, scopes: Scopes, rendering: _Rendering) ->
             continue
         target: SgNode | None = left.field("object")
         binding: Binding | None = scopes.resolve(target) if target is not None and target.kind() == "identifier" else None
-        if binding is None or binding.value is None or last_name(binding.value) != "useRef":
+        if binding is None or last_name(binding.value) != "useRef":
             continue
         owner: SgNode | None = rendering.body_owner(assignment)
         condition: SgNode | None = nearest(assignment, "if_statement", *FUNCTIONS)
@@ -332,14 +322,9 @@ def _writable_field(shape: SgNode | None) -> str | None:
         return None
     for field in named_children(shape):
         name: SgNode | None = field.field("name")
-        if field.kind() == "property_signature" and name is not None and child_token(field, "readonly") is None:
+        if field.kind() == "property_signature" and name is not None and not has_token(field, "readonly"):
             return name.text()
     return None
-
-
-def child_token(node: SgNode, word: str) -> SgNode | None:
-    """The direct child that is this keyword, or None."""
-    return next((child for child in node.children() if child.text() == word and not child.is_named()), None)
 
 
 def check_component_identity(source: Source, _project: Project) -> Iterator[Hit]:
@@ -401,12 +386,12 @@ def _is_only_index(value: SgNode, scopes: Scopes) -> bool:
     if len(names) != 1 or value.kind() not in ("identifier", "template_string", "call_expression"):
         return False
     binding: Binding | None = scopes.resolve(names[0])
-    callback: SgNode | None = (
-        nearest(binding.node, *FUNCTIONS) if binding is not None and binding.keyword == "parameter" else None
-    )
+    if binding is None or binding.keyword != "parameter":
+        return False
+    callback: SgNode | None = nearest(binding.node, *FUNCTIONS)
     listed: SgNode | None = callback.parent() if callback is not None else None
     call: SgNode | None = listed.parent() if listed is not None and listed.kind() == "arguments" else None
-    if callback is None or binding is None or call is None or last_name(call) != "map":
+    if callback is None or call is None or last_name(call) != "map":
         return False
     parameters: list[SgNode] = parameters_of(callback)
     if len(parameters) < 2 or node_key(parameters[1]) != node_key(binding.node):
@@ -485,4 +470,3 @@ COMPONENT_CHECKS: Final[tuple[Check, ...]] = (
     check_folders,
     check_emoji,
 )
-FACTS: Final[dict[str, Callable[[list[Source]], frozenset[str]]]] = {}

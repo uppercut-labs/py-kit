@@ -37,5 +37,9 @@ function reset(): void {
   let shadowed: Player = makePlayer();
   shadowed.health = 0;
 }
+const openCart: Cart | undefined = Array.from(carts).find(isOpen);
+openCart?.push("apple");
+const openCarts: Carts = Array.from(carts).filter(isOpen); // expect: D002
+openCarts.push(emptyCart);
 const copy: Player = { ...player, health: 1 };
 export { copy, heal, reset, shadowed, sorted };

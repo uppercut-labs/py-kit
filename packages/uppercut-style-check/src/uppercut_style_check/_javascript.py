@@ -12,6 +12,7 @@ from ._model import Check, Hit, Source, has_token, line_of, nearest
 from ._project import Project
 from ._typescript import (
     FUNCTION_VALUES,
+    PRIMITIVES,
     DocTag,
     arguments_of,
     bare,
@@ -96,7 +97,6 @@ def check_values(source: Source, _project: Project) -> Iterator[Hit]:
     for declarator in source.nodes("variable_declarator", "public_field_definition"):
         value: SgNode | None = declarator.field("value")
         name: SgNode | None = declarator.field("name")
-        # A comment inside a for header is legal, but nobody reads a contract there.
         if (
             name is None
             or nearest(declarator, "for_statement", "statement_block", "class_body", "program", "switch_body") is None
@@ -104,15 +104,14 @@ def check_values(source: Source, _project: Project) -> Iterator[Hit]:
             continue
         declaration: SgNode | None = declarator.parent()
         around: SgNode | None = declaration.parent() if declaration is not None else None
+        # A comment inside a for header is legal, but nobody reads a contract there.
         if around is not None and around.kind() == "for_statement":
             continue
         shown: str = name.text() if name.kind() in ("identifier", "property_identifier") else "the whole pattern"
         tags: tuple[DocTag, ...] = doc_of(value or declarator)
-        if any(tag.name in ("type", "satisfies") and tag.type for tag in tags) or (
-            value is not None and _is_loaded_module(value)
-        ):
+        if any(tag.name in ("type", "satisfies") and tag.type for tag in tags):
             continue
-        if value is not None and bare(value).kind() == "class":
+        if value is not None and (_is_loaded_module(value) or bare(value).kind() == "class"):
             continue
         if value is not None and value.kind() in FUNCTION_VALUES:
             missing: list[str] = _missing_tags(value, shown, tags)
@@ -124,7 +123,6 @@ def check_values(source: Source, _project: Project) -> Iterator[Hit]:
 
 _VAGUE_TYPE: Final[re.Pattern[str]] = re.compile(r"(?<![\w.$])(?:Object(?!\s*\.?<)|Function|any)(?![\w$])|^\*$|<\*>|\*\[\]")
 _QUOTED: Final[re.Pattern[str]] = re.compile(r"\"[^\"]*\"|'[^']*'|`[^`]*`")
-_SCALAR: Final[re.Pattern[str]] = re.compile(r"^(?:string|number|boolean|bigint|symbol)$")
 
 
 def check_documented_types(source: Source, _project: Project) -> Iterator[Hit]:
@@ -132,7 +130,7 @@ def check_documented_types(source: Source, _project: Project) -> Iterator[Hit]:
     for comment in source.nodes("comment"):
         tags: tuple[DocTag, ...] = doc_tags(comment.text())
         for tag in tags:
-            if tag.name == "typedef" and _SCALAR.match(tag.type):
+            if tag.name == "typedef" and tag.type in PRIMITIVES:
                 yield Hit("JS008", line_of(comment), f"{tag.target or 'this typedef'} allows every {tag.type}; use {tag.type}")
             if tag.type == "Object" and (
                 tag.name == "typedef" or any(other.target.startswith(f"{tag.target}.") for other in tags)

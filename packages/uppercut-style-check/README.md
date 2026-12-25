@@ -92,7 +92,7 @@ Folders named after a console or an operating system count as platform code by d
 Pin the version, so a new release cannot change a build by itself:
 
 ```sh
-uvx uppercut-style-check@1.0.0 --changed origin/main
+uvx uppercut-style-check@1.0.1 --changed origin/main
 ```
 
 ## Python

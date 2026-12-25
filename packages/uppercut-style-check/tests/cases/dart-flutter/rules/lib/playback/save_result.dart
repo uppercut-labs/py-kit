@@ -32,6 +32,12 @@ String label(SaveResult result) => switch (result) {
   _ => 'Rejected', // expect: DF006
 };
 
+String guarded(SaveResult result, bool isQuiet) => switch (result) {
+  Saved() => 'Saved',
+  _ when isQuiet => '',
+  _ => 'Rejected', // expect: DF006
+};
+
 String full(SaveResult result) => switch (result) {
   Saved() => 'Saved',
   Rejected() => 'Rejected',
