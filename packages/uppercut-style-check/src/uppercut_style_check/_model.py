@@ -116,6 +116,15 @@ def children_of_kind(node: SgNode, *kinds: str) -> list[SgNode]:
     return [child for child in node.children() if child.kind() in kinds]
 
 
+def callee_name(call: SgNode) -> str | None:
+    """The function a Kotlin or Swift call names: launch for both `launch { }` and `scope.launch { }`."""
+    target: SgNode | None = child_of_kind(call, "simple_identifier", "navigation_expression")
+    if target is not None and target.kind() == "navigation_expression":
+        suffixes: list[SgNode] = children_of_kind(target, "navigation_suffix")
+        target = child_of_kind(suffixes[-1], "simple_identifier") if suffixes else None
+    return None if target is None else target.text()
+
+
 def has_token(node: SgNode, token: str) -> bool:
     """Whether a keyword or symbol is a direct child of the node."""
     return any(not child.is_named() and child.text() == token for child in node.children())

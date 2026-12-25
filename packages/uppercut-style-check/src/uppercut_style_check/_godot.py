@@ -12,16 +12,13 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Final, Literal, TypeAlias
+from typing import Final
 
 from ._model import Check, Finding, Hit, ProjectCheck, Source
-from ._names import UPPER, words_of
+from ._names import PASCAL, UPPER, words_of
 from ._project import Project
 
-_Keyword: TypeAlias = Literal["signal", "enum", "const", "var", "func", "class_name", "extends", "class"]
-
 _SNAKE: Final[re.Pattern[str]] = re.compile(r"^_*[a-z0-9]+(?:_[a-z0-9]+)*_*$")
-_PASCAL: Final[re.Pattern[str]] = re.compile(r"^_?[A-Z][A-Za-z0-9]*$")
 _ANNOTATIONS: Final[str] = r"(?P<annotations>(?:@\w+[ \t]*(?:\((?:[^()]|\([^()]*\))*\))?\s*)*)"
 _DECLARATION: Final[re.Pattern[str]] = re.compile(
     rf"^(?P<indent>[ \t]*){_ANNOTATIONS}(?P<static>static[ \t]+)?"
@@ -53,13 +50,17 @@ _RANK_NAMES: Final[tuple[str, ...]] = (
     *("class_name", "extends", "signals", "enums", "constants", "static variables", "exported variables", "variables"),
     *("@onready variables", "_static_init", "static methods", "engine callbacks", "other methods", "inner classes"),
 )
-_RANKS: Final[dict[_Keyword, int]] = {"class_name": 0, "extends": 1, "signal": 2, "enum": 3, "const": 4, "class": 13}
+_RANKS: Final[dict[str, int]] = {"class_name": 0, "extends": 1, "signal": 2, "enum": 3, "const": 4, "class": 13}
 _PRIVATE_FIRST_RANKS: Final[frozenset[int]] = frozenset({2, 3, 4, 5, 6, 7, 8, 10})
 _PLURAL_LOOKALIKES: Final[re.Pattern[str]] = re.compile(r"(?:ss|us|is|as|os|ics|series|species|news|lens)$", re.IGNORECASE)
 _GROUP_CALL: Final[re.Pattern[str]] = re.compile(
     r"\b(?:add_to_group|remove_from_group|is_in_group|get_nodes_in_group|get_node_count_in_group"
     r"|has_group|call_group|notify_group|set_group)\(\s*&?[\"']|\b(?:call_group_flags|notify_group_flags|set_group_flags)\([^,()]*,\s*&?[\"']"
 )
+_CHILD_READ: Final[re.Pattern[str]] = re.compile(
+    r"\$[\w\"'%]|(?:^|[=(,\[:]|\breturn|\bin|\band|\bor|\bnot)\s*%[A-Za-z_\"]|\bget_node\(", re.MULTILINE
+)
+_AWAIT: Final[re.Pattern[str]] = re.compile(r"\bawait\b")
 _CHANGING_CALL: Final[re.Pattern[str]] = re.compile(
     r"\.(erase|append|append_array|push_back|push_front|pop_back|pop_front|pop_at|insert|remove_at|resize|connect"
     r"|change_scene_to_file|change_scene_to_packed)\("
@@ -135,10 +136,6 @@ class _Script:
         return next((literal.text for literal in self.literals if literal.start == offset), None)
 
 
-def _line_starts(text: str) -> tuple[int, ...]:
-    return (0, *(match.end() for match in re.finditer(r"\n", text)))
-
-
 def _blank(text: str) -> str:
     """Spaces in place of everything but line breaks."""
     return re.sub(r"[^\n]", " ", text)
@@ -160,7 +157,7 @@ def _blanked(text: str, line_starts: tuple[int, ...]) -> tuple[str, dict[int, st
             comments[bisect_right(line_starts, match.start())] = token
             pieces.append(_blank(token))
             continue
-        width: int = 3 if len(token) >= 6 and token[:3] in ('"""', "'''") else 1
+        width: int = 3 if token[:3] in ('"""', "'''") else 1
         literals.append(_Literal(match.start(), match.end(), token[:width], token[width:-width]))
         pieces.append(token[:width] + _blank(token[width:-width]) + token[-width:])
     pieces.append(text[position:])
@@ -242,7 +239,7 @@ def _functions(code: str, statements: tuple[_Statement, ...]) -> tuple[_Function
 
 @lru_cache(maxsize=2)
 def _scan(text: str) -> _Script:
-    line_starts: tuple[int, ...] = _line_starts(text)
+    line_starts: tuple[int, ...] = (0, *(match.end() for match in re.finditer(r"\n", text)))
     code, comments, literals = _blanked(text, line_starts)
     statements: tuple[_Statement, ...] = _statements(code)
     declarations: tuple[_Declaration, ...] = tuple(
@@ -282,7 +279,7 @@ def _is_type_alias(declaration: _Declaration, script: _Script) -> bool:
 
 
 def _is_pascal_type(name: str) -> bool:
-    return _PASCAL.match(name) is not None and UPPER.match(name) is None
+    return PASCAL.match(name) is not None and UPPER.match(name) is None
 
 
 def _is_pattern_binding(declaration: _Declaration, script: _Script) -> bool:
@@ -342,15 +339,16 @@ def check_names(source: Source, project: Project) -> Iterator[Hit]:
     script: _Script = _scan(source.text)
     folder, _, name = source.path.rpartition("/")
     stem: str = name.removesuffix(".gd")
+    folder_name: str = folder.rpartition("/")[2]
     root: str | None = _godot_root(project.root, folder)
     if not all(_SNAKE.match(part) for part in stem.split(".")):
         yield Hit("G003", 1, f"name the file in snake_case, not {name}")
-    if root is not None and folder != root and not _SNAKE.match(folder.rsplit("/", 1)[-1]):
+    if root is not None and folder != root and not _SNAKE.match(folder_name):
         inside: list[str] = [
             item.path for item in project.sources if item.suffix == ".gd" and item.path.rpartition("/")[0] == folder
         ]
         if source.path == min(inside):
-            yield Hit("G003", 1, f"name the folder in snake_case, not {folder.rsplit('/', 1)[-1]}")
+            yield Hit("G003", 1, f"name the folder in snake_case, not {folder_name}")
     for declaration in script.declarations:
         problem: str | None = _name_problem(declaration, script)
         if problem is not None:
@@ -369,16 +367,17 @@ def _file_mismatch(script: _Script, declaration: _Declaration, stem: str) -> Ite
     file: str = stem.replace("_", "").lower()
     name: str = declaration.name.lower()
     line: int = script.line_at(declaration.offset)
-    if name in file or file in name:
-        if name != file:
-            yield Hit("G003", line, f"confirm {stem}.gd is the obvious place to look for {declaration.name}", is_review=True)
+    if name == file:
         return
-    yield Hit("G003", line, f"name the file after {declaration.name}: {'_'.join(words_of(declaration.name))}.gd")
+    if name in file or file in name:
+        yield Hit("G003", line, f"confirm {stem}.gd is the obvious place to look for {declaration.name}", is_review=True)
+    else:
+        yield Hit("G003", line, f"name the file after {declaration.name}: {'_'.join(words_of(declaration.name))}.gd")
 
 
 def _name_problem(declaration: _Declaration, script: _Script) -> str | None:
     name: str = declaration.name
-    if declaration.keyword in ("class_name", "class") and not _PASCAL.match(name):
+    if declaration.keyword in ("class_name", "class") and not PASCAL.match(name):
         return f"name {name} in PascalCase"
     if declaration.keyword in ("var", "signal") and re.search(r"[A-Z]", name):
         return f"name {name} in snake_case"
@@ -419,7 +418,7 @@ def _rank(declaration: _Declaration, script: _Script) -> int:
         if declaration.name == "_static_init":
             return 9
         return 10 if declaration.is_static else 11 if _is_callback(declaration, script) else 12
-    return next(rank for keyword, rank in _RANKS.items() if keyword == declaration.keyword)
+    return _RANKS[declaration.keyword]
 
 
 def check_order(source: Source, project: Project) -> Iterator[Hit]:
@@ -482,9 +481,8 @@ def check_node_paths(source: Source, _project: Project) -> Iterator[Hit]:
     for match in re.finditer(r"\bget_parent\(\)\s*\.\s*get_parent\(\)", script.code):
         yield Hit("G005", script.line_at(match.start()), message)
     for literal in script.literals:
-        before: str = script.code[: literal.start]
         if literal.text.startswith("../..") and re.search(
-            r"(?:[$^]|\b(?:get_node|get_node_or_null|has_node|NodePath)\(\s*)$", before[-40:]
+            r"(?:[$^]|\b(?:get_node|get_node_or_null|has_node|NodePath)\(\s*)$", script.code[: literal.start][-40:]
         ):
             yield Hit("G005", script.line_at(literal.start), message)
 
@@ -524,25 +522,25 @@ def _is_in_lambda(body: str, position: int) -> bool:
     return re.search(r"\bfunc\b", body[:position]) is not None
 
 
+def _outside_lambdas(pattern: re.Pattern[str], body: str) -> Iterator[re.Match[str]]:
+    """The matches in a body that do not wait for a lambda to be called."""
+    return (match for match in pattern.finditer(body) if not _is_in_lambda(body, match.start()))
+
+
 def check_lifecycle(source: Source, _project: Project) -> Iterator[Hit]:
     """G015, G016 and G018: what each engine callback may do."""
     script: _Script = _scan(source.text)
     loops: dict[str, _Function] = {}
     for function in script.functions:
         if function.name == "_init":
-            reads: re.Pattern[str] = re.compile(
-                r"\$[\w\"'%]|(?:^|[=(,\[:]|\breturn|\bin|\band|\bor|\bnot)\s*%[A-Za-z_\"]|\bget_node\(", re.MULTILINE
-            )
-            for match in reads.finditer(function.body):
-                if not _is_in_lambda(function.body, match.start()):
-                    line: int = script.line_at(function.body_start + match.end() - 1)
-                    yield Hit("G015", line, "read child nodes in _ready; they do not exist yet in _init")
+            for read in _outside_lambdas(_CHILD_READ, function.body):
+                line: int = script.line_at(function.body_start + read.end() - 1)
+                yield Hit("G015", line, "read child nodes in _ready; they do not exist yet in _init")
         if function.name in ("_process", "_physics_process"):
             loops[function.name] = function
-            for match in re.finditer(r"\bawait\b", function.body):
-                if not _is_in_lambda(function.body, match.start()):
-                    line = script.line_at(function.body_start + match.start())
-                    yield Hit("G018", line, f"do not await in {function.name}, which runs every frame; use a Timer or a state")
+            for wait in _outside_lambdas(_AWAIT, function.body):
+                line = script.line_at(function.body_start + wait.start())
+                yield Hit("G018", line, f"do not await in {function.name}, which runs every frame; use a Timer or a state")
     if len(loops) < 2:
         return
     members: set[str] = {item.name for item in script.declarations if item.keyword == "var" and item.indent == 0}
@@ -692,7 +690,7 @@ def check_scenes(project: Project) -> Iterator[Finding]:
         text: str = project.read(path)
         for line, node in _headers(text, "node"):
             # A node with neither a type nor an instance comes from another scene, which names it.
-            if ("type" in node or "instance" in node) and not _PASCAL.match(node.get("name", "")):
+            if ("type" in node or "instance" in node) and not PASCAL.match(node.get("name", "")):
                 yield Finding(path, line, "G003", f"name the node {node.get('name', '')} in PascalCase")
         for line, link in _headers(text, "connection"):
             message: str = f"connect {link.get('signal', 'this signal')} in the code of the scene that owns both sides"
@@ -710,6 +708,15 @@ def _autoloads(text: str) -> Iterator[tuple[int, str, str]]:
             yield number, entry[1], entry[2]
 
 
+def _hidden_autoload(source: Source, name: str) -> Iterator[Finding]:
+    """The class_name of an autoload's script when it repeats the autoload's name."""
+    script: _Script = _scan(source.text)
+    for declaration in script.declarations:
+        if declaration.keyword == "class_name" and declaration.name == name:
+            message: str = f"remove this class_name; it hides the autoload {name}, which is already global"
+            yield Finding(source.path, script.line_at(declaration.offset), "G013", message)
+
+
 def check_project_settings(project: Project) -> Iterator[Finding]:
     """G013 and G022: autoloads and the top-level folders."""
     scripts: dict[str, Source] = {source.path: source for source in project.sources if source.suffix == ".gd"}
@@ -721,15 +728,8 @@ def check_project_settings(project: Project) -> Iterator[Finding]:
                     path, line, "G013", f"confirm {name} is one session-wide system, not a bucket of state", is_review=True
                 )
             script: Source | None = scripts.get(folder + target.removeprefix("res://"))
-            for declaration in _scan(script.text).declarations if script is not None else ():
-                if script is not None and declaration.keyword == "class_name" and declaration.name == name:
-                    declared: int = _scan(script.text).line_at(declaration.offset)
-                    yield Finding(
-                        script.path,
-                        declared,
-                        "G013",
-                        f"remove this class_name; it hides the autoload {name}, which is already global",
-                    )
+            if script is not None:
+                yield from _hidden_autoload(script, name)
         silos: list[str] = [name for name in _SILOS if (project.root / folder / name).is_dir()]
         if silos:
             message: str = f"confirm only shared content sits in {', '.join(f'{name}/' for name in silos)}"

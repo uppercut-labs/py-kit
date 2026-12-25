@@ -34,6 +34,7 @@ from ._project import Project, StyleCheckError
 C_SUFFIXES: Final[frozenset[str]] = frozenset({".c", ".h", ".inl"})
 CPP_SUFFIXES: Final[frozenset[str]] = frozenset({".cpp", ".cc", ".cxx", ".hpp", ".hh"})
 HEADER_SUFFIXES: Final[frozenset[str]] = frozenset({".h", ".hpp", ".hh"})
+_INCLUDED_SUFFIXES: Final[frozenset[str]] = HEADER_SUFFIXES | {".inl"}
 ALIASES: Final[frozenset[str]] = frozenset({"u8", "i8", "u16", "i16", "u32", "i32", "u64", "i64"})
 WIDE_NAMES: Final[frozenset[str]] = frozenset({"uintptr_t", "intptr_t", "uintmax_t", "intmax_t"})
 RAW_INTEGERS: Final[re.Pattern[str]] = re.compile(
@@ -77,7 +78,7 @@ _LIBRARY_SIZES: Final[re.Pattern[str]] = re.compile(
 )
 
 SNAKE: Final[re.Pattern[str]] = re.compile(r"^_*[a-z][a-z0-9_]*$|^_+$")
-_PASCAL: Final[re.Pattern[str]] = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+PASCAL: Final[re.Pattern[str]] = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 _QUESTIONS: Final[frozenset[str]] = frozenset({"is", "has", "can", "should", "was", "were", "did", "does"})
 _NOT_PARTICIPLES: Final[frozenset[str]] = frozenset(
     "speed seed feed need bleed breed embed shred hundred elapsed used unused reserved padded signed unsigned".split()
@@ -139,12 +140,7 @@ def is_platform(source: Source, project: Project) -> bool:
 
 def is_tool(source: Source) -> bool:
     """Whether a file is test or tool code, which never runs inside a game's step."""
-    return is_test(source) or _TOOL_PATH.search(source.path) is not None
-
-
-def is_test(source: Source) -> bool:
-    """Whether a file is a test, by the shared rule or by the guide's test_<module> name."""
-    return source.is_test or source.name.startswith("test_") or _TEST_FOLDER.search(source.path) is not None
+    return source.is_test or _TOOL_PATH.search(source.path) is not None
 
 
 def bare(node: SgNode | None) -> SgNode | None:
@@ -182,6 +178,11 @@ class Declared:
     @property
     def is_field(self) -> bool:
         return self.statement.kind() == "field_declaration"
+
+    @property
+    def parameter_list(self) -> SgNode | None:
+        """A function's parameters with the parentheses around them."""
+        return None if self.function is None else self.function.field("parameters")
 
 
 def type_text(node: SgNode | None) -> str:
@@ -286,7 +287,7 @@ def functions(source: Source) -> list[Declared]:
 
 def parameters(function: Declared) -> list[Declared]:
     """A function's named parameters."""
-    listed: SgNode | None = function.function.field("parameters") if function.function is not None else None
+    listed: SgNode | None = function.parameter_list
     if listed is None:
         return []
     return [
@@ -320,8 +321,8 @@ def _answers_unseen_header(source: Source, project: Project, function: Declared)
 
 
 def _has_unseen_header(source: Source, project: Project) -> bool:
-    headers: frozenset[str] = project.fact("c_header_paths")
-    return any(include.target not in headers | C_LIBRARY | CPP_LIBRARY for include in includes(source))
+    seen: frozenset[str] = project.fact("c_header_paths") | C_LIBRARY | CPP_LIBRARY
+    return any(include.target not in seen for include in includes(source))
 
 
 @dataclass(frozen=True)
@@ -380,9 +381,6 @@ def _is_resource_header(source: Source) -> bool:
     return source.name in ("resource.h", "targetver.h")
 
 
-# Names learned from every source.
-
-
 def _all(sources: list[Source], suffixes: frozenset[str] = C_SUFFIXES | CPP_SUFFIXES) -> list[Source]:
     return [cpp_view(source) for source in sources if source.suffix in suffixes and not _is_resource_header(source)]
 
@@ -430,29 +428,33 @@ def _read_integer(text: str) -> int | None:
     return int(match[1], 16) if match[1][:2] in ("0x", "0X") else int(match[1])
 
 
+def _constants_in(source: Source) -> Iterator[tuple[str, int | None]]:
+    """The name of each enumerator, macro and constexpr, with its value when that is a whole number."""
+    for enumeration in enums(source):
+        following: int | None = 0
+        for enumerator in enumeration.enumerators:
+            name: SgNode | None = enumerator.field("name")
+            value: SgNode | None = enumerator.field("value")
+            number: int | None = _read_integer(value.text()) if value is not None else following
+            if name is not None:
+                yield name.text(), number
+            following = None if number is None else number + 1
+    for define in source.nodes("preproc_def"):
+        macro: SgNode | None = define.field("name")
+        text: SgNode | None = define.field("value")
+        if macro is not None:
+            yield macro.text(), _read_integer(text.text()) if text is not None else None
+    for item in variables(source) if is_cpp(source) else []:
+        if "constexpr" in item.words and item.value is not None:
+            yield item.name, _read_integer(item.value.text().strip("{} "))
+
+
 def collect_constants(sources: list[Source]) -> frozenset[str]:
     """Whole-number constants as NAME=value, and every constant's bare name. One with two values keeps only its name."""
     values: dict[str, set[int]] = {}
     for source in _all(sources):
-        for enumeration in enums(source):
-            following: int | None = 0
-            for enumerator in enumeration.enumerators:
-                name: SgNode | None = enumerator.field("name")
-                value: SgNode | None = enumerator.field("value")
-                following = _read_integer(value.text()) if value is not None else following
-                if name is not None:
-                    values.setdefault(name.text(), set()).update(() if following is None else (following,))
-                following = None if following is None else following + 1
-        for define in source.nodes("preproc_def"):
-            defined: SgNode | None = define.field("name")
-            text: SgNode | None = define.field("value")
-            number: int | None = _read_integer(text.text()) if text is not None else None
-            if defined is not None:
-                values.setdefault(defined.text(), set()).update(() if number is None else (number,))
-        for item in variables(source) if is_cpp(source) else []:
-            if "constexpr" in item.words and item.value is not None:
-                constant: int | None = _read_integer(item.value.text().strip("{} "))
-                values.setdefault(item.name, set()).update(() if constant is None else (constant,))
+        for name, number in _constants_in(source):
+            values.setdefault(name, set()).update(() if number is None else (number,))
     known: set[str] = {f"{name}={min(numbers)}" for name, numbers in values.items() if len(numbers) == 1}
     return frozenset(known | set(values))
 
@@ -490,7 +492,7 @@ def collect_header_paths(sources: list[Source]) -> frozenset[str]:
 
 def collect_project_headers(sources: list[Source]) -> frozenset[str]:
     """The same for headers outside the tests, where a stand-in for an SDK header carries the SDK's name."""
-    return collect_header_paths([source for source in sources if not is_test(source)])
+    return collect_header_paths([source for source in sources if not source.is_test])
 
 
 def collect_structures(sources: list[Source]) -> frozenset[str]:
@@ -500,13 +502,13 @@ def collect_structures(sources: list[Source]) -> frozenset[str]:
     for source in _all(sources, C_SUFFIXES):
         for definition in source.nodes("type_definition"):
             target: SgNode | None = definition.field("type")
-            for name in definition.field_children("declarator"):
-                if target is None or name.kind() != "type_identifier":
-                    continue
-                if target.kind() in ("struct_specifier", "union_specifier"):
-                    structures.add(name.text())
-                elif target.kind() == "type_identifier":
-                    renames[name.text()] = target.text()
+            names: list[str] = [
+                name.text() for name in definition.field_children("declarator") if name.kind() == "type_identifier"
+            ]
+            if target is not None and target.kind() in ("struct_specifier", "union_specifier"):
+                structures.update(names)
+            elif target is not None and target.kind() == "type_identifier":
+                renames.update(dict.fromkeys(names, target.text()))
     for renamed, target_name in renames.items():
         seen: set[str] = {renamed}
         while target_name not in structures and target_name in renames and target_name not in seen:
@@ -526,9 +528,6 @@ def collect_size_asserts(sources: list[Source]) -> frozenset[str]:
         ):
             names.update(re.findall(r"\bsizeof\s*\(\s*(?:enum\s+)?(?:\w+::)*(\w+)\s*\)", match[1]))
     return frozenset(names)
-
-
-# C001, C003 and C006 through the published kit, and what it leaves out.
 
 
 def _signature_lines(source: Source) -> set[int]:
@@ -612,14 +611,12 @@ def _needs_width(loop: SgNode) -> bool:
     names: list[str] = [item.name for item in declared_in(initializer)] if initializer is not None else []
     update: SgNode | None = loop.field("update")
     body: SgNode | None = loop.field("body")
-    if not names or update is None or update.kind() != "update_expression":
-        return update is not None and update.kind() != "update_expression"
-    for node in walk(body) if body is not None else ():
-        if (
-            node.kind() in ("update_expression", "pointer_expression")
-            and node.text().strip("+-&") == names[0]
-            and not node.text().startswith("*")
-        ):
+    if update is not None and update.kind() != "update_expression":
+        return True
+    if update is None or body is None or not names:
+        return False
+    for node in walk(body):
+        if node.kind() in ("update_expression", "pointer_expression") and node.text().strip("+-&") == names[0]:
             return True
         if node.kind() == "assignment_expression" and (left := node.field("left")) is not None and left.text() == names[0]:
             return True
@@ -666,11 +663,8 @@ def check_loops(source: Source, project: Project) -> Iterator[Hit]:
         if index.type == "u8":
             if limit == 255:
                 yield Hit(rule(source, 6), line_of(loop), WRAP_MESSAGE)
-        elif index.type in ALIASES or index.type == "size_t" or RAW_INTEGERS.match(index.type):
+        elif index.type == "size_t" or RAW_OR_ALIAS.match(index.type):
             yield Hit(rule(source, 6), line_of(loop), LOOP_MESSAGE)
-
-
-# C002, C004, C005 and C010: what a name and its type say together.
 
 
 def leaf_name(node: SgNode | None) -> str | None:
@@ -725,12 +719,7 @@ def uses_of(source: Source) -> dict[str, list[Use]]:
     return uses
 
 
-def _is_yes_or_no(value: SgNode | None) -> bool:
-    value = bare(value)
-    if value is not None and value.kind() == "cast_expression":
-        value = bare(value.field("value"))
-    if value is None:
-        return False
+def _is_yes_or_no(value: SgNode) -> bool:
     if value.kind() == "number_literal":
         return _read_integer(value.text()) in (0, 1)
     operator: SgNode | None = value.field("operator") if value.kind() in ("unary_expression", "binary_expression") else None
@@ -741,14 +730,13 @@ def _is_yes_or_no(value: SgNode | None) -> bool:
 
 def _states(uses: list[Use]) -> str:
     """Whether every value a name is given is a yes or no ("two"), one is not ("more"), or the file does not say."""
-    is_two: bool = False
-    is_unknown: bool = False
+    answers: list[bool] = []
     for use in uses:
+        if use.operator in ("&&", "||", ","):
+            continue
         value: SgNode | None = bare(use.value)
         if value is not None and value.kind() == "cast_expression":
             value = bare(value.field("value"))
-        if use.operator in ("&&", "||", ","):
-            continue
         if use.operator not in ("=", "==", "!=") or value is None:
             return "more"
         text: str = value.text()
@@ -761,9 +749,8 @@ def _states(uses: list[Use]) -> str:
         if (is_constant and text not in ("TRUE", "FALSE")) or (number is not None and number > 1) or re.match(r"^-\d", text):
             return "more"
         if use.operator == "=":
-            is_two = is_two or _is_yes_or_no(use.value)
-            is_unknown = is_unknown or not _is_yes_or_no(use.value)
-    return "two" if is_two and not is_unknown else "unknown"
+            answers.append(_is_yes_or_no(value))
+    return "two" if answers and all(answers) else "unknown"
 
 
 def _asks_question(name: str) -> bool:
@@ -782,21 +769,23 @@ def bool_name_problem(item: Declared) -> str | None:
     """What to do about a bool whose name does not read as a statement or question, or None."""
     if item.type not in ("bool", "_Bool") or item.stars or item.is_callback or not SNAKE.match(item.name):
         return None
-    if reads_as_predicate(item.name) or words_of(item.name)[-1:] and words_of(item.name)[-1] in _IRREGULAR:
+    if reads_as_predicate(item.name) or words_of(item.name)[-1] in _IRREGULAR:
         return None
     return f"name the bool {item.name} as a statement or question, such as is_{re.sub(r'^[gms]_', '', item.name)}"
 
 
 def check_two_states(source: Source, project: Project) -> Iterator[Hit]:
     """C002: a value with two states is a bool."""
-    uses: dict[str, list[Use]] | None = None
-    for item in variables(source):
-        is_small: bool = item.type in ("u8", "i8")
-        if not item.is_plain or not (
-            is_small and _reads_as_flag(item.name) or RAW_OR_ALIAS.match(item.type) and _asks_question(item.name)
-        ):
-            continue
-        uses = uses_of(source) if uses is None else uses
+    items: list[Declared] = [
+        item
+        for item in variables(source)
+        if item.is_plain
+        and (
+            item.type in ("u8", "i8") and _reads_as_flag(item.name) or RAW_OR_ALIAS.match(item.type) and _asks_question(item.name)
+        )
+    ]
+    uses: dict[str, list[Use]] = uses_of(source) if items else {}
+    for item in items:
         states: str = _states(uses.get(item.name, []))
         is_shared: bool = (
             item.is_parameter
@@ -840,11 +829,9 @@ def check_chars(source: Source, project: Project) -> Iterator[Hit]:
     for node in source.nodes("sized_type_specifier"):
         if re.match(r"^(?:un)?signed\s+char$|^char\s+(?:un)?signed$", node.text()):
             yield Hit(rule(source, 4), line_of(node), "use u8 or i8 for numbers and bytes; char is for text")
-    uses: dict[str, list[Use]] | None = None
-    for item in variables(source):
-        if item.type != "char" or not item.is_plain:
-            continue
-        uses = uses_of(source) if uses is None else uses
+    items: list[Declared] = [item for item in variables(source) if item.type == "char" and item.is_plain]
+    uses: dict[str, list[Use]] = uses_of(source) if items else {}
+    for item in items:
         known: list[Use] = uses.get(item.name, [])
         if _is_text(item, known) or (item.is_parameter and _belongs_to_fixed(source, project, item)):
             continue
@@ -898,7 +885,7 @@ def check_names(source: Source, project: Project) -> Iterator[Hit]:
     for definition in source.nodes("type_definition"):
         for declarator in definition.field_children("declarator"):
             name: SgNode | None = next((node for node in walk(declarator) if node.kind() == "type_identifier"), None)
-            if name is not None and name.text() not in ALIASES and not _PASCAL.match(name.text()):
+            if name is not None and name.text() not in ALIASES and not PASCAL.match(name.text()):
                 yield Hit("C010", line_of(name), f"name the type {name.text()} in PascalCase with no _t")
     for function in functions(source):
         if not SNAKE.match(function.name) and not has_fixed_signature(source, project, function):
@@ -908,17 +895,18 @@ def check_names(source: Source, project: Project) -> Iterator[Hit]:
         is_constant: bool = "const" in item.words or "constexpr" in item.words
         if has_unseen and not (item.is_field or item.is_parameter or "static" in item.words) and is_file_scope(item.statement):
             continue
-        if not SNAKE.match(item.name) and not (is_constant and UPPER.match(item.name)) and "extern" not in item.words:
-            if nearest(item.statement, "ERROR") is None and not (item.is_parameter and _belongs_to_fixed(source, project, item)):
-                yield Hit("C010", line_of(item.node), f"name the variable {item.name} in snake_case")
+        if SNAKE.match(item.name) or (is_constant and UPPER.match(item.name)) or "extern" in item.words:
+            continue
+        if nearest(item.statement, "ERROR") is None and not (item.is_parameter and _belongs_to_fixed(source, project, item)):
+            yield Hit("C010", line_of(item.node), f"name the variable {item.name} in snake_case")
 
 
 def check_constant_names(source: Source, _project: Project) -> Iterator[Hit]:
     """C010: macros and enumerators in UPPER_SNAKE, and bools that read as statements."""
-    guards: set[str] = {guard for guard in (_guard_of(source),) if guard is not None}
+    guard: str | None = _guard_of(source)
     for define in source.nodes("preproc_def", "preproc_function_def"):
         macro: SgNode | None = define.field("name")
-        if macro is None or macro.text() in guards or UPPER.match(macro.text()) or macro.text().startswith("__"):
+        if macro is None or macro.text() == guard or UPPER.match(macro.text()) or macro.text().startswith("__"):
             continue
         # A lowercase macro over a keyword or a library function has the name it replaces.
         if macro.text() in ALIASES or macro.text() in _REPLACED or macro.text() in _ALLOCATORS:
@@ -932,9 +920,6 @@ def check_constant_names(source: Source, _project: Project) -> Iterator[Hit]:
         problem: str | None = bool_name_problem(item)
         if problem is not None:
             yield Hit(rule(source, 10), line_of(item.node), problem)
-
-
-# C011, C012 and C027: places to read.
 
 
 def check_passing(source: Source, project: Project) -> Iterator[Hit]:
@@ -975,7 +960,7 @@ def scalar_pointer_reviews(source: Source, function: Declared) -> Iterator[Hit]:
     for item in outputs:
         parents: list[SgNode] = [parent for node in named if node.text() == item.name and (parent := node.parent()) is not None]
         is_written: bool = any((up := parent.parent()) is not None and up.kind() == "assignment_expression" for parent in parents)
-        if parents and is_written and all(parent.kind() == "pointer_expression" and has_token(parent, "*") for parent in parents):
+        if is_written and all(parent.kind() == "pointer_expression" and has_token(parent, "*") for parent in parents):
             yield Hit(
                 rule(source, 11),
                 line_of(item.node),
@@ -995,7 +980,7 @@ def memset_targets(source: Source) -> Iterator[SgNode]:
         if len(values) != 3 or values[1].text() != "0" or values[2].kind() != "sizeof_expression":
             continue
         size: str = values[2].text().removeprefix("sizeof").strip(" ()")
-        if values[0].kind() == "pointer_expression" or size.startswith("*") or (_PASCAL.match(size) and not SCALARS.match(size)):
+        if values[0].kind() == "pointer_expression" or size.startswith("*") or PASCAL.match(size):
             yield call
 
 
@@ -1003,9 +988,6 @@ def check_resets(source: Source, _project: Project) -> Iterator[Hit]:
     """C027: a reset names every field."""
     for call in memset_targets(source):
         yield Hit("C027", line_of(call), "reset the structure with a compound literal that names each field", is_review=True)
-
-
-# C013 to C017: types, enums, switches and constants.
 
 
 def check_renames(source: Source, _project: Project) -> Iterator[Hit]:
@@ -1052,11 +1034,12 @@ def enums(source: Source) -> list[Enumeration]:
         for child in node.children():
             if child.kind() == "ERROR" and len(child.text()) > 1:
                 width = child.text().lstrip(": \t\n")
-            elif child.kind() in ("type_identifier", "primitive_type", "sized_type_specifier", "qualified_identifier"):
-                if colon is not None and child.range().start.index > colon.range().start.index:
-                    width = child.text()
-                else:
-                    tag = child
+            elif child.kind() not in ("type_identifier", "primitive_type", "sized_type_specifier", "qualified_identifier"):
+                continue
+            elif colon is not None and child.range().start.index > colon.range().start.index:
+                width = child.text()
+            else:
+                tag = child
         parent: SgNode | None = node.parent()
         is_typedef: bool = parent is not None and parent.kind() == "type_definition"
         renamed: SgNode | None = child_of_kind(parent, "type_identifier") if parent is not None and is_typedef else None
@@ -1189,24 +1172,21 @@ def check_constants(source: Source, project: Project) -> Iterator[Hit]:
             yield Hit(rule(source, 17), line_of(node), f"say in a comment what this unnamed {node.kind().split('_')[0]} is")
 
 
-# C019 to C025: state, allocation, linkage and headers.
-
-
 def check_state(source: Source, project: Project) -> Iterator[Hit]:
     """C019: no extern variables, and no file-scope state in simulation code."""
     first: Declared | None = None
     for item in variables(source):
-        if item.is_field or item.is_parameter or not is_file_scope(item.statement):
+        is_constant: bool = bool({"const", "constexpr"} & item.words)
+        if item.is_field or item.is_parameter or is_constant or not is_file_scope(item.statement):
             continue
-        is_constant: bool = bool({"const", "constexpr"} & item.words) and item.stars == 0
         if "extern" in item.words:
-            # A symbol of the linker or the C library exists only as an extern name, and a const table is not state.
-            if not item.name.startswith("_") and item.name not in _LIBRARY_SYMBOLS and not {"const", "constexpr"} & item.words:
+            # A symbol of the linker or the C library exists only as an extern name.
+            if not item.name.startswith("_") and item.name not in _LIBRARY_SYMBOLS:
                 yield Hit(
                     rule(source, 19), line_of(item.node), f"keep {item.name} in a structure with one owner; no extern variables"
                 )
-        elif "static" in item.words and not is_constant and not {"const", "constexpr"} & item.words:
-            first = item if first is None else first
+        elif "static" in item.words and first is None:
+            first = item
     if first is not None and not is_platform(source, project) and not is_tool(source):
         yield Hit(
             rule(source, 19),
@@ -1264,10 +1244,10 @@ def check_linkage(source: Source, project: Project) -> Iterator[Hit]:
     # A file that exports functions while no header is in sight was checked without its headers, so nothing is proven missing.
     is_proven: bool = is_visible or not defined
     for function in own:
-        listed: SgNode | None = function.function.field("parameters") if function.function is not None else None
+        listed: SgNode | None = function.parameter_list
         if not is_cpp(source) and listed is not None and re.sub(r"\s", "", listed.text()) == "()":
             yield Hit("C023", line_of(function.node), f"write {function.name}(void) when there are no parameters")
-        if function not in exported or source.suffix in HEADER_SUFFIXES or source.suffix == ".inl":
+        if function not in exported or source.suffix in _INCLUDED_SUFFIXES:
             continue
         if function.statement.kind() == "function_definition":
             if is_visible and function.name not in declared:
@@ -1278,7 +1258,9 @@ def check_linkage(source: Source, project: Project) -> Iterator[Hit]:
                 line_of(function.node),
                 f"include the header that declares {function.name} instead of repeating its prototype",
             )
-    for item in variables(source) if is_visible and source.suffix not in HEADER_SUFFIXES and source.suffix != ".inl" else []:
+    if not is_visible or source.suffix in _INCLUDED_SUFFIXES:
+        return
+    for item in variables(source):
         if (
             item.is_field
             or item.is_parameter
@@ -1327,15 +1309,12 @@ def check_headers(source: Source, project: Project) -> Iterator[Hit]:
             yield Hit(rule(source, 24), line_of(call), f"guard the header with #ifndef PROJECT_FILE_{suffix}, not #pragma once")
     if source.suffix in HEADER_SUFFIXES and not has_pragma:
         guard: str | None = _guard_of(source)
-        is_defined: bool = (
-            guard is not None and re.search(rf"^[ \t]*#[ \t]*define[ \t]+{guard}\b", source.text, re.MULTILINE) is not None
-        )
-        if not is_defined:
+        if guard is None or not re.search(rf"^[ \t]*#[ \t]*define[ \t]+{guard}\b", source.text, re.MULTILINE):
             if source.nodes(
                 "declaration", "type_definition", "function_definition", "preproc_def", "class_specifier", "struct_specifier"
             ):
                 yield Hit(rule(source, 24), 1, f"guard the header with #ifndef PROJECT_FILE_{suffix}")
-        elif guard is not None and not re.match(rf"^[A-Z][A-Z0-9]*_[A-Z0-9_]*[A-Z0-9]_{suffix}$", guard):
+        elif not re.match(rf"^[A-Z][A-Z0-9]*_[A-Z0-9_]*[A-Z0-9]_{suffix}$", guard):
             yield Hit(
                 rule(source, 24),
                 1 + source.text[: source.text.index(guard)].count("\n"),
@@ -1351,7 +1330,7 @@ def _include_order(source: Source, project: Project) -> Iterator[Hit]:
         is_own: bool = include.target.startswith("uce/") or include.target in headers
         if include.is_angle and is_own and include.target not in C_LIBRARY | CPP_LIBRARY:
             yield Hit(rule(source, 24), include.line, f'include the project header "{include.target}" in quotes')
-    if source.suffix in HEADER_SUFFIXES or source.suffix == ".inl":
+    if source.suffix in _INCLUDED_SUFFIXES:
         return
     # An include after the first declaration, inside an #if or of a data file sits where it does for a reason.
     code: list[int] = [
@@ -1453,14 +1432,11 @@ def check_retyped_pointers(source: Source, _project: Project) -> Iterator[Hit]:
             )
 
 
-# C028 to C039: control flow, comments, form and tests.
-
-
 def check_escapes(source: Source, _project: Project) -> Iterator[Hit]:
     """C028 and C029: no goto, and assert only in tests."""
     for node in source.nodes("goto_statement"):
         yield Hit(rule(source, 28), line_of(node), "replace the goto with an early return, a nested check or a small function")
-    if is_test(source):
+    if source.is_test:
         return
     for call in source.nodes("call_expression"):
         function: SgNode | None = call.field("function")
@@ -1706,9 +1682,7 @@ def check_literals(source: Source, _project: Project) -> Iterator[Hit]:
         text: str = node.text().replace("'", "")
         if re.match(r"^0[xX]", text):
             if "." not in text and (text[1] == "X" or re.search(r"[A-F]", text)):
-                yield Hit(
-                    rule(source, 35), line_of(node), f"write the hex digits in lower case: {text[:-1].lower() + text[-1].lower()}"
-                )
+                yield Hit(rule(source, 35), line_of(node), f"write the hex digits in lower case: {text.lower()}")
         elif re.match(r"^\.\d", text):
             yield Hit(rule(source, 35), line_of(node), f"write a digit before the point: 0{text}")
         elif re.match(r"^\d+\.(?!\d)", text):
@@ -1738,7 +1712,7 @@ def check_lengths(source: Source, _project: Project) -> Iterator[Hit]:
 
 def check_tests(source: Source, _project: Project) -> Iterator[Hit]:
     """C037: a host test is test_<module> and checks with assert."""
-    if source.suffix in HEADER_SUFFIXES or source.suffix == ".inl":
+    if source.suffix in _INCLUDED_SUFFIXES:
         return
     is_named: bool = re.match(r"^test_[a-z0-9_]+$", source.name.rsplit(".", 1)[0]) is not None
     has_main: bool = any(
@@ -1760,7 +1734,7 @@ def check_addresses(source: Source, _project: Project) -> Iterator[Hit]:
         has_pointer: bool = any(item.stars and not item.is_array for item in fields)
         if has_pointer and any(item.is_plain and (RAW_OR_ALIAS.match(item.type) or item.type == "size_t") for item in fields):
             yield Hit(rule(source, 39), line_of(union), "convert the address with the console's address helper, not a union")
-    if "address" in source.name or is_test(source):
+    if "address" in source.name or source.is_test:
         return
     for cast in source.nodes("cast_expression"):
         target: SgNode | None = cast.field("type")
@@ -1788,7 +1762,7 @@ def check_copies(project: Project) -> Iterator[Finding]:
             ):
                 continue
             body: SgNode | None = function.statement.field("body")
-            is_prototype: bool = body is None and function.statement.text().rstrip().endswith(";")
+            is_prototype: bool = function.statement.text().rstrip().endswith(";")
             # A lone fragment cannot show its copies, so there the helper's well-known name is the evidence.
             is_fragment: bool = source.suffix == ".c" and is_excerpt(source) and body is None and not is_prototype
             if _ENGINE_HELPER.match(function.name) and (is_fragment or (uses_engine and body is not None)):
