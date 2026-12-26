@@ -10,6 +10,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-agent-transcripts`](packages/uppercut-agent-transcripts) | Find the session files that Claude Code, Codex, Grok Build, Cursor and Antigravity write, and read messages, tool calls, token usage and subagents into one shape |
 | [`uppercut-beat-grid`](packages/uppercut-beat-grid) | Detect beats, downbeats and tempo into a JSON beat grid, align cut times to it, and render a beat-synced music bed |
 | [`uppercut-canonical-json`](packages/uppercut-canonical-json) | One JSON text and SHA-256 for a value by RFC 8785, the same bytes as the TypeScript version, with inexact numbers and values that are not JSON refused |
+| [`uppercut-caption-groups`](packages/uppercut-caption-groups) | Caption lines from word timings: numbers as numerals, names kept together, every line up long enough to read, the same for burned captions, SRT and WebVTT |
 | [`uppercut-committed-tree-gate`](packages/uppercut-committed-tree-gate) | Run a repository's checks on a commit in a clean checkout, by hand or as a pre-push hook that stops a push of a commit that fails |
 | [`uppercut-contact-sheet`](packages/uppercut-contact-sheet) | Build labelled contact-sheet grids from images and video frames with Pillow |
 | [`uppercut-env-file`](packages/uppercut-env-file) | Read named keys from a `.env` file by one written rule, with one error for every key that is missing, empty or malformed and no value in it |
