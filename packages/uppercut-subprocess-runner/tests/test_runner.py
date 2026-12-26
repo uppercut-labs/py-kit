@@ -388,6 +388,26 @@ def test_popen_group_keeps_the_callers_creation_flags():
     assert out.strip() == b"ran" and proc.returncode == 0
 
 
+@posix_only
+@pytest.mark.parametrize("grace", [0, 3.0])
+def test_kill_tree_reaches_a_descendant_in_a_session_of_its_own(tmp_path, grace):
+    note = tmp_path / "pid"
+    child = "import signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_DFL); time.sleep(60)"
+    leader = (
+        "import subprocess, sys, time; p = subprocess.Popen([sys.executable, '-c', %r], start_new_session=True);"
+        "open(%r, 'w').write(str(p.pid)); time.sleep(60)" % (child, str(note))
+    )
+    proc = popen_group([PY, "-c", leader])
+    end = time.monotonic() + 10
+    while not (note.exists() and note.read_text()) and time.monotonic() < end:
+        time.sleep(0.02)
+    pid = int(note.read_text())
+    assert pid_alive(pid)
+    kill_tree(proc, grace=grace)
+    assert proc.poll() is not None
+    assert wait_dead(pid)
+
+
 def test_kill_tree_on_an_exited_process_reports_already_exited():
     proc = popen_group([PY, "-c", "pass"])
     proc.wait()
