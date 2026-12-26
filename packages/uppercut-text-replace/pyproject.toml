@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-text-replace"
+version = "1.0.0"
+description = "Replace exact text in files, all or nothing: every old text must occur the expected number of times, line endings are kept, and a miss names the closest line."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["replace", "edit", "refactor", "coding-agents", "crlf", "atomic"]
+dependencies = ["uppercut-revisioned-file>=1.0.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-text-replace"
+
+[project.scripts]
+text-replace = "uppercut_text_replace.cli:main"
+
+[tool.uv.sources]
+uppercut-revisioned-file = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_text_replace"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
