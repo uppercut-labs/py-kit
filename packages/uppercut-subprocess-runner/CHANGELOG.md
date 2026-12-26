@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.2
+## 1.1.1
 
 - Fix: on macOS and Linux, stopping a command also stops descendants that moved to a process group or session of their own. Browsers started by automation tools do that, so a timed-out headless browser run left its browser behind.
 
