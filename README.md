@@ -18,6 +18,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-redact`](packages/uppercut-redact) | Scrub bearer tokens, key=value secrets and URL passwords from text, and mask or drop sensitive keys in dictionaries before they reach logs, errors or telemetry |
 | [`uppercut-revisioned-file`](packages/uppercut-revisioned-file) | Atomic file writes, and a whole-file store with opaque revisions, conflict errors and fsynced backups |
 | [`uppercut-scratch-runs`](packages/uppercut-scratch-runs) | Disposable run directories with an ownership marker: allocate one, run a command in it, and remove exactly that directory without following links or Windows junctions |
+| [`uppercut-screen-text`](packages/uppercut-screen-text) | OCR the text on video frames: fail a video when private text is readable past a cover, with the window that hides it, and measure whether screen text reads on a phone |
 | [`uppercut-sound-effect-synth`](packages/uppercut-sound-effect-synth) | Deterministic procedural sound effects: envelopes, filtered noise, sweeps, seeded variation and WAV output |
 | [`uppercut-style-check`](packages/uppercut-style-check) | Check TypeScript, React, JavaScript, Python, Rust, Kotlin, Swift, Dart, Godot, C and C++ against the Uppercut style guides, one finding per line with the guide's rule number |
 | [`uppercut-subprocess-runner`](packages/uppercut-subprocess-runner) | Run a subprocess with a timeout, an output cap and cancellation, and kill its whole process tree |
