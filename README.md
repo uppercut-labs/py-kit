@@ -23,6 +23,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-subprocess-runner`](packages/uppercut-subprocess-runner) | Run a subprocess with a timeout, an output cap and cancellation, and kill its whole process tree |
 | [`uppercut-text-replace`](packages/uppercut-text-replace) | Replace exact text in files, all or nothing: every old text must occur the expected number of times, line endings are kept, and a miss names the closest line |
 | [`uppercut-tts-worker`](packages/uppercut-tts-worker) | The JSON-lines protocol for a resident text-to-speech worker, a GPU lock that queues, a worker-side loop and a resumable job runner; no voice or model included |
+| [`uppercut-video-checks`](packages/uppercut-video-checks) | Find the faults of a rendered video that show between frames: jitter, stutter, one-frame spikes, ungraded first frames, blank stretches, drift against the mix and the captions, and changes outside a repair |
 | [`uppercut-wave-gate`](packages/uppercut-wave-gate) | Run one prompt over many pieces with a pluggable model runner, count only output that passes a gate, resume safely, and refuse to start unless the gate rejects a known-bad sample |
 | [`uppercut-windows-window-capture`](packages/uppercut-windows-window-capture) | Capture one window on Windows with PrintWindow, as a Python module and a command line tool, to PNG or BMP |
 
