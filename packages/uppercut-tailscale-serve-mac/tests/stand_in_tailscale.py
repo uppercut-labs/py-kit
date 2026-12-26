@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Final, NoReturn, TypedDict
 from urllib.parse import urlsplit
 
-HOST: Final[str] = "machine.example.ts.net"
+HOST: Final[str] = "machine.tailnet.example"
 STATE: Final[Path] = Path(os.environ["STAND_IN_STATE"])
 FAULT: Final[str] = os.environ.get("STAND_IN_FAULT", "")
 

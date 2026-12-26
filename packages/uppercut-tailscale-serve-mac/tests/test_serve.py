@@ -78,7 +78,7 @@ class TestAdd:
 
     def test_a_port_with_funnel_on_is_refused(self, machine: Machine) -> None:
         machine.load({**ROOT, "AllowFunnel": {f"{HOST}:443": True}})
-        with refused(r"Funnel is enabled on HTTPS port 443 \(machine.example.ts.net:443\)"):
+        with refused(r"Funnel is enabled on HTTPS port 443 \(machine.tailnet.example:443\)"):
             add_serve_path("/env", "http://127.0.0.1:8799", tailscale=machine.cli)
         with refused("Funnel is enabled"):
             remove_serve_path("/", allow_root=True, tailscale=machine.cli)
@@ -87,7 +87,7 @@ class TestAdd:
 
     def test_a_port_with_funnel_on_in_a_terminal_is_refused(self, machine: Machine) -> None:
         with machine.in_a_terminal("funnel", 443):
-            with refused(r"Funnel is enabled on HTTPS port 443 \(machine.example.ts.net:443\)"):
+            with refused(r"Funnel is enabled on HTTPS port 443 \(machine.tailnet.example:443\)"):
                 add_serve_path("/env", "http://127.0.0.1:8799", tailscale=machine.cli)
             assert machine.changes() == []
 

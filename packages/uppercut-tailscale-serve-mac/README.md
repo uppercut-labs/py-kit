@@ -14,17 +14,17 @@ pip install uppercut-tailscale-serve-mac
 
 ```console
 $ tailscale-serve-mac add /docs http://127.0.0.1:8766/docs
-Added https://machine.example.ts.net/docs -> http://127.0.0.1:8766/docs
+Added https://machine.tailnet.example/docs -> http://127.0.0.1:8766/docs
 
 $ tailscale-serve-mac add /docs http://127.0.0.1:8766/docs
-Unchanged https://machine.example.ts.net/docs -> http://127.0.0.1:8766/docs
+Unchanged https://machine.tailnet.example/docs -> http://127.0.0.1:8766/docs
 
 $ tailscale-serve-mac add /docs http://127.0.0.1:9000
 tailscale-serve-mac: The Serve path '/docs' on port 443 already maps to Proxy http://127.0.0.1:8766/docs. Use --force to replace it. It was left unchanged.
 
 $ tailscale-serve-mac list
-https://machine.example.ts.net/ Proxy http://127.0.0.1:8787
-https://machine.example.ts.net/docs Proxy http://127.0.0.1:8766/docs
+https://machine.tailnet.example/ Proxy http://127.0.0.1:8787
+https://machine.tailnet.example/docs Proxy http://127.0.0.1:8766/docs
 
 $ tailscale-serve-mac remove /docs --target http://127.0.0.1:8766/docs
 Removed /docs on port 443

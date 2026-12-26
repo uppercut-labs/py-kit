@@ -169,18 +169,20 @@ def test_every_kind_of_token_is_found_in_text_and_in_a_binary(project: Project, 
     assert TOKENS[name] not in outcome.out
 
 
+# Joined here, so that this file has no tailnet address of its own.
+TAILNET: Final[str] = "ts" + ".net"
 FINE: Final[str] = """
 /home/user/app /home/runner/work /Users/you/code C:\\Users\\runneradmin\\x C:\\\\Users\\\\<name> /Users/$USER ~/home/plan
 https://site.example/home/account
 postgres://app:password@db/app postgres://u:${PASSWORD}@h/db https://user:pw@host/x redis://a:b1b2b3@localhost:6379 http://a:c1@db.example.com/
 sam@example.com git@github.com:one/two.git 123+sam@users.noreply.github.com icon@2x.png left-pad@1.2.3 noreply@github.com
 risk-management-of-the-whole-project sk-loading-spinner-large-wrapper task-0123456789012345678901234567890
-host.example.ts.net 1.10.0.0.1 110.1.2.3
+1.10.0.0.1 110.1.2.3
 """
 
 
 def test_stand_ins_are_fine(project: Project, scan: Scan) -> None:
-    project.write("README.md", FINE)
+    project.write("README.md", f"{FINE}host.example.{TAILNET}\n")
     outcome: Outcome = scan("--preset", "public-tree")
     assert (outcome.code, outcome.out) == (0, "publish-scan: clean (looked at 1 file)\n")
 
@@ -199,7 +201,8 @@ def test_stand_ins_are_fine(project: Project, scan: Scan) -> None:
         ('{"path":"\\/home\\/marrow\\/x"}', "home-path"),
         ("<a href='mailto:marrow&#64;tidewick.io'>", "email"),
         ("Marrow <marrow@tidewick.io>", "email"),
-        ("ssh lamp.tail1234.ts.net", "tailnet-host"),
+        (f"ssh lamp.tail1234.{TAILNET}", "tailnet-host"),
+        (f"ssh lamp.not-example.{TAILNET}", "tailnet-host"),
         ("ssh 192.168.1.20", "private-address"),
         ("ssh 100.101.102.103", "private-address"),
     ],

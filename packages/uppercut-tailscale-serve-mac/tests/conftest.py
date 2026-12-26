@@ -16,7 +16,7 @@ import pytest
 
 from uppercut_tailscale_serve_mac import Tailscale
 
-HOST: Final[str] = "machine.example.ts.net"
+HOST: Final[str] = "machine.tailnet.example"
 
 
 def web(paths: Mapping[str, str], port: int = 443) -> dict[str, object]:

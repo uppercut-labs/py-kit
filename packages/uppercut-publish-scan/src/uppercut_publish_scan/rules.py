@@ -157,8 +157,8 @@ NETWORK: Final[tuple[Rule, ...]] = (
         "tailnet-host",
         "a tailnet host name",
         re.compile(r"(?<![A-Za-z0-9.-])(?:[a-z0-9-]{1,63}\.){1,4}ts\.net\b", re.IGNORECASE),
-        (".ts.net",),
-        lambda match: match.group(0).lower().endswith("example.ts.net"),
+        ("ts.net",),
+        lambda match: match.group(0).lower().split(".")[-3] == "example",
     ),
     Rule(
         "private-address",
