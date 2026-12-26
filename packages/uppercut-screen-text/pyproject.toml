@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-screen-text"
+version = "1.0.0"
+description = "OCR the text on video frames: fail a video when private text is readable past a cover, and measure whether screen text reads on a phone."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+# rapidocr is held to 3.10: the recall figures in the README belong to the models its wheel ships.
+dependencies = ["numpy>=1.24", "onnxruntime>=1.20", "rapidocr>=3.10.1,<3.11"]
+keywords = ["ocr", "video", "redaction", "screen recording", "privacy"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Video",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-screen-text"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_screen_text"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

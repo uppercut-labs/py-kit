@@ -30,6 +30,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-revisioned-file`](packages/uppercut-revisioned-file) | Atomic file writes, and a whole-file store with opaque revisions, conflict errors and fsynced backups |
 | [`uppercut-run-receipt`](packages/uppercut-run-receipt) | Write and verify one JSON record of a run: the commit, whether the tree was clean, tool versions, and every input and output with its SHA-256 |
 | [`uppercut-scratch-runs`](packages/uppercut-scratch-runs) | Disposable run directories with an ownership marker: allocate one, run a command in it, and remove exactly that directory without following links or Windows junctions |
+| [`uppercut-screen-text`](packages/uppercut-screen-text) | OCR the text on video frames: fail a video when private text is readable past a cover, with the window that hides it, and measure whether screen text reads on a phone |
 | [`uppercut-sound-effect-synth`](packages/uppercut-sound-effect-synth) | Deterministic procedural sound effects: envelopes, filtered noise, sweeps, seeded variation and WAV output |
 | [`uppercut-speech-text`](packages/uppercut-speech-text) | Compare a script with a recogniser's transcript and tell a wrong word from another spelling, and turn written text into the line a text-to-speech voice should read |
 | [`uppercut-sqlite-backup-set`](packages/uppercut-sqlite-backup-set) | Back up a SQLite database in use: a checked copy with a checksum, a verified second copy in a folder or on an rclone remote, rotation and a safe restore |
