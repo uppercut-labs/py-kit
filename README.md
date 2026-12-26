@@ -19,6 +19,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-revisioned-file`](packages/uppercut-revisioned-file) | Atomic file writes, and a whole-file store with opaque revisions, conflict errors and fsynced backups |
 | [`uppercut-scratch-runs`](packages/uppercut-scratch-runs) | Disposable run directories with an ownership marker: allocate one, run a command in it, and remove exactly that directory without following links or Windows junctions |
 | [`uppercut-sound-effect-synth`](packages/uppercut-sound-effect-synth) | Deterministic procedural sound effects: envelopes, filtered noise, sweeps, seeded variation and WAV output |
+| [`uppercut-speech-text`](packages/uppercut-speech-text) | Compare a script with a recogniser's transcript and tell a wrong word from another spelling, and turn written text into the line a text-to-speech voice should read |
 | [`uppercut-style-check`](packages/uppercut-style-check) | Check TypeScript, React, JavaScript, Python, Rust, Kotlin, Swift, Dart, Godot, C and C++ against the Uppercut style guides, one finding per line with the guide's rule number |
 | [`uppercut-subprocess-runner`](packages/uppercut-subprocess-runner) | Run a subprocess with a timeout, an output cap and cancellation, and kill its whole process tree |
 | [`uppercut-text-replace`](packages/uppercut-text-replace) | Replace exact text in files, all or nothing: every old text must occur the expected number of times, line endings are kept, and a miss names the closest line |
