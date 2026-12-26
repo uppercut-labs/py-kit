@@ -203,6 +203,16 @@ def test_captions_early_late_and_drifting():
     assert "none of the" in at([(30, 31, "elsewhere")], heard)[0].text
 
 
+def test_words_against_their_planned_times():
+    plan = [(0.4 * k + (k // 6), 0.4 * k + (k // 6) + 0.35, f"w{k}") for k in range(36)]
+    stamped = [(a - 0.25 if k % 6 == 0 else a + 0.03, b, w) for k, (a, b, w) in enumerate(plan)]
+    assert vc.word_time_faults(vc.word_offsets(plan, stamped)) == []
+    assert "+0.5" in vc.word_time_faults(vc.word_offsets(plan, [(a + 0.5, b, w) for a, b, w in plan]))[0].text
+    drifting = [(a + 0.004 * k, b, w) for k, (a, b, w) in enumerate(plan)]
+    assert "last third" in vc.word_time_faults(vc.word_offsets(plan, drifting))[0].text
+    assert "no expected word" in vc.word_time_faults(vc.word_offsets(plan, [(0, 1, "other")]))[0].text
+
+
 def test_speech_onsets_need_a_pause():
     flags = np.zeros(500, bool)
     flags[40:100] = flags[105:160] = flags[200:260] = True                          # the 0.05 s gap is inside a phrase

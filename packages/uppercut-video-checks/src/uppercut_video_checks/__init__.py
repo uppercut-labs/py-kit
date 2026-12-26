@@ -1,7 +1,16 @@
 """Find the faults of a rendered video that show between frames, and between the picture, the sound and the captions."""
 
 from ._fault import Fault, within
-from .captions import CaptionTiming, caption_faults, caption_timing, drift, retime, speech_onsets
+from .captions import (
+    CaptionTiming,
+    caption_faults,
+    caption_timing,
+    drift,
+    retime,
+    speech_onsets,
+    word_offsets,
+    word_time_faults,
+)
 from .compare import FrameChange, changed_frames, changes_outside, frame_changes, grid_size, picture_gap, shot_starts
 from .frames import (
     FrameSeries,
@@ -24,6 +33,7 @@ __all__ = [
     "changes_outside", "clicks", "detailed_square", "drift", "frame_changes", "gray_frames", "grid_size", "hot_pixels", "level",
     "likeness", "missing_event", "missing_voice", "mix_faults", "mix_offsets", "odd_first_frames", "one_frame_spikes",
     "picture_gap", "probe", "raw_frames", "retime", "samples", "shake", "shift", "shot_starts", "sound_changes",
-    "speech_onsets", "stutter", "within", "yuv_frames",
+    "speech_onsets", "stutter", "within", "word_offsets", "word_time_faults",
+    "yuv_frames",
 ]
 __version__ = "1.0.0"
