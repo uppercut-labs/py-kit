@@ -1,0 +1,7 @@
+[
+  { "name": "the whole prompt as input and every token of output", "model": "plain-1", "promptTokens": 1000, "maxOutputTokens": 500, "want": { "usd": 0.007, "microUsd": 7000, "isLongPrompt": false } },
+  { "name": "a prompt that is written to a cache costs more than plain input", "model": "plain-1", "promptTokens": 1000, "maxOutputTokens": 500, "cacheWriteDuration": "1h", "want": { "usd": 0.009, "microUsd": 9000, "isLongPrompt": false } },
+  { "name": "a long prompt", "model": "tiered-1", "promptTokens": 200000, "maxOutputTokens": 0, "want": { "usd": 0.1, "microUsd": 100000, "isLongPrompt": true } },
+  { "name": "an unknown model", "model": "plain-2", "promptTokens": 1, "maxOutputTokens": 1, "fails": "unknown-model" },
+  { "name": "a cache duration with no price", "model": "plain-1", "promptTokens": 1, "maxOutputTokens": 1, "cacheWriteDuration": "24h", "fails": "no-cache-write-price" }
+]

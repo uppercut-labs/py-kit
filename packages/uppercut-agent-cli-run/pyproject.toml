@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-agent-cli-run"
+version = "1.0.0"
+description = "Run one headless turn of Claude Code, Codex, Grok Build or Antigravity with the model and effort named, a time limit that stops everything the run started, and one result shape."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["agents", "cli", "headless", "subprocess", "claude", "codex", "grok"]
+dependencies = ["uppercut-subprocess-runner>=1.1.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-agent-cli-run"
+
+[project.scripts]
+agent-cli-run = "uppercut_agent_cli_run.cli:main"
+
+[tool.uv.sources]
+uppercut-subprocess-runner = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_agent_cli_run"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

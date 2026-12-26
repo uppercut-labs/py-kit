@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-publish-scan"
+version = "1.0.0"
+description = "Look for text that must not leave (private names, home folders, emails, tokens, values from an env file) in a tree, staged changes, a commit range, the whole history, a commit message, a built bundle or a packed archive, and fail when nothing was examined."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["release", "secrets", "privacy", "git", "scanner"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-publish-scan"
+
+[project.scripts]
+publish-scan = "uppercut_publish_scan.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_publish_scan"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

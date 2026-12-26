@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-tailscale-serve-mac"
+version = "1.0.0"
+description = "Add, remove and list Tailscale Serve path mappings from macOS or Linux, tailnet only: refuses a path that points elsewhere and a port with Funnel on, reads the result back, and touches nothing else."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["tailscale", "serve", "tailnet", "macos"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-tailscale-serve-mac"
+
+[project.scripts]
+tailscale-serve-mac = "uppercut_tailscale_serve_mac.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_tailscale_serve_mac"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

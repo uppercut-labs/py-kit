@@ -1,7 +1,7 @@
 name: Check
 
-# Linux runs the oldest Python that all packages support. Windows runs a newer one, because several packages have
-# code for Windows only.
+# Linux runs the oldest Python that all packages support. Windows and macOS run newer ones, because several
+# packages have code for one system only.
 on:
   pull_request:
   push:
@@ -18,7 +18,7 @@ jobs:
   pytest:
     name: Python ${{ matrix.python }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -26,6 +26,8 @@ jobs:
           - os: ubuntu-latest
             python: '3.10'
           - os: windows-latest
+            python: '3.13'
+          - os: macos-latest
             python: '3.13'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
-from ._kill import KillInfo, kill_tree, popen_group_kwargs
+from ._kill import KillInfo, kill_tree, popen_group
 
 OnOutput = Callable[[str, bytes], None]
 
@@ -217,7 +217,7 @@ def run(
 
     start = time.monotonic()
     try:
-        proc = subprocess.Popen(  # noqa: S603
+        proc = popen_group(
             list(args),
             cwd=os.fspath(cwd) if cwd is not None else None,
             env=dict(env) if env is not None else None,
@@ -226,7 +226,7 @@ def run(
             stderr=subprocess.PIPE,
             bufsize=0,
             shell=False,
-            **popen_group_kwargs(no_window=no_window),
+            no_window=no_window,
         )
     except (OSError, ValueError) as exc:
         failed = RunResult(

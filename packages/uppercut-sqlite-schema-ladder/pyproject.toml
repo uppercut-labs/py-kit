@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-sqlite-schema-ladder"
+version = "1.0.0"
+description = "Brings an app's own SQLite file up to its newest schema by PRAGMA user_version, all steps in one transaction, and refuses a file from a newer build or from another app without touching it."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["sqlite", "schema", "migrations", "user_version"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-sqlite-schema-ladder"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_sqlite_schema_ladder"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

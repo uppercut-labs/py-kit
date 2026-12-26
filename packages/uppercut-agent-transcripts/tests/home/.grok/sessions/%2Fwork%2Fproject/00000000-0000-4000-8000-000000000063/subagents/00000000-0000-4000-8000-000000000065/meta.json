@@ -1,0 +1,17 @@
+{
+ "subagent_id": "00000000-0000-4000-8000-000000000065",
+ "parent_session_id": "00000000-0000-4000-8000-000000000063",
+ "child_session_id": "00000000-0000-4000-8000-000000000065",
+ "subagent_type": "general-purpose",
+ "description": "look around",
+ "prompt": "say hi from child",
+ "status": "completed",
+ "started_at": "2026-12-26T20:35:52.212409817Z",
+ "completed_at": "2026-12-26T20:35:52.316583830Z",
+ "duration_ms": 110,
+ "tool_calls": 0,
+ "turns": 1,
+ "effective_context_source": "new",
+ "child_cwd": "/work/project",
+ "effective_model_id": "model-c"
+}

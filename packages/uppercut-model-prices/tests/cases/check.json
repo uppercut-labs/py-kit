@@ -1,0 +1,9 @@
+[
+  { "name": "every price is young enough", "maxAgeDays": 30, "on": "2026-07-01", "want": [] },
+  { "name": "a price one day too old", "maxAgeDays": 30, "on": "2026-07-02", "want": ["plain-1: read 31 days ago, on 2026-06-01. Read https://prices.example/plain again"] },
+  { "name": "only the models that are used", "modelIds": ["tiered-1"], "maxAgeDays": 30, "on": "2026-07-02", "want": [] },
+  { "name": "an unknown id beside a good one and an alias", "modelIds": ["tiered-1", "tiered-2", "plain-1-20260102"], "maxAgeDays": 31, "on": "2026-07-02", "want": ["tiered-2: no price"] },
+  { "name": "a date in the future is a mistake, not a fresh price", "modelIds": ["changing-1"], "maxAgeDays": 30, "on": "2026-06-29", "want": ["changing-1: marked as read on 2026-06-30, which is after 2026-06-29"] },
+  { "name": "no models to check", "modelIds": [], "maxAgeDays": 30, "on": "2026-07-01", "fails": "invalid" },
+  { "name": "a negative age", "maxAgeDays": -1, "on": "2026-07-01", "fails": "invalid" }
+]

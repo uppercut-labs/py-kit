@@ -1,0 +1,394 @@
+{
+  "accepted": [
+    {
+      "name": "null",
+      "json": "null",
+      "canonical": "null",
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "true",
+      "json": "true",
+      "canonical": "true",
+      "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "name": "false",
+      "json": " false ",
+      "canonical": "false",
+      "sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "name": "empty string",
+      "json": "\"\"",
+      "canonical": "\"\"",
+      "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+    },
+    {
+      "name": "empty array",
+      "json": "[ ]",
+      "canonical": "[]",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "empty object",
+      "json": "{ }",
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "white space is dropped",
+      "json": "{ \"a\" : [ 1 , 2 ] ,\n \"b\" : null }",
+      "canonical": "{\"a\":[1,2],\"b\":null}",
+      "sha256": "f25109c4111335e4a32d49373585e7a788ff5b10e70023f7004b170e7f84716a"
+    },
+    {
+      "name": "array order is kept",
+      "json": "[3,1,2]",
+      "canonical": "[3,1,2]",
+      "sha256": "51bda7ab4e44726cde71fcb6e4b515357059bb6b6dd5146d1fc50f73f11678c6"
+    },
+    {
+      "name": "names sorted at every depth",
+      "json": "{\"b\":{\"d\":1,\"c\":2},\"a\":[{\"f\":1,\"e\":2}]}",
+      "canonical": "{\"a\":[{\"e\":2,\"f\":1}],\"b\":{\"c\":2,\"d\":1}}",
+      "sha256": "a6dadc7bb302c417c1bfdedbffc1662c1bcffdeac2ff8f1b381a1663564546ed"
+    },
+    {
+      "name": "capitals sort before small letters",
+      "json": "{\"b\":1,\"B\":2,\"a_b\":3,\"aB\":4,\"a-b\":5,\"\\u00e9\":6,\"z\":7}",
+      "canonical": "{\"B\":2,\"a-b\":5,\"aB\":4,\"a_b\":3,\"b\":1,\"z\":7,\"\u00e9\":6}",
+      "sha256": "9244ce60680387b009a563d92265ab9abaa3660524a31deef689951827e68b91"
+    },
+    {
+      "name": "camel case beside a longer word",
+      "json": "{\"orderedAt\":1,\"orderId\":2}",
+      "canonical": "{\"orderId\":2,\"orderedAt\":1}",
+      "sha256": "722a9f6e64ec42a26e3c6519956628c89109d2038fb1044424f7188240911e65"
+    },
+    {
+      "name": "a prefix sorts first",
+      "json": "{\"ab\":1,\"a\":2,\"\":3}",
+      "canonical": "{\"\":3,\"a\":2,\"ab\":1}",
+      "sha256": "f7c822ad8e8a17f47959dac9f7e1f4368bdd1d91df2bf4775b803230904bb635"
+    },
+    {
+      "name": "names that look like whole numbers sort as text",
+      "json": "{\"10\":1,\"9\":2,\"a\":3,\"1\":4}",
+      "canonical": "{\"1\":4,\"10\":1,\"9\":2,\"a\":3}",
+      "sha256": "4a82616d6651b6d178cdf77f0fdde6d42e330a64c4b9c92876f1b0d56dfbf3ea"
+    },
+    {
+      "name": "names sort by UTF-16 unit, not by code point",
+      "json": "{\"\\ufb33\":1,\"\\ud83d\\ude02\":2,\"\\uffff\":3,\"\\ue000\":4}",
+      "canonical": "{\"\ud83d\ude02\":2,\"\ue000\":4,\"\ufb33\":1,\"\uffff\":3}",
+      "sha256": "e6d58b28730bbd82a8a05baca36478d5c22a445b9fa1eb3a41dc20e658e34ba7"
+    },
+    {
+      "name": "a member named __proto__ is kept",
+      "json": "{\"b\":1,\"__proto__\":{\"z\":2,\"y\":3},\"constructor\":4}",
+      "canonical": "{\"__proto__\":{\"y\":3,\"z\":2},\"b\":1,\"constructor\":4}",
+      "sha256": "57a001ac9bf290c11a35eeaa2cfa1ad3805d6121dfff1031bccdaae246a5b3e1"
+    },
+    {
+      "name": "short escapes",
+      "json": "\"\\b\\t\\n\\f\\r\\\"\\\\\"",
+      "canonical": "\"\\b\\t\\n\\f\\r\\\"\\\\\"",
+      "sha256": "d9d048084bea89f5dea8c6d3c6892792c750f65fc2eb29bada768051f0ddaedd"
+    },
+    {
+      "name": "other control characters are small-letter hex",
+      "json": "\"\\u0000\\u000B\\u001F\"",
+      "canonical": "\"\\u0000\\u000b\\u001f\"",
+      "sha256": "77af6d1c1bedc9e828007252d69c3f1e8d76f872593aa8d86f28d4246587a889"
+    },
+    {
+      "name": "a slash, delete and line separators are not escaped",
+      "json": "\"\\/\\u007f\\u2028\\u2029\"",
+      "canonical": "\"/\u007f\u2028\u2029\"",
+      "sha256": "212cb0b196eea34480e2d2b14ed20a1c6317a01ee59db421a6b1d9ca591a7953"
+    },
+    {
+      "name": "characters beyond ASCII are written as they are",
+      "json": "\"caf\\u00e9 \\u20ac \\ud83d\\ude00\"",
+      "canonical": "\"caf\u00e9 \u20ac \ud83d\ude00\"",
+      "sha256": "ad4683725e1f8ca41273f0ef2e95971e3cef5bf779e565161d42be2832ad9ca4"
+    },
+    {
+      "name": "text is not normalized",
+      "json": "[\"\\u00c5\",\"A\\u030a\"]",
+      "canonical": "[\"\u00c5\",\"A\u030a\"]",
+      "sha256": "c32175f5dbd800deef0dc3ff31fccd45fbe325c57a50099eea6c0080a2f36856"
+    },
+    {
+      "name": "one and one point zero are the same number",
+      "json": "[1,1.0,1e0,10e-1]",
+      "canonical": "[1,1,1,1]",
+      "sha256": "ac91b3ec501b23593f3981b92775f32afb157e91b50c4fcc1b9f70164ac1214c"
+    },
+    {
+      "name": "minus zero is zero",
+      "json": "[0,-0,-0.0,0e5]",
+      "canonical": "[0,0,0,0]",
+      "sha256": "1c10b03518fff8fc374a20bbf5107c66496656bec0662d6c6db123d4a898f121"
+    },
+    {
+      "name": "trailing zeros go",
+      "json": "[4.50,100.250]",
+      "canonical": "[4.5,100.25]",
+      "sha256": "7d3afcaa7180e8de5ea1cc211e29f6e3bf65f6112d0a2050a4d967b7f8e272aa"
+    },
+    {
+      "name": "small numbers",
+      "json": "[0.001,0.000001,0.0000001,-2.5e-9]",
+      "canonical": "[0.001,0.000001,1e-7,-2.5e-9]",
+      "sha256": "b38693c81d5ea4b9513814ad29e86514a26bad750f02b4a6ce205ac767e7dfea"
+    },
+    {
+      "name": "large numbers",
+      "json": "[1e15,1e21,1.5e300,-1E+30]",
+      "canonical": "[1000000000000000,1e+21,1.5e+300,-1e+30]",
+      "sha256": "56a6401c04ae0d372710c2a72ae0794acaa3ac9f8e1a45289853cc353aeb9997"
+    },
+    {
+      "name": "a sum that is not exact",
+      "json": "0.30000000000000004",
+      "canonical": "0.30000000000000004",
+      "sha256": "06bad31060c1212ae832de4c031f7b31e3b48aed57858294478cb19450cf34ca"
+    },
+    {
+      "name": "the largest whole numbers",
+      "json": "[9007199254740991,-9007199254740991]",
+      "canonical": "[9007199254740991,-9007199254740991]",
+      "sha256": "84bad60c1793654a7cdca854230af90af531ecc8f7656e2c7b2bd91890017b37"
+    },
+    {
+      "name": "too small to hold becomes zero",
+      "json": "1e-400",
+      "canonical": "0",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "name": "long whole numbers belong in strings",
+      "json": "{\"id\":\"12345678901234567890\"}",
+      "canonical": "{\"id\":\"12345678901234567890\"}",
+      "sha256": "e23410ffa4d8fe44cf5fbb706760f04b44748f265a656ca1f8cb9bd7864ad4c5"
+    },
+    {
+      "name": "nested 100 deep",
+      "json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "canonical": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "sha256": "6f52ac42409d0da01a009c35b9408619fa799b3f47ccad82d79120250d275c2d"
+    },
+    {
+      "name": "RFC 8785 reference vector: arrays",
+      "json": "[\n  56,\n  {\n    \"d\": true,\n    \"10\": null,\n    \"1\": [ ]\n  }\n]\n",
+      "canonical": "[56,{\"1\":[],\"10\":null,\"d\":true}]",
+      "sha256": "099601b171cafed97c333f8878d68e7f8c8f795412adb34b2fdcf0e7c7beac42"
+    },
+    {
+      "name": "RFC 8785 reference vector: french",
+      "json": "{\n  \"peach\": \"This sorting order\",\n  \"p\u00e9ch\u00e9\": \"is wrong according to French\",\n  \"p\u00eache\": \"but canonicalization MUST\",\n  \"sin\":   \"ignore locale\"\n}\n",
+      "canonical": "{\"peach\":\"This sorting order\",\"p\u00e9ch\u00e9\":\"is wrong according to French\",\"p\u00eache\":\"but canonicalization MUST\",\"sin\":\"ignore locale\"}",
+      "sha256": "d99d0ebdcb0033cb858cfa830ae46bc0fb3309413b271f1da828c89901a27ed5"
+    },
+    {
+      "name": "RFC 8785 reference vector: structures",
+      "json": "{\n  \"1\": {\"f\": {\"f\": \"hi\",\"F\": 5} ,\"\\n\": 56.0},\n  \"10\": { },\n  \"\": \"empty\",\n  \"a\": { },\n  \"111\": [ {\"e\": \"yes\",\"E\": \"no\" } ],\n  \"A\": { }\n}",
+      "canonical": "{\"\":\"empty\",\"1\":{\"\\n\":56,\"f\":{\"F\":5,\"f\":\"hi\"}},\"10\":{},\"111\":[{\"E\":\"no\",\"e\":\"yes\"}],\"A\":{},\"a\":{}}",
+      "sha256": "605f65004ec2db7692522a0852c22f1c989e036d547e88963d1a3143cf3195d5"
+    },
+    {
+      "name": "RFC 8785 reference vector: unicode",
+      "json": "{\n  \"Unnormalized Unicode\":\"A\\u030a\"\n}\n",
+      "canonical": "{\"Unnormalized Unicode\":\"A\u030a\"}",
+      "sha256": "0d99aad92a125196ff887876643fd3206786a84ddce2cee52ba4ad256d2381d3"
+    },
+    {
+      "name": "RFC 8785 reference vector: values",
+      "json": "{\n  \"numbers\": [333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001],\n  \"string\": \"\\u20ac$\\u000F\\u000aA'\\u0042\\u0022\\u005c\\\\\\\"\\/\",\n  \"literals\": [null, true, false]\n}",
+      "canonical": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"\u20ac$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}",
+      "sha256": "2d5e01a318d0f0879ab568c4be289c8b1f64ef8921a53c6277d5e069978baacb"
+    },
+    {
+      "name": "RFC 8785 reference vector: weird",
+      "json": "{\n  \"\\u20ac\": \"Euro Sign\",\n  \"\\r\": \"Carriage Return\",\n  \"\\u000a\": \"Newline\",\n  \"1\": \"One\",\n  \"\\u0080\": \"Control\\u007f\",\n  \"\\ud83d\\ude02\": \"Smiley\",\n  \"\\u00f6\": \"Latin Small Letter O With Diaeresis\",\n  \"\\ufb33\": \"Hebrew Letter Dalet With Dagesh\",\n  \"</script>\": \"Browser Challenge\"\n}\n",
+      "canonical": "{\"\\n\":\"Newline\",\"\\r\":\"Carriage Return\",\"1\":\"One\",\"</script>\":\"Browser Challenge\",\"\u0080\":\"Control\u007f\",\"\u00f6\":\"Latin Small Letter O With Diaeresis\",\"\u20ac\":\"Euro Sign\",\"\ud83d\ude02\":\"Smiley\",\"\ufb33\":\"Hebrew Letter Dalet With Dagesh\"}",
+      "sha256": "6af595a9aa80110b964b4de3f82a05fa6ae7423005019bacfa2620dddc4e94d1"
+    }
+  ],
+  "refused": [
+    {
+      "name": "one past the largest whole number",
+      "json": "9007199254740992"
+    },
+    {
+      "name": "one past the smallest whole number",
+      "json": "[-9007199254740992]"
+    },
+    {
+      "name": "a whole number a double cannot hold",
+      "json": "{\"id\":9007199254740993}"
+    },
+    {
+      "name": "a 20 digit whole number",
+      "json": "12345678901234567890"
+    },
+    {
+      "name": "a whole number written with an exponent, below 1e21",
+      "json": "1e20"
+    },
+    {
+      "name": "a whole number written with a decimal point",
+      "json": "9007199254740992.0"
+    },
+    {
+      "name": "too large to hold",
+      "json": "1e400"
+    },
+    {
+      "name": "half of a surrogate pair",
+      "json": "\"\\ud800\""
+    },
+    {
+      "name": "half of a surrogate pair in a name",
+      "json": "{\"\\udead\":1}"
+    },
+    {
+      "name": "nested 101 deep",
+      "json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+    },
+    {
+      "name": "objects nested 101 deep",
+      "json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    }
+  ],
+  "numbers": [
+    {
+      "bits": "0000000000000000",
+      "canonical": "0"
+    },
+    {
+      "bits": "8000000000000000",
+      "canonical": "0"
+    },
+    {
+      "bits": "0000000000000001",
+      "canonical": "5e-324"
+    },
+    {
+      "bits": "8000000000000001",
+      "canonical": "-5e-324"
+    },
+    {
+      "bits": "7fefffffffffffff",
+      "canonical": "1.7976931348623157e+308"
+    },
+    {
+      "bits": "ffefffffffffffff",
+      "canonical": "-1.7976931348623157e+308"
+    },
+    {
+      "bits": "44b52d02c7e14af5",
+      "canonical": "9.999999999999997e+22"
+    },
+    {
+      "bits": "44b52d02c7e14af6",
+      "canonical": "1e+23"
+    },
+    {
+      "bits": "44b52d02c7e14af7",
+      "canonical": "1.0000000000000001e+23"
+    },
+    {
+      "bits": "444b1ae4d6e2ef50",
+      "canonical": "1e+21"
+    },
+    {
+      "bits": "3eb0c6f7a0b5ed8c",
+      "canonical": "9.999999999999997e-7"
+    },
+    {
+      "bits": "3eb0c6f7a0b5ed8d",
+      "canonical": "0.000001"
+    },
+    {
+      "bits": "41b3de4355555553",
+      "canonical": "333333333.3333332"
+    },
+    {
+      "bits": "41b3de4355555554",
+      "canonical": "333333333.33333325"
+    },
+    {
+      "bits": "41b3de4355555555",
+      "canonical": "333333333.3333333"
+    },
+    {
+      "bits": "41b3de4355555556",
+      "canonical": "333333333.3333334"
+    },
+    {
+      "bits": "41b3de4355555557",
+      "canonical": "333333333.33333343"
+    },
+    {
+      "bits": "becbf647612f3696",
+      "canonical": "-0.0000033333333333333333"
+    },
+    {
+      "bits": "43143ff3c1cb0959",
+      "canonical": "1424953923781206.2"
+    },
+    {
+      "bits": "433fffffffffffff",
+      "canonical": "9007199254740991"
+    },
+    {
+      "bits": "c33fffffffffffff",
+      "canonical": "-9007199254740991"
+    },
+    {
+      "bits": "0010000000000000",
+      "canonical": "2.2250738585072014e-308"
+    },
+    {
+      "bits": "3ff0000000000001",
+      "canonical": "1.0000000000000002"
+    }
+  ],
+  "refusedNumbers": [
+    {
+      "bits": "4340000000000000",
+      "value": "9007199254740992"
+    },
+    {
+      "bits": "c340000000000000",
+      "value": "-9007199254740992"
+    },
+    {
+      "bits": "4430000000000000",
+      "value": "295147905179352830000"
+    },
+    {
+      "bits": "444b1ae4d6e2ef4e",
+      "value": "999999999999999700000"
+    },
+    {
+      "bits": "444b1ae4d6e2ef4f",
+      "value": "999999999999999900000"
+    },
+    {
+      "bits": "7fffffffffffffff",
+      "value": "NaN"
+    },
+    {
+      "bits": "7ff0000000000000",
+      "value": "Infinity"
+    },
+    {
+      "bits": "fff0000000000000",
+      "value": "-Infinity"
+    }
+  ]
+}

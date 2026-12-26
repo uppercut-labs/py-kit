@@ -1,0 +1,294 @@
+{
+ "about": "Each case writes shape.json's base, with the fields in set replaced, beside these files. links are files outside the folder with a link to each inside it. project holds the inputs, and is given to the reader when it is there.",
+ "cases": [
+  {
+   "name": "nothing has changed",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "problems": []
+  },
+  {
+   "name": "a file changed at the same size",
+   "files": {
+    "one.txt": "oen\n",
+    "deep/two.txt": "two\n"
+   },
+   "problems": [
+    [
+     "changed",
+     "one.txt"
+    ]
+   ]
+  },
+  {
+   "name": "a file is missing",
+   "files": {
+    "one.txt": "one\n"
+   },
+   "problems": [
+    [
+     "missing",
+     "deep/two.txt"
+    ]
+   ]
+  },
+  {
+   "name": "an extra file is allowed",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n",
+    "extra.txt": ""
+   },
+   "problems": []
+  },
+  {
+   "name": "an extra file is not allowed when strict",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n",
+    "b/extra.txt": "",
+    "a.txt": ""
+   },
+   "options": {
+    "strict": true
+   },
+   "problems": [
+    [
+     "unlisted",
+     "a.txt"
+    ],
+    [
+     "unlisted",
+     "b/extra.txt"
+    ]
+   ]
+  },
+  {
+   "name": "the receipt itself is not an extra file",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "strict": true
+   },
+   "problems": []
+  },
+  {
+   "name": "a link that leads out of the folder",
+   "files": {
+    "one.txt": "one\n"
+   },
+   "links": {
+    "deep/two.txt": "two\n"
+   },
+   "problems": [
+    [
+     "escapes",
+     "deep/two.txt"
+    ]
+   ]
+  },
+  {
+   "name": "a run that did not pass",
+   "set": {
+    "result.passed": false
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "problems": [
+    [
+     "failed",
+     "render"
+    ]
+   ]
+  },
+  {
+   "name": "a dirty source is fine until a clean one is asked for",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a.txt"
+     ],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "problems": []
+  },
+  {
+   "name": "a dirty source when a clean one is asked for",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a.txt"
+     ],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "requireClean": true
+   },
+   "problems": [
+    [
+     "not-clean",
+     "commit 0123456789ab with changes to a.txt"
+    ]
+   ]
+  },
+  {
+   "name": "a dirty source with several changes",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a.txt",
+      "b.txt",
+      "c.txt"
+     ],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "requireClean": true
+   },
+   "problems": [
+    [
+     "not-clean",
+     "commit 0123456789ab with changes to a.txt and 2 more"
+    ]
+   ]
+  },
+  {
+   "name": "an unknown source when a clean one is asked for",
+   "set": {
+    "source": {
+     "kind": "unknown",
+     "paths": [],
+     "reason": "git is not installed"
+    }
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "requireClean": true
+   },
+   "problems": [
+    [
+     "not-clean",
+     "unknown source, git is not installed"
+    ]
+   ]
+  },
+  {
+   "name": "the commit asked for",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "requireClean": true
+   },
+   "problems": []
+  },
+  {
+   "name": "another commit",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "commit": "76543210fedcba9876543210fedcba9876543210"
+   },
+   "problems": [
+    [
+     "other-commit",
+     "commit 0123456789ab"
+    ]
+   ]
+  },
+  {
+   "name": "an unknown source has no commit",
+   "set": {
+    "source": {
+     "kind": "unknown",
+     "paths": [],
+     "reason": "no commit yet"
+    }
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "options": {
+    "commit": "0123456789abcdef0123456789abcdef01234567"
+   },
+   "problems": [
+    [
+     "other-commit",
+     "unknown source, no commit yet"
+    ]
+   ]
+  },
+  {
+   "name": "inputs are checked in the project they came from",
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "project": {
+    "scenes/one.json": "two\n"
+   },
+   "problems": [
+    [
+     "changed",
+     "scenes/one.json"
+    ]
+   ]
+  },
+  {
+   "name": "an input from outside is never looked for",
+   "set": {
+    "inputs.0.outside": true
+   },
+   "files": {
+    "one.txt": "one\n",
+    "deep/two.txt": "two\n"
+   },
+   "project": {},
+   "problems": []
+  }
+ ]
+}

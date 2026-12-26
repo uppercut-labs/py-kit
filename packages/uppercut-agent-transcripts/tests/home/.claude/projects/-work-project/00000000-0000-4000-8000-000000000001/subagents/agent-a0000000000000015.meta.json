@@ -1,0 +1,14 @@
+{
+ "agentType": "general-purpose",
+ "isBuiltIn": true,
+ "description": "look around",
+ "toolUseId": "toolu_fake0002",
+ "parentAgentId": "a0000000000000007",
+ "spawnDepth": 2,
+ "requestShape": "foreground",
+ "requestNonInteractive": true,
+ "model": "model-a",
+ "modelNotNamed": true,
+ "pickedEffortModel": "model-a",
+ "finished": true
+}

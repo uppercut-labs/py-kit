@@ -1,0 +1,47 @@
+{
+ "about": "What becomes of a text when the project is /home/kim/film and the home folder is /home/kim.",
+ "places": [
+  [
+   "/home/kim/film",
+   "."
+  ],
+  [
+   "/home/kim",
+   "~"
+  ]
+ ],
+ "cases": [
+  {
+   "text": "run /home/kim/film/out.mp4",
+   "written": "run ./out.mp4"
+  },
+  {
+   "text": "/home/kim/film",
+   "written": "."
+  },
+  {
+   "text": "in=/home/kim/notes.txt",
+   "written": "in=~/notes.txt"
+  },
+  {
+   "text": "/home/kim/film-two/a",
+   "written": "~/film-two/a"
+  },
+  {
+   "text": "/home/kimberly/a",
+   "written": "/home/kimberly/a"
+  },
+  {
+   "text": "/home/kim",
+   "written": "~"
+  },
+  {
+   "text": "/home/kim/film:/home/kim/film/b",
+   "written": ".:./b"
+  },
+  {
+   "text": "nothing here",
+   "written": "nothing here"
+  }
+ ]
+}

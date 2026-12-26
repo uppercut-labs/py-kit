@@ -184,7 +184,6 @@ def test_well_behaved_child_stops_on_sigterm_without_force():
     assert r.duration < 4
 
 
-@posix_only
 def test_timeout_kills_the_whole_process_tree():
     code = (
         "import subprocess, sys, time\n"
@@ -223,7 +222,6 @@ def test_normal_exit_closes_the_pipes():
     assert not [w for w in caught if issubclass(w.category, ResourceWarning)]
 
 
-@posix_only
 def test_descendant_holding_the_pipes_does_not_hang_the_call():
     code = (
         "import subprocess, sys\n"
@@ -351,7 +349,6 @@ def test_empty_argv_raises_value_error():
 # --- kill_tree ---------------------------------------------------------------------------------------------
 
 
-@posix_only
 def test_kill_tree_stops_a_popen_group_and_its_children():
     code = (
         "import subprocess, sys, time\n"
@@ -363,9 +360,32 @@ def test_kill_tree_stops_a_popen_group_and_its_children():
     grandchild = int(proc.stdout.readline())
     info = kill_tree(proc, grace=2.0)
     assert proc.poll() is not None
-    assert info.method == "killpg"
+    assert info.method == ("killpg" if POSIX else "job")
     assert wait_dead(grandchild)
     proc.stdout.close()
+
+
+def test_kill_tree_reaches_children_after_their_parent_has_exited():
+    code = (
+        "import subprocess, sys\n"
+        "c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        "print(c.pid, flush=True)\n"
+    )
+    proc = popen_group([PY, "-c", code], stdout=subprocess.PIPE)
+    grandchild = int(proc.stdout.readline())
+    proc.wait(timeout=10)
+    assert pid_alive(grandchild)
+    info = kill_tree(proc, grace=0)
+    assert info.forced and not info.already_exited
+    assert wait_dead(grandchild)
+    proc.stdout.close()
+
+
+def test_popen_group_keeps_the_callers_creation_flags():
+    flags = 0 if POSIX else subprocess.CREATE_NO_WINDOW
+    proc = popen_group([PY, "-c", "print('ran')"], stdout=subprocess.PIPE, creationflags=flags)
+    out, _ = proc.communicate(timeout=20)
+    assert out.strip() == b"ran" and proc.returncode == 0
 
 
 def test_kill_tree_on_an_exited_process_reports_already_exited():
