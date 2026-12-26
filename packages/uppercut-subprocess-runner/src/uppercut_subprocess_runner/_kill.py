@@ -9,6 +9,8 @@ import time
 from dataclasses import dataclass
 from typing import Any, Union
 
+from ._job import Job, job_of, popen_in_job
+
 IS_WINDOWS = os.name == "nt"
 
 _POLL = 0.02
@@ -20,11 +22,11 @@ Target = Union["subprocess.Popen[Any]", int]
 class KillInfo:
     """What `kill_tree` did.
 
-    method: "killpg" (POSIX process group), "taskkill" (Windows), "terminate" (leader only) or "none" when
-        nothing was left to kill.
+    method: "killpg" (POSIX process group), "job" (Windows job object), "taskkill" (Windows, for a process that
+        `popen_group` did not start), "terminate" (leader only) or "none" when nothing was left to kill.
     already_exited: the tree was already gone when the call started.
     graceful: the soft signal was enough and no forced kill was needed.
-    forced: SIGKILL (POSIX) or taskkill /F (Windows) was used.
+    forced: SIGKILL (POSIX), or the job's end or taskkill /F (Windows), was used.
     """
 
     method: str
@@ -48,8 +50,15 @@ def popen_group_kwargs(*, no_window: bool = False) -> dict[str, Any]:
 
 
 def popen_group(argv: Any, *, no_window: bool = False, **kwargs: Any) -> "subprocess.Popen[Any]":
-    """`subprocess.Popen` with `popen_group_kwargs` applied."""
-    kwargs.update(popen_group_kwargs(no_window=no_window))
+    """`subprocess.Popen` with `popen_group_kwargs` applied, and on Windows in a job object of its own.
+
+    The job lets `kill_tree` find what the process started, also after the process itself has ended.
+    """
+    group = popen_group_kwargs(no_window=no_window)
+    if IS_WINDOWS:
+        group["creationflags"] |= kwargs.get("creationflags", 0)
+        return popen_in_job(argv, {**kwargs, **group})
+    kwargs.update(group)
     return subprocess.Popen(argv, **kwargs)  # noqa: S603
 
 
@@ -60,8 +69,9 @@ def kill_tree(target: Target, *, grace: float = 5.0) -> KillInfo:
     SIGKILL. The target must lead its own group (start it with `popen_group` or `start_new_session=True`).
     The calling process's own group is never signalled; a target in it raises ValueError.
 
-    Windows: sends CTRL_BREAK_EVENT to a `Popen` started in a new process group, waits up to `grace` seconds,
-    then runs `taskkill /F /T`. Descendants of a leader that exited during the grace period are not reached.
+    Windows: sends CTRL_BREAK_EVENT to a `Popen` started in a new process group, waits up to `grace` seconds, then
+    ends the job that `popen_group` made. For any other target it runs `taskkill /F /T`, which does not reach the
+    descendants of a leader that has exited.
 
     A `Popen` target is reaped. An integer pid is only signalled. `grace=0` skips the soft step.
     """
@@ -159,8 +169,35 @@ def _taskkill(pid: int) -> bool:
     return done.returncode == 0
 
 
+def _kill_job(proc: "subprocess.Popen[Any]", job: Job, grace: float) -> KillInfo:
+    if not job.active():
+        _reap(proc)
+        return KillInfo(method="none", already_exited=True)
+    if grace > 0:
+        if proc.poll() is None:
+            try:
+                proc.send_signal(signal.CTRL_BREAK_EVENT)  # type: ignore[attr-defined]
+            except (OSError, ValueError, AttributeError):
+                pass
+        end = time.monotonic() + grace
+        while time.monotonic() < end:
+            if not job.active():
+                _reap(proc)
+                return KillInfo(method="job", graceful=True)
+            time.sleep(_POLL)
+    job.terminate()
+    _reap(proc)
+    end = time.monotonic() + 2.0
+    while job.active() and time.monotonic() < end:
+        time.sleep(_POLL)
+    return KillInfo(method="job", forced=True)
+
+
 def _kill_windows(target: Target, grace: float) -> KillInfo:
     pid, proc = _pid_of(target)
+    job = None if proc is None else job_of(proc)
+    if proc is not None and job is not None:
+        return _kill_job(proc, job, grace)
     if proc is not None and proc.poll() is not None:
         return KillInfo(method="none", already_exited=True)
     if proc is not None and grace > 0:

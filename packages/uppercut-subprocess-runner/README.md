@@ -1,6 +1,6 @@
 # uppercut-subprocess-runner
 
-Runs a command with a timeout, an output cap and cancellation, and returns a result object with the exit code, the captured output, the last bytes of each stream and how the run ended. When it has to stop the command it kills the whole process tree: the process group on macOS and Linux, a process-group break followed by `taskkill /F /T` on Windows. It sends a soft signal first, waits a grace period, then forces the kill. Standard library only.
+Runs a command with a timeout, an output cap and cancellation, and returns a result object with the exit code, the captured output, the last bytes of each stream and how the run ended. When it has to stop the command it kills the whole process tree: the process group on macOS and Linux, a job object on Windows. It sends a soft signal first, waits a grace period, then forces the kill. Standard library only.
 
 ```sh
 pip install uppercut-subprocess-runner
@@ -35,7 +35,7 @@ Use `check=True` to raise `CommandError` instead, with the tail of the output in
 | --- | --- |
 | `run(argv, **options)` | `RunResult` |
 | `kill_tree(process_or_pid, grace=5.0)` | `KillInfo` |
-| `popen_group(argv, **popen_options)` | a `subprocess.Popen` started in its own session or process group |
+| `popen_group(argv, **popen_options)` | a `subprocess.Popen` started in its own session, or on Windows in its own process group and job object |
 | `popen_group_kwargs(no_window=False)` | the `Popen` keyword arguments that `popen_group` adds |
 
 ## Options for `run`
@@ -72,12 +72,12 @@ Use `check=True` to raise `CommandError` instead, with the tail of the output in
 | `kill` | A `KillInfo` when the run was stopped, otherwise `None` |
 | `error` | The operating system's message when `stop_reason == "spawn-failed"` |
 
-`KillInfo` has `method`, `already_exited`, `graceful` (the soft signal was enough) and `forced` (SIGKILL or `taskkill /F` was needed).
+`KillInfo` has `method`, `already_exited`, `graceful` (the soft signal was enough) and `forced` (SIGKILL, or on Windows the end of the job, was needed).
 
 ## Notes
 
 - `kill_tree` on macOS and Linux needs the target to lead its own process group. Processes started by `run` and `popen_group` do. It raises `ValueError` rather than signal the calling process's own group.
-- On Windows the soft step is `CTRL_BREAK_EVENT`, which ends most console programs. Descendants of a command that exits during the grace period cannot be found afterwards and keep running.
+- On Windows the soft step is `CTRL_BREAK_EVENT`, which ends most console programs. After the grace period the job object that `run` and `popen_group` start a command in is ended, with everything the command started, also when the command itself has already exited. `kill_tree` on a process started another way uses `taskkill /F /T`, which cannot find the descendants of a process that has exited.
 - Error messages from `check=True` name the program but not its arguments.
 
 ## License
