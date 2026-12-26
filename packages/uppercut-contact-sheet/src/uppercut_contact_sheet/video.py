@@ -77,6 +77,21 @@ def probe_duration(video: str | Path) -> float:
     return float(value)
 
 
+def probe_fps(video: str | Path) -> float:
+    """Nominal frame rate of the first video stream."""
+    if not ffmpeg_available():
+        raise RuntimeError("ffprobe was not found on PATH")
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "json", str(video)],
+        capture_output=True, text=True, check=False,
+    )
+    streams = json.loads(out.stdout or "{}").get("streams") or [{}]
+    num, _, den = str(streams[0].get("r_frame_rate", "0/0")).partition("/")
+    if not int(num) or not int(den or 1):
+        raise RuntimeError(f"could not read the frame rate of {video}")
+    return int(num) / int(den or 1)
+
+
 def grab_frame(video: str | Path, t: float, width: int | None = None, *, retries: int = 3, step: float = 1 / 30) -> Image.Image:
     """Decode one frame at ``t`` seconds, optionally scaled to ``width`` px.
 

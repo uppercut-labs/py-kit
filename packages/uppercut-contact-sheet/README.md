@@ -1,6 +1,6 @@
 # uppercut-contact-sheet
 
-Builds contact sheets with Pillow: a grid of thumbnails, each with a caption, saved as one image or split across numbered sheets. Tiles can come from image files or, when ffmpeg is installed, from frames of a video. It works as a Python module and as a command line tool.
+Builds contact sheets with Pillow: a grid of thumbnails, each with a caption, saved as one image or split across numbered sheets. Tiles can come from image files or, when ffmpeg is installed, from frames of a video. It also draws a strip around one moment of a video: frames, sound level and spoken words on the same time axis, for checking a cut. It works as a Python module and as a command line tool.
 
 ## Install
 
@@ -25,6 +25,7 @@ From the command line:
 ```sh
 uppercut-contact-sheet frames/ -o sheet.jpg --cols 4 --cell 320x200
 uppercut-contact-sheet --video clip.mp4 --every 5 -o overview.jpg --per-sheet 16
+uppercut-contact-sheet --video cut.mp4 --around 12.4,31.0 --words words.json -o cuts.jpg
 ```
 
 With `--per-sheet`, the output name is used as a prefix and the sheets are written as `overview_01.jpg`, `overview_02.jpg`, and so on.
@@ -44,7 +45,10 @@ With `--per-sheet`, the output name is used as a prefix and the sheets are writt
 | `frame_times(duration, *, every=None, count=None, start=0, end=None)` | Timestamps, one every N seconds or N evenly spaced. |
 | `grab_frame(video, t, width=None)` | Decodes one frame as an RGB image. Steps back a few frames if the seek lands past the end. |
 | `video_tiles(video, times, *, width=480)` | One tile per timestamp, labelled `m:ss`. |
-| `probe_duration(video)`, `parse_time(text)`, `format_time(seconds)` | Helpers for timestamps. |
+| `probe_duration(video)`, `probe_fps(video)`, `parse_time(text)`, `format_time(seconds)` | Helpers for timestamps. |
+| `video_strip(video, at, words=(), *, span=1.5, voiced=None, width=1920)` | Ten frames from `at - span` to `at + span`, the level of every 5 ms under them, and each `Word(start, end, text)` at its time. A red line marks `at`; the two middle frames are the last before it and the first after it. `voiced(t)` colors the bars where a voice sounds. |
+| `draw_strip(frames, levels, words, *, at, span=1.5, voiced=None, title="", width=1920)` | The same picture from frames and `Level(at, db)` values you already have. |
+| `sound_levels(path, start, end)`, `strip_times(at, fps, span=1.5)`, `stack(images, gap=8)` | The parts of a strip, and a way to put several in one image. |
 
 ### contact_sheet options
 
@@ -64,7 +68,7 @@ With `--per-sheet`, the output name is used as a prefix and the sheets are writt
 
 ### Command line options
 
-`inputs` (files or folders), `-o/--out`, `--video`, `--every`, `--count`, `--at`, `--start`, `--end`, `--cols`, `--cell WxH`, `--fit`, `--bg`, `--fg`, `--caption`, `--pad`, `--title`, `--border`, `--font`, `--per-sheet`, `--quality`. The command exits with status 1 and a message on stderr when it cannot build the sheet.
+`inputs` (files or folders), `-o/--out`, `--video`, `--every`, `--count`, `--at`, `--around`, `--words`, `--start`, `--end`, `--cols`, `--cell WxH`, `--fit`, `--bg`, `--fg`, `--caption`, `--pad`, `--title`, `--border`, `--font`, `--per-sheet`, `--quality`. The command exits with status 1 and a message on stderr when it cannot build the sheet.
 
 ## Errors
 

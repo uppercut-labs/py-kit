@@ -5,8 +5,9 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | Package | What it does |
 | --- | --- |
 | [`uppercut-agent-dashboard`](packages/uppercut-agent-dashboard) | Render an agent's `status.json` as `STATUS.md` and an escaped HTML page that polls for changes, and check that a served dashboard is the one expected |
+| [`uppercut-av-align`](packages/uppercut-av-align) | Line up two recordings of the same event by their sound, with clock drift and coverage, and find where speech starts and stops by pitch |
 | [`uppercut-beat-grid`](packages/uppercut-beat-grid) | Detect beats, downbeats and tempo into a JSON beat grid, align cut times to it, and render a beat-synced music bed |
-| [`uppercut-contact-sheet`](packages/uppercut-contact-sheet) | Build labelled contact-sheet grids from images and video frames with Pillow |
+| [`uppercut-contact-sheet`](packages/uppercut-contact-sheet) | Build labelled contact-sheet grids from images and video frames with Pillow, and strips that show frames, sound level and words around a cut |
 | [`uppercut-grounded-answers`](packages/uppercut-grounded-answers) | Answer from retrieved evidence: decode a model's JSON reply, reject citations that were never supplied, raise typed provider failures that say whether to fail over, and try providers in order |
 | [`uppercut-ffmpeg-loudness`](packages/uppercut-ffmpeg-loudness) | Measure integrated loudness and true peak with ffmpeg, then apply gain or normalize to a target |
 | [`uppercut-json-records`](packages/uppercut-json-records) | Canonical JSON and SHA-256 hashes, stable prefixed IDs, JSON and JSONL batch loading with clear errors, and JSON Schema validators (jsonschema is an optional extra) |
