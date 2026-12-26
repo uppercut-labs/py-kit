@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-canonical-json"
+version = "1.0.0"
+description = "One JSON text and SHA-256 for a value, by RFC 8785 with two extra refusals, so that everyone who hashes, signs or compares it gets the same bytes."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["canonical-json", "rfc8785", "jcs", "sha256"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-canonical-json"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_canonical_json"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

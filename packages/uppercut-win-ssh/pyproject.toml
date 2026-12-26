@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-win-ssh"
+version = "1.0.0"
+description = "Runs PowerShell or cmd on a Windows machine over ssh: no quoting layer, readable errors, and the script's real exit code."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["ssh", "powershell", "windows", "cmd", "remote"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-win-ssh"
+
+[project.scripts]
+win-ssh = "uppercut_win_ssh.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_win_ssh"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

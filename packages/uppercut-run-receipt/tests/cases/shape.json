@@ -1,0 +1,481 @@
+{
+ "about": "Each case is the base with the fields in set replaced. error is the field a reader must name, or null when the receipt is good.",
+ "base": {
+  "schema": "run-receipt/1",
+  "run": "render",
+  "startedAt": "2026-01-02T03:04:05Z",
+  "seconds": 1.5,
+  "command": [
+   "make",
+   "film"
+  ],
+  "source": {
+   "kind": "clean",
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "paths": []
+  },
+  "system": {
+   "os": "linux",
+   "arch": "x64"
+  },
+  "tools": {
+   "ffmpeg": "ffmpeg version 7.1"
+  },
+  "inputs": [
+   {
+    "path": "scenes/one.json",
+    "sha256": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+    "bytes": 4
+   }
+  ],
+  "outputs": [
+   {
+    "path": "one.txt",
+    "sha256": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+    "bytes": 4
+   },
+   {
+    "path": "deep/two.txt",
+    "sha256": "27dd8ed44a83ff94d557f9fd0412ed5a8cbca69ea04922d88c01184a07300a5a",
+    "bytes": 4
+   }
+  ],
+  "result": {
+   "passed": true,
+   "details": {
+    "frames": 240
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "the whole base",
+   "set": {},
+   "error": null
+  },
+  {
+   "name": "a dirty source",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a.txt"
+     ],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "an unknown source",
+   "set": {
+    "source": {
+     "kind": "unknown",
+     "paths": [],
+     "reason": "git is not installed"
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "a SHA-256 repository's commit",
+   "set": {
+    "source.commit": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+   },
+   "error": null
+  },
+  {
+   "name": "no command",
+   "set": {
+    "command": null
+   },
+   "error": null
+  },
+  {
+   "name": "no tools, inputs or outputs",
+   "set": {
+    "tools": {},
+    "inputs": [],
+    "outputs": []
+   },
+   "error": null
+  },
+  {
+   "name": "a failed run with no details",
+   "set": {
+    "result": {
+     "passed": false
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "details that are null",
+   "set": {
+    "result.details": null
+   },
+   "error": null
+  },
+  {
+   "name": "an input from outside the project",
+   "set": {
+    "inputs.0.outside": true
+   },
+   "error": null
+  },
+  {
+   "name": "a file name with spaces, dots and other scripts",
+   "set": {
+    "outputs.0.path": "...final cut/..naïve 😀.txt"
+   },
+   "error": null
+  },
+  {
+   "name": "a changed file name no file record may have",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a:b\\c"
+     ],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "zero seconds",
+   "set": {
+    "seconds": 0
+   },
+   "error": null
+  },
+  {
+   "name": "another version",
+   "set": {
+    "schema": "run-receipt/2"
+   },
+   "error": "schema"
+  },
+  {
+   "name": "a run name with capitals",
+   "set": {
+    "run": "Render"
+   },
+   "error": "run"
+  },
+  {
+   "name": "a time with an offset",
+   "set": {
+    "startedAt": "2026-01-02T03:04:05+01:00"
+   },
+   "error": "startedAt"
+  },
+  {
+   "name": "negative seconds",
+   "set": {
+    "seconds": -1
+   },
+   "error": "seconds"
+  },
+  {
+   "name": "seconds as text",
+   "set": {
+    "seconds": "1.5"
+   },
+   "error": "seconds"
+  },
+  {
+   "name": "seconds as true",
+   "set": {
+    "seconds": true
+   },
+   "error": "seconds"
+  },
+  {
+   "name": "a command as one text",
+   "set": {
+    "command": "make film"
+   },
+   "error": "command"
+  },
+  {
+   "name": "an empty command",
+   "set": {
+    "command": []
+   },
+   "error": "command"
+  },
+  {
+   "name": "a field nobody knows",
+   "set": {
+    "dirty": false
+   },
+   "error": "dirty"
+  },
+  {
+   "name": "a source with a dirty flag instead of a kind",
+   "set": {
+    "source": {
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "dirty": false
+    }
+   },
+   "error": "source.kind"
+  },
+  {
+   "name": "a clean source with changes",
+   "set": {
+    "source": {
+     "kind": "clean",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [],
+     "changes": [
+      "a.txt"
+     ]
+    }
+   },
+   "error": "source.changes"
+  },
+  {
+   "name": "a clean source with no commit",
+   "set": {
+    "source": {
+     "kind": "clean",
+     "commit": null,
+     "paths": []
+    }
+   },
+   "error": "source.commit"
+  },
+  {
+   "name": "a short commit",
+   "set": {
+    "source.commit": "0123456"
+   },
+   "error": "source.commit"
+  },
+  {
+   "name": "a dirty source with no changes",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "error": "source.changes"
+  },
+  {
+   "name": "a dirty source with no digest",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a.txt"
+     ]
+    }
+   },
+   "error": "source.digest"
+  },
+  {
+   "name": "a change listed twice",
+   "set": {
+    "source": {
+     "kind": "dirty",
+     "commit": "0123456789abcdef0123456789abcdef01234567",
+     "paths": [
+      "game"
+     ],
+     "changes": [
+      "a.txt",
+      "a.txt"
+     ],
+     "digest": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+    }
+   },
+   "error": "source.changes"
+  },
+  {
+   "name": "an unknown source that does not say why",
+   "set": {
+    "source": {
+     "kind": "unknown",
+     "paths": [],
+     "reason": ""
+    }
+   },
+   "error": "source.reason"
+  },
+  {
+   "name": "an unknown source with a commit",
+   "set": {
+    "source": {
+     "kind": "unknown",
+     "paths": [],
+     "reason": "x",
+     "commit": "0123456789abcdef0123456789abcdef01234567"
+    }
+   },
+   "error": "source.commit"
+  },
+  {
+   "name": "a system with a host name",
+   "set": {
+    "system.host": "box"
+   },
+   "error": "system.host"
+  },
+  {
+   "name": "a tool with no version",
+   "set": {
+    "tools.ffmpeg": ""
+   },
+   "error": "tools.ffmpeg"
+  },
+  {
+   "name": "tools as a list",
+   "set": {
+    "tools": [
+     "ffmpeg"
+    ]
+   },
+   "error": "tools"
+  },
+  {
+   "name": "an input that says outside: false",
+   "set": {
+    "inputs.0.outside": false
+   },
+   "error": "inputs[0].outside"
+  },
+  {
+   "name": "an output that says outside",
+   "set": {
+    "outputs.0.outside": true
+   },
+   "error": "outputs[0].outside"
+  },
+  {
+   "name": "a hash in capitals",
+   "set": {
+    "outputs.0.sha256": "2C8B08DA5CE60398E1F19AF0E5DCCC744DF274B826ABE585EABA68C525434806"
+   },
+   "error": "outputs[0].sha256"
+  },
+  {
+   "name": "half a byte",
+   "set": {
+    "outputs.0.bytes": 1.5
+   },
+   "error": "outputs[0].bytes"
+  },
+  {
+   "name": "a negative size",
+   "set": {
+    "outputs.1.bytes": -4
+   },
+   "error": "outputs[1].bytes"
+  },
+  {
+   "name": "the path \"\"",
+   "set": {
+    "outputs.0.path": ""
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"/etc/hosts\"",
+   "set": {
+    "outputs.0.path": "/etc/hosts"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"../one.txt\"",
+   "set": {
+    "outputs.0.path": "../one.txt"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"deep/../../one.txt\"",
+   "set": {
+    "outputs.0.path": "deep/../../one.txt"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"deep/./one.txt\"",
+   "set": {
+    "outputs.0.path": "deep/./one.txt"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"deep//one.txt\"",
+   "set": {
+    "outputs.0.path": "deep//one.txt"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"deep/\"",
+   "set": {
+    "outputs.0.path": "deep/"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"..\"",
+   "set": {
+    "outputs.0.path": ".."
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"C:/one.txt\"",
+   "set": {
+    "outputs.0.path": "C:/one.txt"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "the path \"deep\\\\one.txt\"",
+   "set": {
+    "outputs.0.path": "deep\\one.txt"
+   },
+   "error": "outputs[0].path"
+  },
+  {
+   "name": "passed as text",
+   "set": {
+    "result.passed": "yes"
+   },
+   "error": "result.passed"
+  },
+  {
+   "name": "a result with no answer",
+   "set": {
+    "result": {}
+   },
+   "error": "result.passed"
+  }
+ ]
+}

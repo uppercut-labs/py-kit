@@ -1,0 +1,185 @@
+{
+  "note": "Each case makes a file with `file`, opens it with the ladder, and checks what inspect and climb say and what the file holds afterwards. Steps are SQL. `recognize` is what the app's recognize function answers: a version, or null for a file it does not know. Without it the app has no such function. A case with `error` must leave the file exactly as it was.",
+  "ladders": {
+    "plain": {
+      "steps": [
+        "create table notes (id integer primary key, title text not null);",
+        "alter table notes add column body text not null default ''; create index notes_title on notes (title);",
+        "create table tags (note_id integer not null references notes (id) on delete cascade, name text not null); insert into tags (note_id, name) select id, 'old; kept' from notes; create trigger notes_tagged after insert on notes begin insert into tags (note_id, name) values (new.id, 'new'); insert into tags (note_id, name) values (new.id, case when new.title = '' then 'empty' else 'named' end); end;"
+      ]
+    },
+    "marked": {
+      "applicationId": 1195724359,
+      "steps": [
+        "create table notes (id integer primary key, title text not null);",
+        "alter table notes add column body text not null default '';"
+      ]
+    },
+    "rebuild": {
+      "steps": [
+        "create table notes (id integer primary key, title text); create table tags (note_id integer not null references notes (id) on delete cascade, name text not null);",
+        "create table notes_new (id integer primary key, title text not null); insert into notes_new select id, coalesce(title, '') from notes; drop table notes; alter table notes_new rename to notes;"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "an empty file climbs every step",
+      "ladder": "plain",
+      "file": "",
+      "inspect": { "kind": "fresh", "version": 0 },
+      "climb": { "from": 0, "to": 3 },
+      "after": { "userVersion": 3, "applicationId": 0, "rows": [{ "sql": "select count(*) as n from notes", "is": 0 }] }
+    },
+    {
+      "name": "a file at version 1 keeps its rows and gets the later steps",
+      "ladder": "plain",
+      "file": "create table notes (id integer primary key, title text not null); insert into notes values (7, 'first'); pragma user_version = 1;",
+      "inspect": { "kind": "behind", "version": 1 },
+      "climb": { "from": 1, "to": 3 },
+      "after": {
+        "userVersion": 3,
+        "applicationId": 0,
+        "rows": [
+          { "sql": "select title || body from notes where id = 7", "is": "first" },
+          { "sql": "select name from tags where note_id = 7", "is": "old; kept" }
+        ]
+      }
+    },
+    {
+      "name": "a file at version 2 gets the last step alone",
+      "ladder": "plain",
+      "file": "create table notes (id integer primary key, title text not null); alter table notes add column body text not null default ''; create index notes_title on notes (title); pragma user_version = 2;",
+      "inspect": { "kind": "behind", "version": 2 },
+      "climb": { "from": 2, "to": 3 },
+      "after": { "userVersion": 3, "applicationId": 0, "rows": [{ "sql": "select count(*) from sqlite_master where name = 'notes_tagged'", "is": 1 }] }
+    },
+    {
+      "name": "a file at the newest version is left alone",
+      "ladder": "plain",
+      "file": "create table anything (id integer); pragma user_version = 3;",
+      "inspect": { "kind": "current", "version": 3 },
+      "climb": { "from": 3, "to": 3 },
+      "after": { "userVersion": 3, "applicationId": 0, "rows": [{ "sql": "select count(*) from sqlite_master", "is": 1 }] }
+    },
+    {
+      "name": "a file from a newer build is refused",
+      "ladder": "plain",
+      "file": "create table notes (id integer primary key); pragma user_version = 4;",
+      "error": "newer"
+    },
+    {
+      "name": "a file with tables and no version is refused",
+      "ladder": "plain",
+      "file": "create table invoices (id integer primary key); insert into invoices values (1);",
+      "error": "not-ours"
+    },
+    {
+      "name": "a file marked by another app is refused even at a version this one knows",
+      "ladder": "plain",
+      "file": "create table notes (id integer primary key, title text not null); pragma application_id = 42; pragma user_version = 1;",
+      "error": "not-ours"
+    },
+    {
+      "name": "a version below zero is refused",
+      "ladder": "plain",
+      "file": "create table notes (id integer primary key, title text not null); pragma user_version = -1;",
+      "error": "not-ours"
+    },
+    {
+      "name": "an empty file with a version is not taken for a new one",
+      "ladder": "plain",
+      "file": "pragma user_version = 9;",
+      "error": "newer"
+    },
+    {
+      "name": "a new file gets the app's mark",
+      "ladder": "marked",
+      "file": "",
+      "inspect": { "kind": "fresh", "version": 0 },
+      "climb": { "from": 0, "to": 2 },
+      "after": { "userVersion": 2, "applicationId": 1195724359, "rows": [] }
+    },
+    {
+      "name": "a marked file climbs",
+      "ladder": "marked",
+      "file": "create table notes (id integer primary key, title text not null); pragma application_id = 1195724359; pragma user_version = 1;",
+      "inspect": { "kind": "behind", "version": 1 },
+      "climb": { "from": 1, "to": 2 },
+      "after": { "userVersion": 2, "applicationId": 1195724359, "rows": [] }
+    },
+    {
+      "name": "an unmarked file with a version is refused by an app that marks its files",
+      "ladder": "marked",
+      "file": "create table notes (id integer primary key, title text not null); pragma user_version = 1;",
+      "error": "not-ours"
+    },
+    {
+      "name": "a file from before the mark is taken over when the app recognizes it",
+      "ladder": "marked",
+      "file": "create table notes (id integer primary key, title text not null); insert into notes values (1, 'kept'); pragma user_version = 1;",
+      "recognize": 1,
+      "inspect": { "kind": "behind", "version": 1 },
+      "climb": { "from": 1, "to": 2 },
+      "after": { "userVersion": 2, "applicationId": 1195724359, "rows": [{ "sql": "select title from notes", "is": "kept" }] }
+    },
+    {
+      "name": "a recognized file at the newest version still gets the mark",
+      "ladder": "marked",
+      "file": "create table notes (id integer primary key, title text not null, body text not null default ''); pragma user_version = 2;",
+      "recognize": 2,
+      "inspect": { "kind": "behind", "version": 2 },
+      "climb": { "from": 2, "to": 2 },
+      "after": { "userVersion": 2, "applicationId": 1195724359, "rows": [] }
+    },
+    {
+      "name": "a file from before versions is taken over at the version the app says",
+      "ladder": "plain",
+      "file": "create table notes (id integer primary key, title text not null); insert into notes values (1, 'kept');",
+      "recognize": 1,
+      "inspect": { "kind": "behind", "version": 1 },
+      "climb": { "from": 1, "to": 3 },
+      "after": { "userVersion": 3, "applicationId": 0, "rows": [{ "sql": "select count(*) from tags", "is": 1 }] }
+    },
+    {
+      "name": "a file the app does not recognize is refused",
+      "ladder": "plain",
+      "file": "create table invoices (id integer primary key);",
+      "recognize": null,
+      "error": "not-ours"
+    },
+    {
+      "name": "recognize cannot take over another app's mark",
+      "ladder": "marked",
+      "file": "create table notes (id integer primary key); pragma application_id = 42;",
+      "recognize": 1,
+      "error": "not-ours"
+    },
+    {
+      "name": "a table can be rebuilt while other rows point at it",
+      "ladder": "rebuild",
+      "file": "create table notes (id integer primary key, title text); create table tags (note_id integer not null references notes (id) on delete cascade, name text not null); insert into notes values (1, null); insert into tags values (1, 'kept'); pragma user_version = 1;",
+      "inspect": { "kind": "behind", "version": 1 },
+      "climb": { "from": 1, "to": 2 },
+      "after": { "userVersion": 2, "applicationId": 0, "rows": [{ "sql": "select name from tags", "is": "kept" }, { "sql": "select title from notes", "is": "" }] }
+    },
+    {
+      "name": "a step that fails undoes the steps before it",
+      "steps": ["create table a (id integer);", "create table b (id integer); insert into b values (1);", "create table c (id integer); insert into missing values (1);"],
+      "file": "create table a (id integer); insert into a values (5); pragma user_version = 1;",
+      "error": "step-failed"
+    },
+    {
+      "name": "steps that leave a row pointing at nothing are undone",
+      "steps": ["create table a (id integer primary key); create table b (a_id integer references a (id));", "delete from a;"],
+      "file": "create table a (id integer primary key); create table b (a_id integer references a (id)); insert into a values (1); insert into b values (1); pragma user_version = 1;",
+      "error": "broken-references"
+    },
+    {
+      "name": "a ladder with no steps is refused",
+      "steps": [],
+      "file": "",
+      "error": "bad-ladder"
+    }
+  ]
+}

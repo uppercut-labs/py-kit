@@ -1,0 +1,5 @@
+{"event":"init","conversation_id":"00000000-0000-4000-8000-000000000001","init":{"cwd":"/work/project","tools":["view_file"],"permission_mode":"request-review","model":"model-d"}}
+{"event":"step_update","step_update":{"conversation_id":"00000000-0000-4000-8000-000000000001","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"00000000-0000-4000-8000-000000000001","step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"All "}}
+{"event":"step_update","step_update":{"conversation_id":"00000000-0000-4000-8000-000000000001","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"done."}}
+{"event":"result","result":{"conversation_id":"00000000-0000-4000-8000-000000000001","status":"SUCCESS","response":"All done.","duration_seconds":2.5,"num_turns":1,"structured_output":{"a":"yes"},"usage":{"input_tokens":200,"output_tokens":60,"thinking_tokens":20,"cache_read_tokens":500,"total_tokens":260}}}

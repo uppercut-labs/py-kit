@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run-receipt/1",
+  "title": "Run receipt",
+  "description": "One record of a run: the code it ran on, the tools, and every input and output with its SHA-256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "run", "startedAt", "seconds", "command", "source", "system", "tools", "inputs", "outputs", "result"
+  ],
+  "properties": {
+    "schema": { "const": "run-receipt/1" },
+    "run": {
+      "description": "What the run is, such as render or unit-tests.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "startedAt": {
+      "description": "UTC, to the second.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "seconds": { "type": "number", "minimum": 0 },
+    "command": {
+      "description": "The words of the command, or null when the run was not one command.",
+      "oneOf": [{ "type": "null" }, { "type": "array", "minItems": 1, "items": { "type": "string" } }]
+    },
+    "source": {
+      "oneOf": [
+        { "$ref": "#/$defs/cleanSource" },
+        { "$ref": "#/$defs/dirtySource" },
+        { "$ref": "#/$defs/unknownSource" }
+      ]
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "arch"],
+      "properties": {
+        "os": { "description": "linux, macos, windows, or the system's own word.", "$ref": "#/$defs/filled" },
+        "arch": { "description": "x64, arm64, or the system's own word.", "$ref": "#/$defs/filled" }
+      }
+    },
+    "tools": {
+      "description": "Tool name to version, as the tool itself says it.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/filled" }
+    },
+    "inputs": {
+      "description": "Paths are relative to the project.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "bytes"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "bytes": { "$ref": "#/$defs/size" },
+          "outside": { "description": "From outside the project: path is only its name.", "const": true }
+        }
+      }
+    },
+    "outputs": {
+      "description": "Paths are relative to the receipt's own folder.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "bytes"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "bytes": { "$ref": "#/$defs/size" }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "details": { "description": "The run's own numbers and notes." }
+      }
+    }
+  },
+  "$defs": {
+    "filled": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+    "size": { "type": "integer", "minimum": 0 },
+    "path": {
+      "description": "Relative, with forward slashes, and never leading out.",
+      "type": "string",
+      "pattern": "^(?!((.|\\n)*/)?\\.{0,2}(/|$))[^\\\\:\\u0000]+$"
+    },
+    "paths": {
+      "description": "The parts of the repository that were looked at. Empty means all of it.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/path" }
+    },
+    "cleanSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "commit", "paths"],
+      "properties": {
+        "kind": { "const": "clean" },
+        "commit": { "$ref": "#/$defs/commit" },
+        "paths": { "$ref": "#/$defs/paths" }
+      }
+    },
+    "dirtySource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "commit", "paths", "changes", "digest"],
+      "properties": {
+        "kind": { "const": "dirty" },
+        "commit": { "$ref": "#/$defs/commit" },
+        "paths": { "$ref": "#/$defs/paths" },
+        "changes": {
+          "description": "Every changed, new or deleted file, relative to the top of the repository.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/filled" }
+        },
+        "digest": { "description": "The README says what is hashed.", "$ref": "#/$defs/sha256" }
+      }
+    },
+    "unknownSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "paths", "reason"],
+      "properties": {
+        "kind": { "const": "unknown" },
+        "paths": { "$ref": "#/$defs/paths" },
+        "reason": { "$ref": "#/$defs/filled" }
+      }
+    }
+  }
+}

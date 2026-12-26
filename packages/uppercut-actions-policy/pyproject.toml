@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-actions-policy"
+version = "1.0.0"
+description = "Checks GitHub Actions workflow files against a written policy: no GitHub-hosted runner in a private repository, no larger runner anywhere, no self-hosted runner in a public one, actions pinned to a commit, read-only permissions, a time limit on every job and one run per pull request."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["github-actions", "policy", "runners", "lint", "ci"]
+dependencies = ["PyYAML>=6.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-actions-policy"
+
+[project.scripts]
+actions-policy = "uppercut_actions_policy.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_actions_policy"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

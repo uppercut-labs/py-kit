@@ -1,0 +1,6 @@
+{"type": "turn.completed", "usage": {"input_tokens": 400, "cached_input_tokens": 100, "cache_write_input_tokens": 0, "output_tokens": 60, "reasoning_output_tokens": 20}}
+{"type": "thread.started", "thread_id": "00000000-0000-4000-8000-000000000001"}
+{"type": "item.completed", "item": {"id": "item_0", "type": "error", "message": "Model metadata for `model-b` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.", "severity": "warning"}}
+{"type": "turn.started"}
+{"type": "item.completed", "item": {"id": "item_1", "type": "agent_message", "text": "All done."}}
+{"type": "turn.completed", "usage": {"input_tokens": 600, "cached_input_tokens": 150, "cache_write_input_tokens": 0, "output_tokens": 90, "reasoning_output_tokens": 30}}

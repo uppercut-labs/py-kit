@@ -1,0 +1,2 @@
+{"role": "user", "message": {"content": [{"type": "text", "text": "Look at notes.md"}]}}
+{"role": "assistant", "message": {"content": [{"type": "text", "text": "It is empty."}]}}

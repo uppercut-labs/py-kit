@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-committed-tree-gate"
+version = "1.0.0"
+description = "Run a repository's checks on a commit in a clean checkout, not on what happens to be on disk, by hand or as a pre-push hook that stops a push of a commit that fails."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["git", "pre-push", "hook", "checks", "ci"]
+dependencies = [
+  "tomli>=2; python_version < '3.11'",
+  "uppercut-subprocess-runner>=1.1.0",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-committed-tree-gate"
+
+[project.scripts]
+tree-gate = "uppercut_committed_tree_gate.cli:main"
+
+[tool.uv.sources]
+uppercut-subprocess-runner = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_committed_tree_gate"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

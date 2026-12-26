@@ -1,0 +1,11 @@
+[
+  { "name": "claude-haiku-5-5, a short prompt", "model": "claude-haiku-5-5", "on": "2026-12-26", "usage": { "inputTokens": 100000, "outputTokens": 10000 }, "want": { "usd": 0.015, "microUsd": 15000, "isLongPrompt": false } },
+  { "name": "claude-haiku-5-5, 150 000 tokens in and 1 000 out", "model": "claude-haiku-5-5", "on": "2026-12-26", "usage": { "inputTokens": 150000, "outputTokens": 1000 }, "want": { "usd": 0.0775, "microUsd": 77500, "isLongPrompt": true } },
+  { "name": "claude-sonnet-5-5, cache reads", "model": "claude-sonnet-5-5", "on": "2026-12-26", "usage": { "inputTokens": 0, "cacheReadTokens": 1000000, "outputTokens": 0 }, "want": { "usd": 0.1, "microUsd": 100000, "isLongPrompt": false } },
+  { "name": "claude-opus-5-6, both cache durations in a batch", "model": "claude-opus-5-6", "on": "2026-12-26", "isBatch": true, "usage": { "inputTokens": 0, "cacheWriteTokens": { "5m": 1000000, "1h": 1000000 }, "outputTokens": 0 }, "want": { "usd": 6.5, "microUsd": 6500000, "isLongPrompt": false } },
+  { "name": "gpt-6.1-terra charges for cache writes", "model": "gpt-6.1-terra", "on": "2026-12-26", "usage": { "inputTokens": 0, "cacheWriteTokens": { "30m": 200000 }, "outputTokens": 0 }, "want": { "usd": 0.25, "microUsd": 250000, "isLongPrompt": false } },
+  { "name": "gpt-6-luna over 272 000 tokens", "model": "gpt-6-luna", "on": "2026-12-26", "usage": { "inputTokens": 272001, "outputTokens": 1000000 }, "want": { "usd": 0.8044002, "microUsd": 804401, "isLongPrompt": true } },
+  { "name": "gemini-3.8-flash before its price doubles", "model": "gemini-3.8-flash", "on": "2026-12-31", "usage": { "inputTokens": 1000000, "outputTokens": 1000000 }, "want": { "usd": 4.5, "microUsd": 4500000, "isLongPrompt": false } },
+  { "name": "gemini-3.8-flash after its price doubles", "model": "gemini-3.8-flash", "on": "2027-01-01", "usage": { "inputTokens": 1000000, "outputTokens": 1000000 }, "want": { "usd": 9, "microUsd": 9000000, "isLongPrompt": false } },
+  { "name": "claude-haiku-4-5 by its dated id", "model": "claude-haiku-4-5-20251001", "on": "2026-12-26", "usage": { "inputTokens": 1000000, "outputTokens": 1000000 }, "want": { "usd": 6, "microUsd": 6000000, "isLongPrompt": false } }
+]

@@ -1,0 +1,38 @@
+{
+  "$schema": "../src/model_prices/prices.schema.json",
+  "unit": "USD per 1,000,000 tokens",
+  "models": [
+    {
+      "id": "plain-1", "aliases": ["plain-1-20260102"], "vendor": "openai", "source": "https://prices.example/plain", "checkedOn": "2026-06-01",
+      "periods": [
+        {
+          "startsOn": null,
+          "standard": { "input": 2, "cacheRead": 0.1, "cacheWrite": { "5m": 2.5, "1h": 4 }, "output": 10 },
+          "batch": { "input": 1, "cacheRead": 0.1, "cacheWrite": { "5m": 1.25, "1h": 2 }, "output": 5 }
+        }
+      ]
+    },
+    {
+      "id": "tiered-1", "aliases": [], "vendor": "openai", "source": "https://prices.example/tiered", "checkedOn": "2026-06-20",
+      "periods": [
+        {
+          "startsOn": null,
+          "standard": { "input": 0.1, "cacheRead": 0.01, "cacheWrite": { "5m": 0.125 }, "output": 0.5 },
+          "batch": { "input": 0.05, "cacheRead": 0.005, "cacheWrite": { "5m": 0.0625 }, "output": 0.25 },
+          "longPrompt": {
+            "overTokens": 100000,
+            "standard": { "input": 0.5, "cacheRead": 0.05, "cacheWrite": { "5m": 0.625 }, "output": 2.5 },
+            "batch": { "input": 0.25, "cacheRead": 0.025, "cacheWrite": { "5m": 0.3125 }, "output": 1.25 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "changing-1", "aliases": [], "vendor": "openai", "source": "https://prices.example/changing", "checkedOn": "2026-06-30",
+      "periods": [
+        { "startsOn": null, "standard": { "input": 0.75, "cacheRead": 0.075, "cacheWrite": {}, "output": 3.75 }, "batch": null },
+        { "startsOn": "2027-01-01", "standard": { "input": 1.5, "cacheRead": 0.15, "cacheWrite": { "5m": 1.875 }, "output": 7.5 }, "batch": null }
+      ]
+    }
+  ]
+}

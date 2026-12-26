@@ -1,0 +1,263 @@
+{
+ "about": "Each case builds a Git repository with these steps and reads its state. The digests were worked out with printf and sha256sum.",
+ "cases": [
+  {
+   "name": "everything committed",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    }
+   ],
+   "kind": "clean"
+  },
+  {
+   "name": "a committed file edited",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "write": "a.txt",
+     "text": "two\n"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "a.txt"
+   ],
+   "digest": "c565ceb4fd99bf5d8b11f83bdd9ea2c46186525c6a0824274554a6df86148d72"
+  },
+  {
+   "name": "the same edit staged is the same state",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "write": "a.txt",
+     "text": "two\n"
+    },
+    {
+     "stage": true
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "a.txt"
+   ],
+   "digest": "c565ceb4fd99bf5d8b11f83bdd9ea2c46186525c6a0824274554a6df86148d72"
+  },
+  {
+   "name": "a deleted file and a new one in a new folder",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "remove": "a.txt"
+    },
+    {
+     "write": "new/b.txt",
+     "text": "one\n"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "a.txt",
+    "new/b.txt"
+   ],
+   "digest": "984409b77e5c979ac48d87cd006b7ac840fd2ae031c3796ccc07f18fa857892c"
+  },
+  {
+   "name": "new files are changes even when Git is set not to show them",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "config": [
+      "status.showUntrackedFiles",
+      "no"
+     ]
+    },
+    {
+     "link": "link",
+     "to": "a.txt"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "link"
+   ],
+   "digest": "9df8dbd1dcf7218092e448169d59945983e7f3f9cb0c4e83f30b1fe44560135f"
+  },
+  {
+   "name": "ignored files are not changes",
+   "steps": [
+    {
+     "write": ".gitignore",
+     "text": "*.log\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "write": "run.log",
+     "text": "one\n"
+    }
+   ],
+   "kind": "clean"
+  },
+  {
+   "name": "paths are in the order of their UTF-8 bytes",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "write": "😀.txt",
+     "text": "two\n"
+    },
+    {
+     "write": "～.txt",
+     "text": "one\n"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "～.txt",
+    "😀.txt"
+   ],
+   "digest": "793d5f49ca4191f89b3a8b876f834044794811388abdc63e5e43af9d8009c389"
+  },
+  {
+   "name": "a change outside the paths that matter",
+   "steps": [
+    {
+     "write": "game/a.txt",
+     "text": "one\n"
+    },
+    {
+     "write": "notes.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "write": "notes.txt",
+     "text": "two\n"
+    }
+   ],
+   "paths": [
+    "game"
+   ],
+   "kind": "clean"
+  },
+  {
+   "name": "a change inside them",
+   "steps": [
+    {
+     "write": "game/a.txt",
+     "text": "one\n"
+    },
+    {
+     "write": "notes.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "remove": "game/a.txt"
+    }
+   ],
+   "paths": [
+    "game"
+   ],
+   "kind": "dirty",
+   "changes": [
+    "game/a.txt"
+   ]
+  },
+  {
+   "name": "no commit yet",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    }
+   ],
+   "kind": "unknown",
+   "reason": "no commit yet"
+  },
+  {
+   "name": "a repository Git cannot read is not clean",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "write": ".git/index",
+     "text": "broken"
+    }
+   ],
+   "kind": "unknown",
+   "reason": "git status failed"
+  },
+  {
+   "name": "a folder that is no repository",
+   "steps": [
+    {
+     "removeRepository": true
+    }
+   ],
+   "kind": "unknown",
+   "reason": "git status failed"
+  },
+  {
+   "name": "a path that names nothing",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    }
+   ],
+   "paths": [
+    "gmae"
+   ],
+   "kind": "error"
+  }
+ ]
+}

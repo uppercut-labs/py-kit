@@ -1,0 +1,61 @@
+# This package's own checks, proven the way it proves yours:
+#   planted-breaks run
+check = ["python", "-m", "pytest", "-q", "--import-mode=importlib", "tests"]
+# The copy's own code, not the installed one. The package folder is where the check runs.
+env = { PYTHONPATH = "src" }
+
+[[break]]
+name = "the clean run is not judged"
+expect = "FAILED .*test_a_check_that_fails_already_proves_nothing"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/runner.py"
+old = "            if not (ran.is_check and ran.finished.passed):"
+new = "            if False:"
+
+[[break]]
+name = "any failure counts as a catch"
+expect = "FAILED .*test_failing_for_another_reason_is_not_a_catch"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/runner.py"
+old = "planted.expect.search(output)"
+new = 're.search("", output)'
+
+[[break]]
+name = "text that is gone is no longer noticed"
+expect = "FAILED .*test_a_break_that_does_not_apply_fails_both_commands"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/breaklist.py"
+old = "    if count == 0:"
+new = "    if False:"
+
+[[break]]
+name = "the variables a Git hook sets reach the check"
+expect = "FAILED .*test_git_commands_in_the_copy_see_the_history_and_cannot_touch"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/scratch.py"
+old = ' if not name.startswith("GIT_")'
+new = ""
+
+[[break]]
+name = "a stopped check leaves what it started running"
+expect = "FAILED .*test_a_break_that_hangs_is_stopped_with_everything_it_started"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/process.py"
+old = "            kill_tree(process, grace=GRACE_SECONDS)"
+new = "            process.kill()\n            process.wait()"
+
+[[break]]
+name = "a plain kill leaves the scratch copy behind"
+expect = "FAILED .*test_an_interrupt_stops_the_check_and_leaves_nothing"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/cli.py"
+old = "    signal.signal(signal.SIGTERM, interrupt)\n"
+new = ""
+
+[[break]]
+name = "a quoted test file counts as run"
+expect = "FAILED .*test_quoting_a_test_file_is_not_running_it"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/unrun.py"
+old = 'raise RuntimeError("-".join({parts}))'
+new = 'raise RuntimeError("planted-break-{number}")'
