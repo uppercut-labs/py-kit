@@ -62,6 +62,7 @@ Every check returns `Fault(time, text)` tuples, in seconds from the start. A lis
 | `sound_changes(old, new, rate)` | Stretches where two soundtracks differ |
 | `caption_timing(lines, onsets, words)`, `caption_faults(lines, timings)` | Lines that show over 0.05 s before or 0.15 s after their first word, and drift by thirds |
 | `retime(lines, timings)` | The same captions, moved onto their words |
+| `word_offsets(expected, heard)`, `word_time_faults(offsets)` | Words that run away from their planned times |
 
 Speech recognisers stamp the first word after a pause 0.2 to 0.3 s early, so captions copied from a transcript agree with it and still arrive early. `caption_timing` takes the onsets measured in the sound (`speech_onsets(flags, hop)` turns speech flags into onsets) and uses the transcript only to tell which word a line starts with.
 

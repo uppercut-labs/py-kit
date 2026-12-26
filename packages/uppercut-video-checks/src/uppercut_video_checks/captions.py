@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import re
 from collections.abc import Sequence
 from typing import NamedTuple
@@ -88,6 +89,37 @@ def caption_faults(lines: Sequence[tuple[float, float, str]], timings: Sequence[
         for name, median in zip(("first", "middle", "last"), drift(timings)):
             if not -early <= median <= late:
                 faults.append(Fault(0.0, f"the {name} third of the captions runs {median:+.2f}s against the voice"))
+    return faults
+
+
+def word_offsets(expected: Sequence[tuple[float, float, str]], heard: Sequence[tuple[float, float, str]], *,
+                 pause: float = 0.3) -> list[tuple[float, float]]:
+    """(expected time, seconds late) for every word that both lists hold, in order. The first word after a pause is left out:
+    recognisers stamp it early."""
+    keys = [[_key(text) for _, _, text in words] for words in (expected, heard)]
+    found = []
+    for block in difflib.SequenceMatcher(None, *keys, autojunk=False).get_matching_blocks():
+        for i, j in zip(range(block.a, block.a + block.size), range(block.b, block.b + block.size)):
+            if keys[0][i] and i and expected[i][0] - expected[i - 1][1] < pause:
+                found.append((expected[i][0], heard[j][0] - expected[i][0]))
+    return found
+
+
+def word_time_faults(offsets: Sequence[tuple[float, float]], *, limit: float = 0.15) -> list[Fault]:
+    """Words whose times run away from the plan: the 90th percentile over `limit`, or the median of any third."""
+    if not offsets:
+        return [Fault(0.0, "no expected word was heard")]
+    late = np.array([d for _, d in offsets])
+    size = float(np.percentile(np.abs(late), 90))
+    faults = []
+    if size > limit:
+        at, worst = max(offsets, key=lambda o: abs(o[1]))
+        faults.append(Fault(round(at, 2), f"one word in ten is {size:.2f}s or more from its planned time (median {np.median(late):+.2f}s; "
+                                          f"worst {worst:+.2f}s at {at:.2f}s)"))
+    elif len(late) >= 30:
+        for name, part in zip(("first", "middle", "last"), np.array_split(late, 3)):
+            if abs(np.median(part)) > limit * 2 / 3:
+                faults.append(Fault(0.0, f"the {name} third of the words runs {np.median(part):+.2f}s against the plan"))
     return faults
 
 
