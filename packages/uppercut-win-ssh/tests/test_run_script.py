@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -137,7 +138,7 @@ def test_cmd_gets_a_file_with_windows_line_ends_and_its_input(windows: SshHost) 
         run_script(windows.name, "x", {"a": "b"}, shell="cmd", ssh=windows.ssh)
 
 
-@pytest.mark.skipif(IS_WINDOWS, reason="Windows has it")
+@pytest.mark.skipif(shutil.which("powershell") is not None, reason="it is there")
 def test_a_shell_that_is_not_there_is_said_so(windows: SshHost) -> None:
     with pytest.raises(HostUnreachable, match="powershell"):
         run_script(windows.name, "1", shell="powershell", ssh=windows.ssh)
