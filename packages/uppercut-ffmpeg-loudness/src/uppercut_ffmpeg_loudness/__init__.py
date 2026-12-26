@@ -17,6 +17,7 @@ from .core import (
     parse_ebur128_summary,
     parse_loudnorm_json,
     plan_gain,
+    video_duration,
     volume_filter,
 )
 
@@ -37,6 +38,7 @@ __all__ = [
     "parse_ebur128_summary",
     "parse_loudnorm_json",
     "plan_gain",
+    "video_duration",
     "volume_filter",
 ]
-__version__ = "1.0.0"
+__version__ = "1.1.0"
