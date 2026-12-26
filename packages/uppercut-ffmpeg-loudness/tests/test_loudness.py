@@ -302,3 +302,58 @@ def test_cli_reports_missing_ffmpeg(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(core.shutil, "which", lambda name: None)
     assert cli_main([str(tmp_path / "x.wav")]) == 2
     assert "ffmpeg" in capsys.readouterr().err
+
+
+# ---- mode="auto" and trim_to_video --------------------------------------------------
+
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not on PATH")
+
+
+def _ffmpeg(*args):
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *map(str, args)], check=True)
+
+
+def _peaky_speech(path):
+    """Syllable-shaped harmonic bursts with pauses, plus a sharp 2 ms plosive every 0.7 s."""
+    voice = "+".join(f"sin(2*PI*{140 * k}*t)/{k}" for k in range(1, 9))
+    body = f"0.1*({voice})*pow(sin(PI*mod(t,0.22)/0.22),2)*lt(mod(t,2.1),1.6)"
+    click = "0.95*exp(-mod(t,0.7)/0.0004)*cos(2*PI*2500*mod(t,0.7))*lt(mod(t,0.7),0.002)"
+    _ffmpeg("-f", "lavfi", "-i", f"aevalsrc='{body}+{click}':s=48000:d=12", "-c:a", "pcm_s24le", path)
+
+
+@needs_ffmpeg
+def test_auto_uses_dynamic_mode_when_one_gain_cannot_reach_the_target(tmp_path):
+    src = tmp_path / "voice.wav"
+    _peaky_speech(src)
+    result = normalize(src, tmp_path / "out.m4a", -14.0, -1.0, mode="auto", bitrate=320_000)
+    assert result.mode == "dynamic"
+    assert result.after.integrated == pytest.approx(-14.0, abs=0.6)
+    assert result.after.true_peak <= -1.0
+    assert result.reached_target
+
+
+@needs_ffmpeg
+def test_auto_keeps_one_gain_when_there_is_headroom(tmp_path):
+    src = tmp_path / "tone.wav"
+    _ffmpeg("-f", "lavfi", "-i", "sine=frequency=300:sample_rate=48000:duration=8", src)
+    result = normalize(src, tmp_path / "out.wav", -14.0, -1.0, mode="auto")
+    assert result.mode == "linear"
+    assert result.after.integrated == pytest.approx(-14.0, abs=0.5)
+
+
+@needs_ffmpeg
+def test_trim_to_video_ends_the_audio_with_the_picture(tmp_path):
+    src = tmp_path / "render.mp4"
+    _ffmpeg("-f", "lavfi", "-i", "color=c=black:s=64x64:r=60:d=4", "-f", "lavfi", "-i",
+            "sine=frequency=300:sample_rate=48000:duration=4.2", "-c:v", "mpeg4", "-c:a", "aac", src)
+
+    def seconds(path, kind):
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", kind, "-show_entries",
+                              "stream=duration", "-of", "csv=p=0", str(path)],
+                             capture_output=True, text=True, check=True).stdout
+        return float(out.split()[0])
+
+    assert seconds(src, "a:0") - seconds(src, "v:0") > 0.15
+    out = tmp_path / "master.mp4"
+    normalize(src, out, -14.0, -1.0, mode="auto", trim_to_video=True)
+    assert seconds(out, "a:0") == pytest.approx(seconds(out, "v:0"), abs=0.03)

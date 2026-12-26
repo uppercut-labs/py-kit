@@ -63,6 +63,7 @@ class NormalizeResult:
     after: Measure
     attempts: int
     reached_target: bool
+    mode: str = "gain"  # "gain" or "loudnorm" as asked; "linear" or "dynamic" for mode="auto"
 
 
 def _to_float(text: str) -> float:
@@ -195,9 +196,11 @@ def loudnorm_filter(
     lra: float = 11.0,
     measured: dict[str, float | str] | None = None,
     print_json: bool = False,
+    linear: bool = True,
 ) -> str:
     """Build a `loudnorm` filter. With `measured` (from parse_loudnorm_json) it is the
-    second, linear pass; without it, a first pass or a dynamic single pass."""
+    second pass, linear unless `linear` is False (two-pass dynamic); without it, a first
+    pass or a dynamic single pass."""
     parts = [f"I={target_lufs:g}", f"TP={true_peak:g}", f"LRA={lra:g}"]
     if measured is not None:
         parts += [
@@ -206,7 +209,7 @@ def loudnorm_filter(
             f"measured_LRA={measured['input_lra']}",
             f"measured_thresh={measured['input_thresh']}",
             f"offset={measured['target_offset']}",
-            "linear=true",
+            "linear=true" if linear else "linear=false",
         ]
     if print_json:
         parts.append("print_format=json")
@@ -241,10 +244,13 @@ def measure_loudnorm(
     target_lufs: float = DEFAULT_TARGET_LUFS,
     true_peak: float = DEFAULT_TRUE_PEAK_DBTP,
     lra: float = 11.0,
+    pre_filters: Sequence[str] = (),
 ) -> dict[str, float | str]:
-    """First loudnorm pass: the `input_*` measurements and `target_offset`."""
+    """First loudnorm pass: the `input_*` measurements and `target_offset`.
+
+    `pre_filters` run before loudnorm, so the pass measures what the second pass will get."""
     ffmpeg = _require_ffmpeg()
-    flt = loudnorm_filter(target_lufs, true_peak, lra, print_json=True)
+    flt = ",".join([*pre_filters, loudnorm_filter(target_lufs, true_peak, lra, print_json=True)])
     done = _run(
         [ffmpeg, "-nostdin", "-hide_banner", "-i", str(path), "-vn", "-af", flt, "-f", "null", "-"]
     )
@@ -271,6 +277,27 @@ def _output_args(dst: Path, copy_video: bool, codec: str | None, bitrate: int, r
     return args
 
 
+def video_duration(path: str | Path) -> float | None:
+    """Seconds of the first video stream (cover art does not count); None for audio only."""
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        raise FfmpegNotFoundError("ffprobe was not found on PATH")
+    done = _run(
+        [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=duration:stream_disposition=attached_pic", "-of", "json", str(path)]
+    )
+    if done.returncode != 0:
+        raise LoudnessError(f"ffprobe could not read {path}: {done.stderr.strip()[-400:]}")
+    for stream in json.loads(done.stdout or "{}").get("streams", []):
+        if not stream.get("disposition", {}).get("attached_pic") and stream.get("duration"):
+            return float(stream["duration"])
+    return None
+
+
+def _uses_aac(dst: Path, codec: str | None) -> bool:
+    return (codec or _CODEC_BY_SUFFIX.get(dst.suffix.lower(), "aac")) == "aac"
+
+
 def _encode(
     src: Path,
     dst: Path,
@@ -279,10 +306,11 @@ def _encode(
     codec: str | None,
     bitrate: int,
     rate: int,
+    extra_args: Sequence[str] = (),
 ) -> None:
     ffmpeg = _require_ffmpeg()
     args = [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(src), "-af", chain]
-    args += _output_args(dst, copy_video, codec, bitrate, rate) + [str(dst)]
+    args += _output_args(dst, copy_video, codec, bitrate, rate) + list(extra_args) + [str(dst)]
     done = _run(args)
     if done.returncode != 0:
         dst.unlink(missing_ok=True)
@@ -310,13 +338,88 @@ def apply_gain(
     _encode(Path(src), Path(dst), chain, copy_video, codec, bitrate, rate)
 
 
+class _Encoder:
+    """Encodes `src` to `dst` with a filter chain and measures the result."""
+
+    def __init__(self, src: Path, dst: Path, ceiling: float, head: Sequence[str], shared: dict) -> None:
+        self.src, self.dst, self.ceiling, self.head, self.shared = src, dst, ceiling, list(head), shared
+        self.extra: list[str] = []
+        self.count = 0
+
+    def __call__(self, *filters: str, src: Path | None = None, dst: Path | None = None) -> Measure:
+        source, target = src or self.src, dst or self.dst
+        chain = ",".join([*(self.head if source == self.src else []), *filters])
+        _encode(source, target, chain, extra_args=self.extra, **self.shared)
+        self.count += 1
+        after = measure(target)
+        # Temporal noise shaping in some AAC encoders rings far over a sharp transient (an ffmpeg
+        # master build: -1.0 dBTP in, +5.5 out; -1.0 with it off). Once seen, encode without it.
+        if (not self.extra and _uses_aac(target, self.shared["codec"])
+                and after.true_peak > self.ceiling + 1.0):
+            self.extra = ["-aac_tns", "0"]
+            _encode(source, target, chain, extra_args=self.extra, **self.shared)
+            self.count += 1
+            after = measure(target)
+        return after
+
+    def over(self, m: Measure) -> float:
+        return max(0.0, m.true_peak - self.ceiling)
+
+    def trim(self, after: Measure) -> tuple[Measure, float]:
+        """Take a remaining overshoot off the encoded file with plain gain."""
+        excess = round(self.over(after) + 0.1, 2)
+        tmp = self.dst.with_name(self.dst.stem + ".trim" + self.dst.suffix)
+        after = self(volume_filter(-excess), src=self.dst, dst=tmp)
+        tmp.replace(self.dst)
+        return after, excess
+
+
+def _auto(
+    encode: _Encoder, before: Measure, target_lufs: float, true_peak: float, lra: float
+) -> tuple[float, str, Measure, str]:
+    """One gain when it lands within 0.5 LU under the ceiling, else two-pass dynamic loudnorm.
+
+    An encoder can overshoot the ceiling; the dynamic pass is then rebuilt from the source with
+    a limiter, because trimming the encoded file with gain takes the loudness down with it
+    (measured on peaky speech: -14.0 as WAV, -16.6 to -18.2 after trimming the AAC)."""
+    gain, limited_by = plan_gain(before, target_lufs, true_peak)
+    if target_lufs - before.integrated - gain <= REACHED_TOLERANCE_LU:
+        after = encode(volume_filter(gain))
+        for _ in range(3):
+            if not encode.over(after):
+                break
+            gain = round(gain - encode.over(after) - 0.1, 2)
+            limited_by = "peak"
+            after = encode(volume_filter(gain))
+        if abs(after.integrated - target_lufs) <= REACHED_TOLERANCE_LU and not encode.over(after):
+            return gain, limited_by, after, "linear"
+
+    stats = measure_loudnorm(encode.src, target_lufs, true_peak, lra, pre_filters=encode.head)
+    aim, limit = float(target_lufs), None
+    for _ in range(8):
+        chain = [loudnorm_filter(aim, true_peak, lra, measured=stats, linear=False)]
+        if limit is not None:  # the encoder overshoots loudnorm's peaks: shave them harder first
+            chain += ["aresample=48000", limiter_filter(limit)]
+        after = encode(*chain)
+        miss = after.integrated - target_lufs
+        if not encode.over(after) and abs(miss) <= REACHED_TOLERANCE_LU:
+            break
+        if encode.over(after):
+            limit = max(-20.0, (true_peak if limit is None else limit) - encode.over(after) - 0.2)
+        if abs(miss) > REACHED_TOLERANCE_LU:
+            aim = min(-5.0, max(-70.0, aim - miss))
+    if encode.over(after):
+        after, _ = encode.trim(after)
+    return round(after.integrated - before.integrated, 2), "target", after, "dynamic"
+
+
 def normalize(
     src: str | Path,
     dst: str | Path,
     target_lufs: float = DEFAULT_TARGET_LUFS,
     true_peak: float = DEFAULT_TRUE_PEAK_DBTP,
     *,
-    mode: Literal["gain", "loudnorm"] = "gain",
+    mode: Literal["gain", "loudnorm", "auto"] = "gain",
     headroom_db: float = 0.5,
     max_gain_db: float | None = 12.0,
     retries: int = 3,
@@ -325,6 +428,7 @@ def normalize(
     codec: str | None = None,
     bitrate: int = 192_000,
     rate: int = 48_000,
+    trim_to_video: bool = False,
 ) -> NormalizeResult:
     """Bring `src` to `target_lufs` while keeping the true peak at or under `true_peak`.
 
@@ -335,10 +439,17 @@ def normalize(
     mode="loudnorm": two-pass ffmpeg loudnorm (measure, then linear correction), then the
     same measure-and-trim loop for any remaining peak overshoot.
 
+    mode="auto": one gain when it can land within 0.5 LU of the target under the ceiling
+    (result.mode "linear"), else two-pass dynamic loudnorm, with a limiter when the encoder
+    overshoots (result.mode "dynamic"). `headroom_db`, `max_gain_db` and `retries` do not apply.
+
+    `trim_to_video` cuts the audio to the video stream's length before mastering (encoder
+    priming leaves a rendered file's audio a few frames long).
+
     Silent input is refused with LoudnessError.
     """
-    if mode not in ("gain", "loudnorm"):
-        raise ValueError("mode must be 'gain' or 'loudnorm'")
+    if mode not in ("gain", "loudnorm", "auto"):
+        raise ValueError("mode must be 'gain', 'loudnorm' or 'auto'")
     src, dst = Path(src), Path(dst)
     if src.resolve() == dst.resolve():
         raise LoudnessError("dst must differ from src")
@@ -346,32 +457,29 @@ def normalize(
     if before.is_silent:
         raise LoudnessError(f"{src} is silent; nothing to normalize")
     dst.parent.mkdir(parents=True, exist_ok=True)
+    duration = video_duration(src) if trim_to_video else None
+    head = [f"atrim=end={duration:.6f}"] if duration else []
     shared = {"copy_video": copy_video, "codec": codec, "bitrate": bitrate, "rate": rate}
-    gain = 0.0
+    encode = _Encoder(src, dst, true_peak, head, shared)
     limited_by = "target"
-    attempts = 0
-    if mode == "loudnorm":
-        stats = measure_loudnorm(src, target_lufs, true_peak, lra)
-        chain = loudnorm_filter(target_lufs, true_peak, lra, measured=stats)
-        _encode(src, dst, chain, **shared)  # type: ignore[arg-type]
-        attempts = 1
-        after = measure(dst)
-        trim_file = dst.with_name(dst.stem + ".trim" + dst.suffix)
-        while after.true_peak > true_peak and attempts <= retries:
-            excess = round(after.true_peak - true_peak + 0.1, 2)
-            apply_gain(dst, trim_file, -excess, **shared)  # type: ignore[arg-type]
-            trim_file.replace(dst)
-            gain -= excess
+    done_as = mode
+    if mode == "auto":
+        gain, limited_by, after, done_as = _auto(encode, before, target_lufs, true_peak, lra)
+    elif mode == "loudnorm":
+        stats = measure_loudnorm(src, target_lufs, true_peak, lra, pre_filters=head)
+        after = encode(loudnorm_filter(target_lufs, true_peak, lra, measured=stats))
+        gain = 0.0
+        for _ in range(retries):
+            if after.true_peak <= true_peak:
+                break
+            after, excess = encode.trim(after)
+            gain = round(gain - excess, 2)
             limited_by = "peak"
-            attempts += 1
-            after = measure(dst)
-        gain = round(gain, 2)
     else:
         gain, limited_by = plan_gain(before, target_lufs, true_peak, headroom_db, max_gain_db)
         after = before
-        for attempts in range(1, retries + 1):
-            apply_gain(src, dst, gain, **shared)  # type: ignore[arg-type]
-            after = measure(dst)
+        for _ in range(retries):
+            after = encode(volume_filter(gain))
             if after.true_peak <= true_peak:
                 break
             gain = round(gain - (after.true_peak - true_peak) - 0.1, 2)
@@ -379,7 +487,7 @@ def normalize(
     if after.true_peak > true_peak:
         dst.unlink(missing_ok=True)
         raise LoudnessError(
-            f"true peak stayed over {true_peak} dBTP ({after.true_peak}) after {attempts} encodes"
+            f"true peak stayed over {true_peak} dBTP ({after.true_peak}) after {encode.count} encodes"
         )
     reached = abs(after.integrated - target_lufs) <= REACHED_TOLERANCE_LU
-    return NormalizeResult(gain, limited_by, before, after, attempts, reached)
+    return NormalizeResult(gain, limited_by, before, after, encode.count, reached, done_as)
