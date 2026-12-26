@@ -56,8 +56,9 @@ def popen_group(argv: Any, *, no_window: bool = False, **kwargs: Any) -> "subpro
 def kill_tree(target: Target, *, grace: float = 5.0) -> KillInfo:
     """Stop a process and all of its descendants.
 
-    POSIX: sends SIGTERM to the process group, waits up to `grace` seconds for the group to empty, then sends
-    SIGKILL. The target must lead its own group (start it with `popen_group` or `start_new_session=True`).
+    POSIX: sends SIGTERM to the process group and to every descendant that moved to a group of its own (browsers
+    started by automation tools do), waits up to `grace` seconds for all of them to go, then sends SIGKILL. The
+    target must lead its own group (start it with `popen_group` or `start_new_session=True`).
     The calling process's own group is never signalled; a target in it raises ValueError.
 
     Windows: sends CTRL_BREAK_EVENT to a `Popen` started in a new process group, waits up to `grace` seconds,
@@ -103,6 +104,57 @@ def _reap(proc: "subprocess.Popen[Any]") -> None:
         pass
 
 
+def _process_table() -> "list[tuple[int, int, int]]":
+    """(pid, parent pid, process group) of every process, from /proc where it exists and `ps` elsewhere."""
+    rows = []
+    if os.path.exists("/proc/self/stat"):
+        for name in os.listdir("/proc"):
+            if name.isdigit():
+                try:
+                    with open("/proc/%s/stat" % name, encoding="utf-8", errors="replace") as f:
+                        fields = f.read().rpartition(")")[2].split()  # the command name can hold spaces
+                except OSError:
+                    continue
+                rows.append((int(name), int(fields[1]), int(fields[2])))
+        return rows
+    try:
+        listing = subprocess.run(  # noqa: S603
+            ["ps", "-axo", "pid=,ppid=,pgid="], stdin=subprocess.DEVNULL, capture_output=True, timeout=10
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return rows
+    for line in listing.splitlines():
+        pid, parent, group = line.split()
+        rows.append((int(pid), int(parent), int(group)))
+    return rows
+
+
+def _strays(pid: int, pgid: int) -> "list[int]":
+    """Descendants of `pid` outside its process group, which a signal to the group does not reach."""
+    children: dict[int, list[tuple[int, int]]] = {}
+    for child, parent, group in _process_table():
+        children.setdefault(parent, []).append((child, group))
+    found, queue = [], [pid]
+    while queue:
+        for child, group in children.get(queue.pop(), []):
+            queue.append(child)
+            if group != pgid and child != os.getpid():
+                found.append(child)
+    return found
+
+
+def _signal_each(pids: "list[int]", sig: int) -> "list[int]":
+    """Signal every pid and return the ones that were still there."""
+    there = []
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+            there.append(pid)
+        except (ProcessLookupError, PermissionError):
+            pass
+    return there
+
+
 def _kill_posix(target: Target, grace: float) -> KillInfo:
     pid, proc = _pid_of(target)
     try:
@@ -121,13 +173,17 @@ def _kill_posix(target: Target, grace: float) -> KillInfo:
             _reap(proc)
         return KillInfo(method="none", already_exited=True)
 
+    # Found before the first signal: once a parent exits, its children no longer lead back to it.
+    strays = _strays(pid, pgid)
     if grace > 0:
         _signal_group(pgid, signal.SIGTERM)
+        strays = _signal_each(strays, signal.SIGTERM)
         end = time.monotonic() + grace
         while True:
             if proc is not None:
                 proc.poll()
-            if not _group_exists(pgid):
+            strays = _signal_each(strays, 0)
+            if not strays and not _group_exists(pgid):
                 if proc is not None:
                     _reap(proc)
                 return KillInfo(method="killpg", graceful=True)
@@ -135,6 +191,7 @@ def _kill_posix(target: Target, grace: float) -> KillInfo:
                 break
             time.sleep(_POLL)
     _signal_group(pgid, signal.SIGKILL)
+    _signal_each(strays, signal.SIGKILL)
     if proc is not None:
         _reap(proc)
     end = time.monotonic() + 2.0
