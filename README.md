@@ -6,6 +6,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | --- | --- |
 | [`uppercut-agent-dashboard`](packages/uppercut-agent-dashboard) | Render an agent's `status.json` as `STATUS.md` and an escaped HTML page that polls for changes, and check that a served dashboard is the one expected |
 | [`uppercut-beat-grid`](packages/uppercut-beat-grid) | Detect beats, downbeats and tempo into a JSON beat grid, align cut times to it, and render a beat-synced music bed |
+| [`uppercut-caption-groups`](packages/uppercut-caption-groups) | Caption lines from word timings: numbers as numerals, names kept together, every line up long enough to read, the same for burned captions, SRT and WebVTT |
 | [`uppercut-contact-sheet`](packages/uppercut-contact-sheet) | Build labelled contact-sheet grids from images and video frames with Pillow |
 | [`uppercut-grounded-answers`](packages/uppercut-grounded-answers) | Answer from retrieved evidence: decode a model's JSON reply, reject citations that were never supplied, raise typed provider failures that say whether to fail over, and try providers in order |
 | [`uppercut-ffmpeg-loudness`](packages/uppercut-ffmpeg-loudness) | Measure integrated loudness and true peak with ffmpeg, then apply gain or normalize to a target |
