@@ -12,7 +12,7 @@ import os
 import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Final, Literal, NamedTuple, Sequence
+from typing import Final, Literal, NamedTuple, Sequence, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
@@ -25,9 +25,9 @@ WINDOW: Final[float] = 4.0
 MIN_SCORE: Final[float] = 0.2
 _VOICE_BAND: Final[str] = "highpass=f=120,lowpass=f=2800"
 
-Kind = Literal["one offset", "steady drift", "uneven"]
-Span = tuple[float, float]
-Signal = NDArray[np.floating]
+Kind: TypeAlias = Literal["one offset", "steady drift", "uneven"]
+Span: TypeAlias = tuple[float, float]
+Signal: TypeAlias = NDArray[np.floating]
 
 
 class Window(NamedTuple):
