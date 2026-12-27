@@ -96,6 +96,71 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(captions.direction("Hello"), "ltr")
 
 
+class SplitTests(unittest.TestCase):
+    def load(self, data):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "t.json").write_text(json.dumps(data), encoding="utf-8")
+            return captions.load_words(f"{d}/t.json")
+
+    def test_a_split_address_is_one_word(self):
+        self.assertEqual(said("find them at example .com."), "find them at example.com.")
+        self.assertEqual(said("put it in the .env file"), "put it in the .env file")
+        self.assertEqual(said("get a .dev address"), "get a .dev address")
+
+    def test_a_transcript_says_which_tokens_belong_together(self):
+        tokens = [[0, 0.3, " at", 1], [0.3, 0.6, " node", 1], [0.6, 0.8, ".js", 1], [0.8, 1.0, " and", 1], [1.0, 1.2, "/or", 1], [1.2, 1.5, " .env", 1]]
+        for data in ({"segments": [{"words": tokens}]}, {"segments": [{"text": "at"}], "words": tokens}, tokens):
+            got = self.load(data)
+            self.assertEqual([w["text"] for w in got], ["at", "node.js", "and/or", ".env"])
+            self.assertEqual((got[1]["start"], got[1]["end"]), (0.3, 0.8))
+
+    def test_words_without_leading_spaces_stay_apart(self):
+        self.assertEqual([w["text"] for w in self.load(words("open .env and /or"))], ["open", ".env", "and", "/or"])
+        self.assertEqual([w["text"] for w in self.load(words("wait -time", gap=0.5))], ["wait", "-time"])
+
+    def test_words_under_other_keys_join_too(self):
+        got = captions.join_split([{"w": " example", "s": 0, "e": 1}, {"w": ".com.", "s": 1, "e": 2}], "w", "e")
+        self.assertEqual(got, [{"w": " example.com.", "s": 0, "e": 2}])
+
+
+class OptionTests(unittest.TestCase):
+    def run_it(self, options, *args, text="You only need three tools"):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "w.json").write_text(json.dumps(words(text)), encoding="utf-8")
+            Path(d, "o.json").write_text(json.dumps(options), encoding="utf-8")
+            r = subprocess.run([sys.executable, "-m", "uppercut_caption_groups", f"{d}/w.json", "-o", f"{d}/c.srt", "--options", f"{d}/o.json", *args],
+                               capture_output=True, text=True, encoding="utf-8")
+            return r.returncode, r.stdout + r.stderr, Path(d, "c.srt").read_text(encoding="utf-8") if r.returncode == 0 else ""
+
+    def test_a_fix_applies_whatever_the_split(self):
+        for text in ("go to exam ple.com. now", "go to example . com. now", "go to example.com. now", "go to example .com. now"):
+            self.assertEqual(said(text, fixes={"example.com": "Example.com"}), "go to Example.com. now")
+
+    def test_a_fix_written_against_the_caption_applies(self):
+        self.assertEqual(said("only three tools", fixes={"3 tools": "three tools"}), "only three tools")
+
+    def test_a_fix_that_matches_nothing_fails_and_names_the_closest_words(self):
+        with self.assertRaisesRegex(captions.OptionsError, 'closest are "three tools" at 1.05 s'):
+            captions.group(words("You only need three tools"), fixes={"three tulls": "four tools"})
+        code, out, _ = self.run_it({"fixes": {"three tulls": "three tools!"}})
+        self.assertEqual(code, 1)
+        self.assertIn("o.json matches nothing", out)
+        self.assertNotIn("Traceback", out)
+
+    def test_a_fix_whose_words_are_right_already_passes(self):
+        with self.assertLogs("uppercut_caption_groups", "WARNING"):
+            self.assertEqual(said("three tools", fixes={"three tulls": "three tools"}, numbers=False), "three tools")
+
+    def test_numbers_come_from_the_file_unless_the_command_says(self):
+        self.assertIn("3 tools", self.run_it({})[2])
+        self.assertIn("three tools", self.run_it({"numbers": "spoken"})[2])
+        self.assertIn("3 tools", self.run_it({"numbers": "spoken"}, "--numbers", "numerals")[2])
+        for wrong, hint in (({"numbers": "words"}, "numerals or spoken"), ({"fix": {}}, "the keys are fixes, icons, keep, numbers")):
+            code, out, _ = self.run_it(wrong)
+            self.assertEqual(code, 1)
+            self.assertIn(hint, out)
+
+
 class CutTests(unittest.TestCase):
     def test_a_new_cut_moves_every_caption_without_a_new_words_file(self):
         source = words("drop this sentence. Keep this one here.")

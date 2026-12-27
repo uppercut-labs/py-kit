@@ -3,15 +3,26 @@
 import json
 import unicodedata
 
+from ._words import Fixes, OptionsError, join_split
+
+KEYS = ("fixes", "keep", "icons", "numbers")
+
+
 def load_words(path, edl=None):
+    """The words of a word list or a transcript, split words joined, placed on the cut when an edl is given."""
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
+    transcript = isinstance(data, dict) and "segments" in data
     if isinstance(data, dict):
-        data = data["words"] if "words" in data else [w for s in data["segments"] for w in s.get("words") or []]
-    words = [{"text": str(w[2]).strip(), "start": float(w[0]), "end": float(w[1])} if isinstance(w, (list, tuple)) else
-             {**w, "text": str(w.get("text", w.get("word", ""))).strip(), "start": float(w["start"]), "end": float(w["end"])}
+        spoken = [w for s in data.get("segments") or [] for w in s.get("words") or []]
+        data = spoken if spoken or transcript and "words" not in data else data["words"]
+    words = [{"text": str(w[2]), "start": float(w[0]), "end": float(w[1])} if isinstance(w, (list, tuple)) else
+             {**w, "text": str(w.get("text", w.get("word", ""))), "start": float(w["start"]), "end": float(w["end"])}
              for w in data]
-    words = [w for w in words if w["text"]]
+    words = [w for w in words if w["text"].strip()]
+    if transcript or any(w["text"][0].isspace() for w in words):  # a list without the spaces is joined by its pauses, in normalise()
+        words = join_split(words)
+    words = [{**w, "text": w["text"].strip()} for w in words]
     return retime(words, edl) if edl else words
 
 
@@ -71,12 +82,18 @@ def vtt(lines, max_chars=42):
 
 
 def load_options(path):
-    """The fixes, keep and icons of one recording, ready to pass to group()."""
+    """The options of one recording, ready to pass to group(): numbers comes back as True (numerals) or False."""
     if not path:
         return {}
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
-    unknown = set(data) - {"fixes", "keep", "icons"}
+    unknown = set(data) - set(KEYS)
     if unknown:
-        raise ValueError(f"{path} has {', '.join(sorted(unknown))}; the keys are fixes, keep and icons")
+        raise OptionsError(f"{path} has {', '.join(sorted(unknown))}; the keys are {', '.join(sorted(KEYS))}")
+    if data.get("numbers", "numerals") not in ("numerals", "spoken"):
+        raise OptionsError(f"\"numbers\" in {path} is {data['numbers']!r}; write numerals or spoken")
+    if "numbers" in data:
+        data["numbers"] = data["numbers"] == "numerals"
+    if data.get("fixes"):
+        data["fixes"] = Fixes(data["fixes"], path)
     return data

@@ -2,7 +2,8 @@
 
 from ._files import direction, load_options, load_words, retime, srt, vtt
 from ._groups import group
-from ._words import join_split_tokens, normalise, numerals
+from ._words import OptionsError, join_split, join_split_tokens, normalise, numerals, split_off
 
-__all__ = ["direction", "group", "join_split_tokens", "load_options", "load_words", "normalise", "numerals", "retime", "srt", "vtt"]
-__version__ = "1.0.0"
+__all__ = ["OptionsError", "direction", "group", "join_split", "join_split_tokens", "load_options", "load_words", "normalise", "numerals",
+           "retime", "split_off", "srt", "vtt"]
+__version__ = "1.1.0"
