@@ -53,7 +53,7 @@ agent-cli-run claude --model claude-haiku-5-5 --effort low --timeout 600 < promp
 | `extra_args=()` | after `--` | More flags for the CLI. One that a named option already answers is refused |
 | `stream_path=None` | `--stream-file` | Keeps the CLI's JSON lines, written as they arrive. An existing file is never overwritten |
 | `on_event=None` | | Called with each JSON line as it arrives, on another thread |
-| `cancel=None` | Ctrl+C, SIGTERM or Ctrl+Break | A `threading.Event` that stops the run |
+| `cancel=None` | Ctrl+C, SIGTERM, a closed terminal or Ctrl+Break | A `threading.Event` that stops the run |
 | `grace_seconds=15`, `max_output_bytes=100_000_000` | | How long a soft stop may take, and how much output is too much |
 | `executable=None`, `wrapper=()` | `--executable` | Another copy of the CLI, and words to put in front of it, such as `("nice", "-n", "10")` |
 

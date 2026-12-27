@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-agent-cli-run"
-version = "1.0.0"
+version = "1.0.1"
 description = "Run one headless turn of Claude Code, Codex, Grok Build or Antigravity with the model and effort named, a time limit that stops everything the run started, and one result shape."
 readme = "README.md"
 requires-python = ">=3.10"
