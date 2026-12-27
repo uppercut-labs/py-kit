@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-committed-tree-gate"
-version = "1.0.0"
+version = "1.0.1"
 description = "Run a repository's checks on a commit in a clean checkout, not on what happens to be on disk, by hand or as a pre-push hook that stops a push of a commit that fails."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,7 +13,7 @@ authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
 keywords = ["git", "pre-push", "hook", "checks", "ci"]
 dependencies = [
   "tomli>=2; python_version < '3.11'",
-  "uppercut-subprocess-runner>=1.1.0",
+  "uppercut-subprocess-runner>=1.1.1",
 ]
 classifiers = [
   "Development Status :: 5 - Production/Stable",

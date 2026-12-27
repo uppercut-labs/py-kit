@@ -84,7 +84,7 @@ A step can read `TREE_GATE_COMMIT` and `TREE_GATE_BASE` (empty when there is not
 - The checkout is a new repository that borrows the first one's objects and has its remote branches and tags. A step can read history and use git, and what it commits or configures stays in the checkout.
 - Files marked `export-ignore` are there, unlike in a `git archive`.
 - A commit that passed is remembered and not checked again. A failure is not remembered.
-- The checkout is removed at the end, also after Ctrl-C.
+- The checkout is removed at the end, and a running step is stopped, also after Ctrl-C, a plain `kill` or a closed terminal.
 - When `tree-gate` is not on `PATH`, the hook refuses the push.
 
 ## Limits
@@ -92,6 +92,7 @@ A step can read `TREE_GATE_COMMIT` and `TREE_GATE_BASE` (empty when there is not
 - On Windows a step has to start with a program. Write `sh tools/check`, not `./tools/check`.
 - A folder in `share` is the working copy's own. If it is out of date, so is the check, and a step that writes to it changes yours.
 - A Python project installed with `pip install -e` is imported from your folder, not from the checkout. Run such tests with the checkout on the path, for example `pythonpath` in the pytest settings.
+- On macOS and Linux a step that ends by itself may leave a program running that took a process group of its own, as `setsid` does. Everything else it left is stopped.
 - Submodules are not checked out. The run says so.
 - `git push --no-verify` skips every hook, this one too.
 

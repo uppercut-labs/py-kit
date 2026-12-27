@@ -83,14 +83,15 @@ def test_nothing_is_left_behind(project: Project) -> None:
     assert list(project.scratch.iterdir()) == []
 
 
-def test_a_stopped_run_ends_its_step_and_leaves_nothing(project: Project) -> None:
-    project.write("check.sh", 'echo started >> "$STEP_LOG"\nsleep 60\necho finished >> "$STEP_LOG"\n')
+@pytest.mark.parametrize("name", ["SIGBREAK"] if sys.platform == "win32" else ["SIGTERM", "SIGHUP"])
+def test_a_stopped_run_ends_its_step_and_leaves_nothing(project: Project, name: str) -> None:
+    project.write("check.sh", 'echo started >> "$STEP_LOG"\nsleep 3\necho finished >> "$STEP_LOG"\n')
     project.commit()
-    stop: int = signal.SIGTERM
-    seen: int = signal.SIGTERM
+    seen: int = signal.Signals[name]
+    stop: int = seen
     group: int = 0
     if sys.platform == "win32":
-        stop, seen, group = signal.CTRL_BREAK_EVENT, signal.SIGBREAK, subprocess.CREATE_NEW_PROCESS_GROUP
+        stop, group = signal.CTRL_BREAK_EVENT, subprocess.CREATE_NEW_PROCESS_GROUP
     with subprocess.Popen(
         [*TREE_GATE, "run"], cwd=project.folder, env=project.environment, stderr=subprocess.DEVNULL, creationflags=group
     ) as process:
@@ -99,6 +100,7 @@ def test_a_stopped_run_ends_its_step_and_leaves_nothing(project: Project) -> Non
             time.sleep(0.05)
         process.send_signal(stop)
         assert process.wait(timeout=20) == 128 + seen
+    time.sleep(3)
     assert project.logged() == ["started"]
     assert list(project.scratch.iterdir()) == []
 
@@ -110,6 +112,18 @@ def test_a_step_that_takes_too_long_is_stopped_with_what_it_started(project: Pro
     outcome: Outcome = project.gate("run")
     assert outcome.code == 1
     assert "stopped after 1 seconds" in outcome.text
+    time.sleep(3)
+    assert project.logged() == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="on Windows a job holds everything the step starts")
+def test_a_program_that_left_the_group_of_the_step_is_stopped_too(project: Project) -> None:
+    project.write("gate.toml", GATE.replace("sh check.sh", "python3 browser.py") + "timeout_seconds = 1\n")
+    # As browser drivers start a browser, so that Ctrl+C in the terminal does not reach it.
+    late: str = """'sleep 3; echo late >> "$STEP_LOG"'"""
+    project.write("browser.py", f"import subprocess\nsubprocess.run(['sh', '-c', {late}], start_new_session=True)\n")
+    project.commit()
+    assert "stopped after 1 seconds" in project.gate("run").text
     time.sleep(3)
     assert project.logged() == []
 

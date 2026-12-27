@@ -76,6 +76,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _terminated)
     if sys.platform == "win32":
         signal.signal(signal.SIGBREAK, _terminated)
+    # The step is in a session of its own, so closing the terminal ends this program and not the step.
+    elif signal.getsignal(signal.SIGHUP) is not signal.SIG_IGN:
+        signal.signal(signal.SIGHUP, _terminated)
     try:
         match arguments.command:
             case "run":
