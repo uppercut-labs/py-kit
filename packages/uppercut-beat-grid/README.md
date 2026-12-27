@@ -31,18 +31,27 @@ Command line:
 ```sh
 uppercut-beat-grid detect track.wav --json track.grid.json
 uppercut-beat-grid grid --bpm 128 --duration 15 --fps 60 --json plan.json
-uppercut-beat-grid align --cuts cuts.json --beats plan.json --tolerance-ms 17
+uppercut-beat-grid align --cuts cuts.json --beats plan.json --tolerance-ms 17 --min-cv 0.1
+uppercut-beat-grid cuts --hits hits.json --window 0:30 --shot 0.8:1.7:3.45 --json cuts.json
+uppercut-beat-grid events mix.wav --events events.json
 uppercut-beat-grid bed --bpm 124 --sections intro:2,build:4,drop:4,outro:2 --out sound/bed
 ```
 
-`align` exits with 1 when any cut misses. A cuts file is a JSON list of times in seconds or `{"cuts": [...]}`.
+`align` exits with 1 when any cut misses, or with `--min-cv` when five or more shots hardly vary in length. It prints each hit rate beside a chance baseline: what the same cut list scores when slid against the grid. `events` exits with 1 when an event time has no sound on it, and names where the nearest one is. A cuts file is a JSON list of times in seconds or `{"cuts": [...]}`.
 
 ## Functions
 
 | Function | What it does |
 | --- | --- |
-| `detect(audio, sr=None, backend="fit", bpm_hint=None, beats_per_bar=4)` | Tempo, beat times, downbeat phase and times, per-beat energy and onset times. `audio` is a path or a mono array (with `sr`). Backend `"fit"` uses NumPy; `"librosa"` needs the extra. Detected tempo can be off by a factor of two; `bpm_hint` pins it. |
-| `fit_tempo(envelope, hop_seconds, bpm_hint=None)` | Constant-tempo and phase fit on an onset envelope: grid search over the half, same and double of the estimate, an octave prior around 120 BPM, and a least-squares refinement. |
+| `detect(audio, sr=None, backend="fit", bpm_hint=None, beats_per_bar=4)` | Tempo, beat times, downbeat phase and times, per-beat energy, onset times and drift. `audio` is a path or a mono array (with `sr`). Backend `"fit"` uses NumPy; `"librosa"` needs the extra. Detected tempo can be off by a factor of two; `bpm_hint` pins it. |
+| `fit_tempo(envelope, hop_seconds, bpm_hint=None, estimate_bpm=None)` | Constant-tempo and phase fit on an onset envelope: grid search over half, two thirds, one, three halves and twice the estimate, an octave prior around 120 BPM, a half-time check under 80 BPM, and a least-squares refinement. |
+| `fit_tempo_librosa(y, sr, bpm_hint=None)` | The same fit on librosa's median onset envelope, for a dense full mix; `detect(backend="librosa-fit")` uses it. |
+| `drift(envelope, hop_seconds, period, phase, window=10)` | Per-window offset of the onsets from the constant grid; a spread over `DRIFT_MS` (20) means the tempo moves. |
+| `chance(cuts, beats, tolerance_ms=17, half=False, search_offset=False)` | A `ChanceReport`: the real hit count against the same cut list slid against the grid. |
+| `variety(cuts)` | Coefficient of variation of shot lengths, and the number of shots. |
+| `weigh_hits(raw, downbeat, period, beats_per_bar=4)` | Merge `(kind, time, strength)` onsets into weighted hits by kind, strength and place in the bar. |
+| `plan_cuts(hits, start, end, shortest, target, longest, floor=0.6, fps=60, seed=0)` | Cut points on the strongest hits with shot lengths that vary inside a range. |
+| `read_events(data)`, `check_events(y, sr, events, tolerance=0.034, min_rise_db=6)` | Whether a sound starts or peaks on each event time. |
 | `onset_envelope(y, sr)` | Spectral-flux onset strength and its seconds per frame. |
 | `pick_downbeat_phase(envelope, hop_seconds, beats, beats_per_bar)` | Which beat starts a bar, by onset strength. |
 | `grid_from_detection(result, fps=60)` | A grid dict from a `detect` result. |

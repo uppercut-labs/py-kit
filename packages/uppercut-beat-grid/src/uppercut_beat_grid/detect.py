@@ -16,6 +16,9 @@ from .audio import read_audio
 
 ANALYSIS_RATE = 22050
 MIN_CONFIDENCE = 3.0
+HALF_TIME_BELOW = 80.0  # a reading under this is checked at double tempo (music at 130-160 BPM reads as 65-80)
+HALF_TIME_EVIDENCE = 0.65  # doubled when the doubled grid scores this share of the slow one
+DRIFT_MS = 20.0  # a wider spread of per-window offsets than this is tempo drift
 
 
 def onset_envelope(y: np.ndarray, sr: int, hop_seconds: float = 0.003) -> tuple[np.ndarray, float]:
@@ -67,14 +70,21 @@ def _estimate_bpm(env: np.ndarray, hs: float, low: float = 60.0, high: float = 2
     return float(bpm[int(np.argmax(ac[ok] * weight))])
 
 
-def fit_tempo(env: np.ndarray, hop_seconds: float, bpm_hint: float | None = None) -> dict[str, Any]:
+def fit_tempo(
+    env: np.ndarray, hop_seconds: float, bpm_hint: float | None = None, estimate_bpm: float | None = None
+) -> dict[str, Any]:
     """Fit a constant tempo and phase to an onset envelope.
 
-    Returns `{bpm, period, phase, confidence, stable, estimate_bpm, octaves, fit_residual_ms}`.
-    `period` and `phase` are in seconds: beat k falls at `phase + k * period`. With `bpm_hint`
-    only that tempo is searched; without it the half, same and double of the estimate compete
-    and a prior around 120 BPM chooses between them. `confidence` is the fitted score relative
-    to the envelope's average peak level; `stable` means it passed 3.0.
+    Returns `{bpm, period, phase, confidence, stable, estimate_bpm, octaves, doubled_from,
+    fit_residual_ms}`. `period` and `phase` are in seconds: beat k falls at `phase + k * period`.
+    With `bpm_hint` only that tempo is searched; without it half, two thirds, one, three halves
+    and twice the estimate compete (trackers read a 142 BPM song as 71 or 95) and a prior around
+    120 BPM chooses between them. A winner under 80 BPM is a half-time reading when the grid at
+    double the tempo scores at least 0.65 of it, meaning onsets sit between its beats: the doubled
+    grid is used and `doubled_from` holds the slow one. Every slow beat is on the doubled grid.
+    `estimate_bpm` replaces the built-in autocorrelation estimate (for another tracker's).
+    `confidence` is the fitted score relative to the envelope's average peak level; `stable`
+    means it passed 3.0.
     """
     hs = hop_seconds
     env = np.asarray(env, dtype=np.float64)
@@ -83,7 +93,7 @@ def fit_tempo(env: np.ndarray, hop_seconds: float, bpm_hint: float | None = None
     length = len(env) * hs
     mx = _sliding_max(env, 2 * int(round(0.010 / hs)) + 1)
     base = float(mx.mean()) or 1e-9
-    est = bpm_hint or _estimate_bpm(env, hs)
+    est = bpm_hint or estimate_bpm or _estimate_bpm(env, hs)
 
     def scores(period: float, phases: np.ndarray) -> np.ndarray:
         k = np.arange(int(length / period) + 1)
@@ -92,11 +102,10 @@ def fit_tempo(env: np.ndarray, hop_seconds: float, bpm_hint: float | None = None
         v = np.where(ok, mx[np.clip(np.round(bt / hs).astype(int), 0, len(mx) - 1)], 0)
         return v.sum(1) / np.maximum(ok.sum(1), 1)
 
-    cands = []
-    for mult in (1.0,) if bpm_hint else (0.5, 1.0, 2.0):
-        t0 = 60.0 / (est * mult)
+    def search(bpm0: float, span: float = 0.05) -> dict[str, Any]:
+        t0 = 60.0 / bpm0
         best = (-1.0, t0, 0.0)
-        for period in np.arange(t0 * 0.95, t0 * 1.05, t0 * 2e-4):
+        for period in np.arange(t0 * (1 - span), t0 * (1 + span), t0 * 2e-4):
             phases = np.arange(0, period, 0.002)
             s = scores(period, phases)
             i = int(np.argmax(s))
@@ -104,17 +113,24 @@ def fit_tempo(env: np.ndarray, hop_seconds: float, bpm_hint: float | None = None
                 best = (float(s[i]), float(period), float(phases[i]))
         bpm = 60.0 / best[1]
         prior = 1.0 if bpm_hint else float(np.exp(-0.5 * np.log2(bpm / 120.0) ** 2))
-        cands.append(
-            {
-                "bpm": round(bpm, 3),
-                "score": round(best[0], 4),
-                "confidence": round(best[0] / base, 2),
-                "prior": round(prior, 3),
-                "period": best[1],
-                "phase": best[2],
-            }
-        )
+        return {
+            "bpm": round(bpm, 3),
+            "score": round(best[0], 4),
+            "confidence": round(best[0] / base, 2),
+            "prior": round(prior, 3),
+            "period": best[1],
+            "phase": best[2],
+        }
+
+    cands = [search(est * m) for m in ((1.0,) if bpm_hint else (0.5, 2 / 3, 1.0, 1.5, 2.0))]
     pick = max(cands, key=lambda c: c["score"] * c["prior"])
+    doubled_from = None
+    if not bpm_hint and pick["bpm"] < HALF_TIME_BELOW:
+        twice = search(pick["bpm"] * 2, 0.01)
+        if twice["score"] >= HALF_TIME_EVIDENCE * pick["score"] and twice["confidence"] >= MIN_CONFIDENCE:
+            doubled_from, pick = pick["bpm"], twice
+            if all(abs(c["bpm"] - twice["bpm"]) > 0.5 for c in cands):
+                cands.append(twice)
     period, phase = pick["period"], pick["phase"]
     resid_ms = None
     for _ in range(2):  # least-squares refinement on the envelope peak nearest each beat
@@ -146,8 +162,64 @@ def fit_tempo(env: np.ndarray, hop_seconds: float, bpm_hint: float | None = None
         "stable": pick["confidence"] >= MIN_CONFIDENCE,
         "estimate_bpm": round(est, 2),
         "octaves": cands,
+        "doubled_from": doubled_from,
         "fit_residual_ms": None if resid_ms is None else round(resid_ms, 1),
     }
+
+
+def fit_tempo_librosa(y: np.ndarray, sr: int, bpm_hint: float | None = None) -> tuple[dict[str, Any], np.ndarray, float]:
+    """`fit_tempo` on librosa's median onset envelope and tempo estimate (needs the `librosa` extra).
+
+    The median across frequency keeps a dense full mix readable where the NumPy envelope finds no
+    stable tempo. Returns `(fit, envelope, seconds_per_frame)`; `fit["estimate_bpm"]` is librosa's.
+    """
+    librosa = _import_librosa()
+    y = np.asarray(y, dtype=np.float32)
+    hop = max(1, int(round(sr * 128 / 44100)))
+    env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop, aggregate=np.median)
+    estimate = bpm_hint or float(np.atleast_1d(librosa.feature.tempo(onset_envelope=env, sr=sr, hop_length=hop))[0])
+    return fit_tempo(env, hop / sr, bpm_hint, estimate), env, hop / sr
+
+
+def drift(env: np.ndarray, hop_seconds: float, period: float, phase: float, window: float = 10.0) -> dict[str, Any]:
+    """Where the onsets sit against a constant grid, per window of the track.
+
+    Returns `{window_s, windows: [{start, offset_ms}], spread_ms}`. A steady recording keeps one
+    offset (spread under 5 ms on a click track); a tempo that moves walks it. Over 20 ms
+    (`DRIFT_MS`) means the constant grid does not hold across the whole track.
+
+    An offset is read modulo half a beat, since a section whose loudest onsets are its off-beats is
+    syncopation. `spread_ms` is taken over a three-window running median: drift is a walk across
+    windows, while a sparse intro or one busy fill is a single window.
+    """
+    hs = hop_seconds
+    env = np.asarray(env, dtype=np.float64)
+    mx = _sliding_max(env, 3)
+    length = len(env) * hs
+    shifts = np.arange(-period / 2, period / 2, 0.002)
+    out, previous = [], None
+    half = period / 2
+    for start in np.arange(0, length, window):
+        k = np.arange(np.ceil((start - phase) / period), (min(start + window, length - 0.02) - phase) / period)
+        if len(k) < 4:
+            continue
+        bt = phase + k * period
+        score = mx[np.clip(np.round((bt[None, :] + shifts[:, None]) / hs).astype(int), 0, len(mx) - 1)].sum(1)
+        offset = float(shifts[int(np.argmax(score))])
+        w = int(round(0.015 / hs))
+        residuals = []
+        for t in bt + offset:  # the onset peak nearest each shifted beat: the median residual refines
+            i = int(round(t / hs))
+            if w <= i < len(env) - w and env[i - w : i + w + 1].max() > 0:
+                residuals.append((i - w + int(np.argmax(env[i - w : i + w + 1]))) * hs - t)
+        offset += float(np.median(residuals)) if residuals else 0.0
+        offset += round(((previous or 0.0) - offset) / half) * half  # the step nearest the last
+        previous = offset
+        out.append({"start": round(float(start), 1), "offset_ms": round(offset * 1000, 1)})
+    offsets = [w_["offset_ms"] for w_ in out]
+    if len(offsets) >= 3:
+        offsets = [float(np.median(offsets[i - 1 : i + 2])) for i in range(1, len(offsets) - 1)]
+    return {"window_s": window, "windows": out, "spread_ms": round(max(offsets) - min(offsets), 1) if offsets else 0.0}
 
 
 def pick_downbeat_phase(env: np.ndarray, hop_seconds: float, beats: np.ndarray, beats_per_bar: int = 4) -> int:
@@ -195,16 +267,19 @@ def detect(
     """Detect tempo, beats and downbeats.
 
     `audio` is a file path or a mono sample array (then `sr` is required). `backend` is
-    `"fit"` (NumPy) or `"librosa"`. Returns `{audio, duration, backend, tempo, beats,
+    `"fit"` (NumPy), `"librosa-fit"` (the same constant fit on librosa's onset envelope, for a
+    dense mix) or `"librosa"` (librosa's tracked beats, for a tempo that is not constant). Returns `{audio, duration, backend, tempo, beats,
     beats_per_bar, downbeat_phase, downbeats, energy, onsets}` plus, for the fit backend,
-    `phase`, `period`, `confidence`, `stable` and `fit`. Times are seconds. The detected tempo
+    `phase`, `period`, `confidence`, `stable`, `doubled_from`, `drift` and `fit`. Times are
+    seconds. The librosa backend's tempo is the slope of its tracked beats, not librosa's own
+    value, which comes from a fixed set of bins (143.55 for a 142.01 BPM song). The detected tempo
     can be off by a factor of two; pass `bpm_hint` to pin it.
     """
-    if backend not in ("fit", "librosa"):
-        raise ValueError("backend must be 'fit' or 'librosa'")
+    if backend not in ("fit", "librosa", "librosa-fit"):
+        raise ValueError("backend must be 'fit', 'librosa-fit' or 'librosa'")
     if isinstance(audio, (str, Path)):
         label = Path(audio).name
-        if backend == "librosa":
+        if backend != "fit":
             y, rate = _load_librosa(audio)
         else:
             y, rate = read_audio(audio)
@@ -218,19 +293,23 @@ def detect(
     if backend == "librosa":
         beats, tempo = _librosa_beats(y, rate, bpm_hint)
     else:
-        fit = fit_tempo(env, hs, bpm_hint)
+        if backend == "librosa-fit":
+            fit, grid_env, grid_hs = fit_tempo_librosa(y, rate, bpm_hint)
+        else:
+            fit, grid_env, grid_hs = fit_tempo(env, hs, bpm_hint), env, hs
         period, phase = fit["period"], fit["phase"]
         beats = phase + np.arange(int((duration - phase) / period) + 1) * period
         beats = beats[beats <= duration]
         tempo = fit["bpm"]
         result.update(
             {"phase": fit["phase"], "period": fit["period"], "confidence": fit["confidence"],
-             "stable": fit["stable"], "fit": fit}
+             "stable": fit["stable"], "doubled_from": fit["doubled_from"],
+             "drift": drift(grid_env, grid_hs, period, phase), "fit": fit}
         )
     phase_i = pick_downbeat_phase(env, hs, beats, beats_per_bar)
     result.update(
         {
-            "tempo": round(float(tempo), 2),
+            "tempo": round(float(tempo), 3),
             "beats": [round(float(b), 3) for b in beats],
             "beats_per_bar": beats_per_bar,
             "downbeat_phase": phase_i,
@@ -262,7 +341,10 @@ def _librosa_beats(y: np.ndarray, sr: int, bpm_hint: float | None) -> tuple[np.n
     if bpm_hint:
         kwargs["start_bpm"] = bpm_hint
     tempo, frames = librosa.beat.beat_track(**kwargs)
-    return np.asarray(librosa.frames_to_time(frames, sr=sr)), float(np.atleast_1d(tempo)[0])
+    beats = np.asarray(librosa.frames_to_time(frames, sr=sr))
+    if len(beats) > 1:  # librosa's tempo is binned; the tracked beats' slope is not
+        tempo = 60.0 / np.polyfit(np.arange(len(beats)), beats, 1)[0]
+    return beats, float(np.atleast_1d(tempo)[0])
 
 
 def grid_from_detection(result: dict[str, Any], fps: float = 60.0) -> dict[str, Any]:

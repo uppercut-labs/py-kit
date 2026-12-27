@@ -259,6 +259,17 @@ def test_worker_that_dies_mid_request(tmp_path):
             worker.request(make_request("CRASH", str(tmp_path / "a.wav")))
 
 
+def test_a_worker_that_goes_silent_is_ended_at_its_limit(tmp_path):
+    with pytest.raises(WorkerError, match="sent nothing for 0.5 s and was ended; see .*w.log"):
+        WorkerProcess(PY, FAKE, ["never-ready"], log_path=tmp_path / "w.log", ready_timeout_s=0.5).start().wait_ready()
+    with WorkerProcess(PY, FAKE, request_timeout_s=3) as worker:
+        assert worker.request(make_request("quick", str(tmp_path / "a.wav")))["ok"]
+        hung = worker.proc
+        with pytest.raises(WorkerError, match="sent nothing for 3 s"):
+            worker.request(make_request("HANG", str(tmp_path / "b.wav")))
+        assert hung.poll() is not None
+
+
 # job ---------------------------------------------------------------------------------------------------
 
 def items(*texts):
@@ -293,6 +304,34 @@ def test_job_resumes_and_redoes_an_edited_sentence_or_seed(tmp_path):
     assert quiet(job)[1][0] == "1/3 items to generate"
 
 
+@pytest.mark.parametrize("change", [{"settings": {"language": "English", "temperature": 0.5}}, {"voice_id": "v2"}])
+def test_job_generates_again_when_the_settings_or_the_voice_change(tmp_path, change):
+    job = job_for(tmp_path, items("one", "two"))
+    quiet(job)
+    job["items"][0].update(change)
+    assert quiet(job)[1][0] == "1/2 items to generate"
+    assert quiet(job)[1] == ["0/2 items to generate"]
+
+
+def test_job_checks_the_voice_the_worker_reports(tmp_path):
+    job = job_for(tmp_path, items("one"), voice={"reference": "m1"})
+    quiet(job)
+    results = json.loads((tmp_path / "out" / "results.json").read_text(encoding="utf-8"))
+    assert results["s001"]["versions"] == {"fake": "1"} and results["s001"]["echo_seed"] == 101
+    job["voice"] = {"reference": "another"}
+    with pytest.raises(WorkerError, match="reference is 'm1', the job asks for 'another'"):
+        quiet(job)
+    assert not Path(job["lock"]).exists()
+
+
+def test_job_with_a_silent_worker_exits_1(tmp_path, capsys):
+    job_file = tmp_path / "job.json"
+    job_file.write_text(json.dumps(job_for(tmp_path, items("fine", "HANG"), request_timeout_s=3)), encoding="utf-8")
+    assert main([str(job_file)]) == 1
+    assert "sent nothing for 3 s" in capsys.readouterr().err
+    assert (tmp_path / "out" / "s001.wav").exists()
+
+
 def test_job_with_nothing_to_do_takes_no_lock(tmp_path):
     job = job_for(tmp_path, items("one"))
     quiet(job)
@@ -303,7 +342,7 @@ def test_job_with_nothing_to_do_takes_no_lock(tmp_path):
 def test_job_reports_a_failed_item_and_keeps_going(tmp_path):
     job = job_for(tmp_path, items("fine", "FAIL here", "also fine"))
     code, lines = quiet(job)
-    assert code == 1 and any(line.startswith("[FAILED] s002") for line in lines)
+    assert code == 1 and any(line.startswith("[FAILED] s002") and "cannot say that" in line for line in lines)
     results = json.loads((tmp_path / "out" / "results.json").read_text(encoding="utf-8"))
     assert results["s002"]["ok"] is False and "cannot say that" in results["s002"]["error"]
     assert results["s003"]["ok"] is True and not (tmp_path / "out" / "s002.wav").exists()

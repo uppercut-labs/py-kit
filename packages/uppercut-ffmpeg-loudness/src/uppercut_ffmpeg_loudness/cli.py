@@ -40,7 +40,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--target", type=float, help="target integrated LUFS")
     parser.add_argument("--tp", type=float, default=DEFAULT_TRUE_PEAK_DBTP, help="true-peak ceiling, dBTP")
     parser.add_argument("--normalize", metavar="OUT", help="write a normalized copy of the one source file")
-    parser.add_argument("--mode", choices=["gain", "loudnorm"], default="gain")
+    parser.add_argument("--mode", choices=["gain", "loudnorm", "auto"], default="gain")
+    parser.add_argument("--trim-to-video", action="store_true", help="cut the audio to the picture's length")
     parser.add_argument("--json", action="store_true", help="print JSON records")
     args = parser.parse_args(argv)
     try:
@@ -48,11 +49,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             if len(args.files) != 1:
                 parser.error("--normalize takes exactly one source file")
             target = DEFAULT_TARGET_LUFS if args.target is None else args.target
-            result = normalize(args.files[0], args.normalize, target, args.tp, mode=args.mode)
+            result = normalize(args.files[0], args.normalize, target, args.tp, mode=args.mode,
+                               trim_to_video=args.trim_to_video)
             records = [_record(args.normalize, result.after)]
             records[0]["gain_db"] = result.gain_db
             records[0]["limited_by"] = result.limited_by
             records[0]["reached_target"] = result.reached_target
+            records[0]["mode"] = result.mode
             failed = not result.reached_target
         else:
             measures = [(f, measure(f)) for f in args.files]
@@ -69,7 +72,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(records, indent=2, allow_nan=False))
     else:
         for r in records:
-            print(f"{r['file']}: {r['integrated_lufs']} LUFS, {r['true_peak_dbtp']} dBTP, LRA {r['lra']}")
+            mode = f", {r['mode']} mode" if "mode" in r else ""
+            print(f"{r['file']}: {r['integrated_lufs']} LUFS, {r['true_peak_dbtp']} dBTP, LRA {r['lra']}{mode}")
     return 1 if failed else 0
 
 

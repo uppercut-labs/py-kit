@@ -7,8 +7,11 @@ import pytest
 from uppercut_beat_grid import (
     align,
     beat_times,
+    chance,
+    check_events,
     cut_times,
     detect,
+    drift,
     fit_tempo,
     frame_index,
     generate_bed,
@@ -18,10 +21,14 @@ from uppercut_beat_grid import (
     onset_envelope,
     parse_sections,
     pick_downbeat_phase,
+    plan_cuts,
     read_audio,
+    read_events,
     save_grid,
     snap_cuts,
     snap_to_grid,
+    variety,
+    weigh_hits,
     with_half_beats,
     write_bed,
     write_wav24,
@@ -402,3 +409,125 @@ def test_librosa_backend_when_installed():
     r = detect(click_track(120, seconds=20), sr=SR, backend="librosa")
     assert r["tempo"] == pytest.approx(120, abs=3) or r["tempo"] == pytest.approx(60, abs=2) or r["tempo"] == pytest.approx(240, abs=5)
     assert len(r["beats"]) > 10
+
+
+# ---- half-time, drift, chance, hits and events --------------------------------------
+
+
+def hits_at(times, levels, seconds, sr=SR, decay=0.012, seed=0):
+    """A noise burst at each time, at its level."""
+    rng = np.random.default_rng(seed)
+    y = np.zeros(int(seconds * sr))
+    n = int(0.08 * sr)
+    for t, level in zip(times, levels):
+        i = int(round(t * sr))
+        burst = rng.standard_normal(n) * np.exp(-np.arange(n) / (decay * sr)) * level
+        y[i : i + n] += burst[: len(y) - i]
+    return y
+
+
+def test_fit_tempo_reads_half_time_material_at_the_full_tempo():
+    beat = 60.0 / 142.0
+    times = [k * beat for k in range(int(39 / beat))]
+    y = hits_at(times, [0.9 if k % 2 == 0 else 0.35 for k in range(len(times))], 40)
+    env, hs = onset_envelope(y, SR)
+    fit = fit_tempo(env, hs)
+    assert fit["bpm"] == pytest.approx(142.0, abs=0.3)
+
+
+def test_fit_tempo_keeps_a_slow_song_with_nothing_between_its_beats():
+    env, hs = onset_envelope(click_track(70, 40, accent_every=0), SR)
+    fit = fit_tempo(env, hs)
+    assert fit["bpm"] == pytest.approx(70.0, abs=0.1)
+    assert fit["doubled_from"] is None
+
+
+def test_detect_returns_an_unbinned_tempo():
+    r = detect(click_track(142.01, 40), sr=SR)
+    assert r["tempo"] == pytest.approx(142.01, abs=0.05)
+
+
+def test_drift_flags_a_tempo_change_and_passes_a_steady_track():
+    steady = click_track(120, 60, accent_every=0)
+    bent = np.concatenate([click_track(120, 30, accent_every=0), click_track(121, 30, accent_every=0)])
+    spread = {}
+    for name, y in (("steady", steady), ("bent", bent)):
+        env, hs = onset_envelope(y, SR)
+        fit = fit_tempo(env, hs, bpm_hint=120)
+        spread[name] = drift(env, hs, fit["period"], fit["phase"])["spread_ms"]
+    assert spread["steady"] < 5
+    assert spread["bent"] > 20
+
+
+BEAT = 0.6
+GRID = [i * BEAT for i in range(400)]
+
+
+def test_random_cuts_are_at_chance_and_on_beat_cuts_are_not():
+    rng = np.random.default_rng(3)
+    scattered = sorted(rng.uniform(1, 200, 50))
+    assert not chance(scattered, GRID, 66, half=True).above_chance
+    on_beat = [b * BEAT for b in sorted(rng.choice(np.arange(1, 300), 30, replace=False))]
+    report = chance(on_beat, GRID, 17)
+    assert report.above_chance and report.hits == 30
+
+
+def bar_hits():
+    """A hit on every beat: the first of each bar weighs most, the second and fourth little."""
+    weights = (2.0, 0.3, 1.2, 0.3)
+    return [{"t": i * BEAT, "w": weights[i % 4], "kinds": ["kick"]} for i in range(200)]
+
+
+def test_plan_cuts_lands_on_strong_hits_and_varies():
+    cuts = plan_cuts(bar_hits(), 0, 48, 0.8, 1.8, 3.6)
+    assert len(cuts) > 10
+    for c in cuts:
+        assert round(c["t"] / BEAT) % 2 == 0
+        assert c["t"] == pytest.approx(round(c["t"] / BEAT) * BEAT, abs=1 / 60)
+    assert variety(cuts)[0] > 0.1
+    assert cuts == plan_cuts(bar_hits(), 0, 48, 0.8, 1.8, 3.6)
+
+
+def test_weigh_hits_merges_sources_and_favours_the_downbeat():
+    hits = weigh_hits([("kick", 0.0, 1.0), ("bass", 0.02, 1.0), ("clap", 0.6, 1.0), ("hat", 0.75, 0.2)], 0.0, BEAT)
+    assert [h["kinds"] for h in hits] == [["bass", "kick"], ["clap"], ["hat"]]
+    assert hits[0]["w"] > hits[1]["w"] > hits[2]["w"]
+
+
+def test_cli_align_fails_a_mechanical_cut_only_when_asked(tmp_path, capsys):
+    grid = tmp_path / "grid.json"
+    cuts = tmp_path / "cuts.json"
+    cli_main(["grid", "--bpm", "100", "--duration", "60", "--json", str(grid)])
+    cuts.write_text(json.dumps([4 * BEAT * i for i in range(1, 13)]), encoding="utf-8")
+    assert cli_main(["align", "--cuts", str(cuts), "--beats", str(grid)]) == 0
+    assert cli_main(["align", "--cuts", str(cuts), "--beats", str(grid), "--min-cv", "0.1"]) == 1
+    assert "mechanical" in capsys.readouterr().out
+
+
+def test_check_events_passes_hits_in_place_and_names_a_late_one():
+    y = hits_at([1.0, 2.55], [0.8, 0.8], 6, decay=0.05)
+    events = read_events([{"t": 1.0, "id": "a"}, {"t": 2.5, "id": "b"}, {"t": 4.0, "id": "c"}])
+    a, b, c = check_events(y, SR, events)
+    assert a.ok
+    assert not b.ok and b.found_t == pytest.approx(2.55, abs=0.01)
+    assert not c.ok and c.found_t == pytest.approx(2.55, abs=0.01)
+
+
+def test_read_events_takes_cue_lists_at_their_peak():
+    cues = {"cues": [{"start": 2.0, "sfx": "impact"}, {"start": 3.0}]}
+    assert read_events(cues) == [{"start": 2.0, "sfx": "impact", "t": 1.95, "at": "peak", "id": "impact"}]
+
+
+def test_librosa_fit_backend_returns_the_true_tempo():
+    pytest.importorskip("librosa")
+    r = detect(click_track(142.01, 40), sr=SR, backend="librosa-fit")
+    assert r["tempo"] == pytest.approx(142.01, abs=0.05)
+    assert r["stable"]
+
+
+def test_check_events_fails_a_cue_whose_peak_moved_three_frames():
+    y = hits_at([1.0, 2.55], [0.8, 0.8], 6, decay=0.02)
+    cues = read_events([{"t": 1.01, "id": "a", "file": "a.wav"}, {"t": 2.51, "id": "b", "file": "b.wav"}])
+    a, b = check_events(y, SR, cues)
+    assert a.at == "peak" and a.ok
+    assert not b.ok and b.found_t == pytest.approx(2.56, abs=0.011)

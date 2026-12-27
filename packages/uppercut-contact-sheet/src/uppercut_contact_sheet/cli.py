@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from .sheet import IMAGE_SUFFIXES, contact_sheet, save_image, save_paged, tiles_from_paths
+from .strip import Word, stack, video_strip
 from .video import frame_times, parse_time, probe_duration, video_tiles
 
 
@@ -29,6 +31,20 @@ def _expand(inputs: list[str]) -> list[Path]:
     return paths
 
 
+def _read_words(path: str) -> list[Word]:
+    """Words from ``[{"text", "start", "end"}]`` or a Whisper transcript with ``segments``."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if isinstance(data, list):
+        return [Word(w["start"], w["end"], w["text"]) for w in data]
+    out = []
+    for segment in data["segments"]:
+        for w in segment.get("words") or []:
+            start, end, text = (w["start"], w["end"], w["word"]) if isinstance(w, dict) else w[:3]
+            out.append(Word(start, end, text.strip()))
+    return out
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="uppercut-contact-sheet",
@@ -41,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--every", type=float, help="video: one frame every N seconds")
     g.add_argument("--count", type=int, help="video: N evenly spaced frames")
     g.add_argument("--at", help="video: comma-separated timestamps (seconds or mm:ss)")
+    g.add_argument("--around", help="video: a strip of frames, sound level and words around each of these timestamps")
+    ap.add_argument("--words", help="with --around: JSON of timed words, a list of {text, start, end} or a Whisper transcript")
     ap.add_argument("--start", type=float, default=0.0, help="video: first second to sample")
     ap.add_argument("--end", type=float, help="video: last second to sample")
     ap.add_argument("--cols", type=int, default=4)
@@ -64,13 +82,20 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.video:
+            if args.around:
+                words = _read_words(args.words) if args.words else []
+                strips = [video_strip(args.video, parse_time(t), words) for t in args.around.split(",") if t.strip()]
+                out = Path(args.out)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                print(save_image(stack(strips), out, quality=args.quality))
+                return 0
             dur = probe_duration(args.video)
             if args.at:
                 times = [parse_time(x) for x in args.at.split(",") if x.strip()]
             elif args.every or args.count:
                 times = frame_times(dur, every=args.every, count=args.count, start=args.start, end=args.end)
             else:
-                raise ValueError("with --video give --every, --count or --at")
+                raise ValueError("with --video give --every, --count, --at or --around")
             tiles = video_tiles(args.video, times, width=args.cell[0])
         else:
             if not args.inputs:
@@ -90,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             out = Path(args.out)
             out.parent.mkdir(parents=True, exist_ok=True)
             paths = [save_image(contact_sheet(tiles, title=args.title, **opts), out, quality=args.quality)]
-    except (ValueError, RuntimeError, OSError) as exc:
+    except (ValueError, KeyError, RuntimeError, OSError) as exc:
         print(f"uppercut-contact-sheet: {exc}", file=sys.stderr)
         return 1
     print("\n".join(str(p) for p in paths))

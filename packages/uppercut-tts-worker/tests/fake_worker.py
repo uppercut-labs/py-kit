@@ -2,6 +2,7 @@
 import os
 import struct
 import sys
+import time
 
 from uppercut_tts_worker import serve
 
@@ -20,6 +21,8 @@ def synthesize(request):
     text = request["text"]
     if "CRASH" in text:
         os._exit(3)
+    if "HANG" in text:
+        time.sleep(60)
     if "FAIL" in text:
         raise RuntimeError("cannot say that")
     if "NOISE" in text:
@@ -33,4 +36,7 @@ def synthesize(request):
 
 if __name__ == "__main__":
     mark = sys.argv[1] if len(sys.argv) > 1 else "none"
-    sys.exit(serve(synthesize, ready={"device": "fake:0", "dtype": "float32", "mark": mark}))
+    if mark == "never-ready":
+        time.sleep(60)
+    sys.exit(serve(synthesize, ready={"device": "fake:0", "dtype": "float32", "mark": mark, "versions": {"fake": "1"},
+                                      "voice": {"reference": mark}}))
