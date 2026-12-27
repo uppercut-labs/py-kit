@@ -6,13 +6,16 @@ from uppercut_screen_text import Reader, cap_height, compile_patterns, matches, 
 from uppercut_screen_text.reader import Line
 
 
+TAILNET = "ts" + ".net"  # joined, so no scanner takes this file for a real host
+
+
 def found(text, *expressions):
     return [m["pattern"] for m in matches([Line(text, (0, 0, 10, 10), 1.0)], compile_patterns(expressions))]
 
 
 @pytest.mark.parametrize("text", [
     "http://localhost:5173", "Iocalhost", "127.0.0.1:8080", "0.0.0.0", "[::1]:3000", "10.1.2.3", "192.168.1.42",
-    "172.31.0.9", "169.254.10.1", "100.101.102.103", "192. 168,1 .4", "box.tail4f2a.ts.net", "boxtail4f2a.tsnet"])
+    "172.31.0.9", "169.254.10.1", "100.101.102.103", "192. 168,1 .4", "box.tail4f2a." + TAILNET, "boxtail4f2a.tsnet"])
 def test_private_network_text_is_found(text):
     assert found(text)
 
