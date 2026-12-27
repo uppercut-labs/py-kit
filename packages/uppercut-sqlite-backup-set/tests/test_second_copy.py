@@ -48,13 +48,24 @@ def test_copies_what_is_missing_and_only_that(tmp_path: Path, kind: str) -> None
     assert (there / new.path.name).read_bytes() == new.path.read_bytes()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no permission bits")
+def test_a_copy_in_a_second_folder_is_as_private_as_the_backup(tmp_path: Path) -> None:
+    backup: Backup = make_backup(tmp_path / "here", NOW)
+    backup.path.chmod(0o600)
+    copy_backups(tmp_path / "here", tmp_path / "there")
+    assert (tmp_path / "there" / backup.path.name).stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("damaged", ["backup", "checksum"])
 @destinations
-def test_a_damaged_copy_of_the_same_size_and_time_is_found_and_replaced(tmp_path: Path, kind: str) -> None:
+def test_a_damaged_copy_of_the_same_size_and_time_is_found_and_replaced(
+    tmp_path: Path, kind: str, damaged: str
+) -> None:
     there: Path = tmp_path / "there"
     backup: Backup = make_backup(tmp_path / "here", NOW)
     destination: str = destination_of(kind, there)
     copy_backups(tmp_path / "here", destination, rclone=RCLONE)
-    copy: Path = there / backup.path.name
+    copy: Path = there / (backup.path if damaged == "backup" else backup.checksum_path).name
     good: bytes = copy.read_bytes()
     times: os.stat_result = copy.stat()
     copy.write_bytes(b"?" + good[1:])

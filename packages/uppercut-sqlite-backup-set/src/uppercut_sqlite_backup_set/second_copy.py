@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Final, Protocol
@@ -20,6 +21,7 @@ from uppercut_sqlite_backup_set.backups import (
     flush_to_disk,
     hash_file,
     list_backups,
+    make_private,
     partial_file,
     verify_checksum,
 )
@@ -60,8 +62,12 @@ class _Folder:
         self._folder.mkdir(parents=True, exist_ok=True)
         for source in (backup.checksum_path, backup.path):
             with partial_file(self._folder / source.name) as partial:
+                make_private(partial)
                 shutil.copyfile(source, partial)
                 flush_to_disk(partial)
+                # A drive that keeps no modes, such as exFAT, can refuse. The copy then stays its owner's alone.
+                with suppress(PermissionError):
+                    shutil.copymode(source, partial)
                 partial.replace(self._folder / source.name)
 
 
@@ -101,14 +107,18 @@ class _RcloneRemote:
         return self._listing
 
     def has(self, backup: Backup, digest: str) -> bool:
-        files: Mapping[str, Mapping[str, str]] = self._files()
-        if backup.path.name not in files or backup.checksum_path.name not in files:
+        checksum: Path = backup.checksum_path
+        return self._has_file(checksum, hash_file(checksum)) and self._has_file(backup.path, digest)
+
+    def _has_file(self, file: Path, digest: str) -> bool:
+        """Whether the remote has this file with the same content. `digest` is its SHA-256."""
+        hashes: Mapping[str, str] | None = self._files().get(file.name)
+        if hashes is None:
             return False
-        hashes: Mapping[str, str] = files[backup.path.name]
         for kind in SHARED_HASHES:
             if kind in hashes:
-                return hashes[kind] == (digest if kind == "sha256" else hash_file(backup.path, kind))
-        return self._read_back(backup.path.name) == digest
+                return hashes[kind] == (digest if kind == "sha256" else hash_file(file, kind))
+        return self._read_back(file.name) == digest
 
     def _read_back(self, file_name: str) -> str:
         """For a remote that has no hash of its own: read the whole file again."""

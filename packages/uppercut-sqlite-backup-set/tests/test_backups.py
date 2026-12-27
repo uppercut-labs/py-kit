@@ -15,7 +15,7 @@ from typing import Final
 
 import pytest
 
-from uppercut_sqlite_backup_set import Backup, BackupError, list_backups, restore, take, verify, verify_folder
+from uppercut_sqlite_backup_set import Backup, BackupError, backups, list_backups, restore, take, verify, verify_folder
 from uppercut_sqlite_backup_set.backups import hash_file, write_checksum
 
 from .conftest import damage_quietly, files_in, log_length, make_database
@@ -71,6 +71,37 @@ def test_the_copy_is_as_private_as_the_database(tmp_path: Path) -> None:
     database: Path = make_database(tmp_path / "app.db")
     database.chmod(0o600)
     assert take(database, tmp_path / "backups").path.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no permission bits")
+def test_nobody_else_can_read_a_copy_while_it_is_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database: Path = make_database(tmp_path / "app.db")
+    database.chmod(0o600)
+    seen: list[int] = []
+
+    def flush_and_look(path: Path) -> None:
+        # The mode is put right after this, so what stands here is what the file had while it was filled.
+        if ".db." in path.name and ".sha256" not in path.name:
+            seen.append(path.stat().st_mode & 0o777)
+
+    monkeypatch.setattr(backups, "flush_to_disk", flush_and_look)
+    before: int = os.umask(0o022)
+    try:
+        backup: Backup = take(database, tmp_path / "backups")
+        backup.path.chmod(0o644)
+        restore(backup.path, tmp_path / "restored.db")
+    finally:
+        os.umask(before)
+    assert seen == [0o600, 0o600]
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="root can write to a read-only file")
+def test_a_read_only_database_is_backed_up_and_restored(tmp_path: Path) -> None:
+    database: Path = make_database(tmp_path / "app.db", "delete")
+    database.chmod(0o444)
+    backup: Backup = take(database, tmp_path / "backups")
+    restore(backup.path, tmp_path / "restored.db")
+    assert (tmp_path / "restored.db").stat().st_mode & 0o777 == 0o444
 
 
 def test_two_backups_in_the_same_second_do_not_replace_each_other(tmp_path: Path) -> None:
@@ -175,6 +206,24 @@ def test_a_right_checksum_of_a_damaged_database_does_not_pass(tmp_path: Path) ->
     damage_quietly(backup.path)
     write_checksum(backup.checksum_path, hash_file(backup.path), backup.path.name)
     with pytest.raises(BackupError, match="integrity check"):
+        verify(backup)
+
+
+def test_verify_finds_a_row_that_breaks_a_check_constraint(tmp_path: Path) -> None:
+    """The file is whole and its checksum right. A connection that cannot write does not look at these constraints."""
+    backup: Backup = take(make_database(tmp_path / "app.db"), tmp_path / "backups")
+    with closing(sqlite3.connect(backup.path)) as database:
+        database.execute("CREATE TABLE prices (cents INTEGER CHECK (cents >= 0))")
+        database.execute("INSERT INTO prices VALUES (5)")
+        database.commit()
+    write_checksum(backup.checksum_path, hash_file(backup.path), backup.path.name)
+    verify(backup)
+    with closing(sqlite3.connect(backup.path)) as database:
+        database.execute("PRAGMA ignore_check_constraints = ON")
+        database.execute("INSERT INTO prices VALUES (-5)")
+        database.commit()
+    write_checksum(backup.checksum_path, hash_file(backup.path), backup.path.name)
+    with pytest.raises(BackupError, match="CHECK constraint failed in prices"):
         verify(backup)
 
 

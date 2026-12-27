@@ -134,6 +134,11 @@ def partial_file(final: Path) -> Iterator[Path]:
             partial.with_name(partial.name + suffix).unlink(missing_ok=True)
 
 
+def make_private(partial: Path) -> None:
+    """Make the empty file that a copy is written into, for its owner alone until it gets the mode it is to have."""
+    partial.touch(mode=0o600, exist_ok=False)
+
+
 def _remove_stale_partials(folder: Path) -> None:
     """What a killed run left behind. A run that is still going is younger than a day."""
     for path in folder.glob(".*.partial*"):
@@ -175,9 +180,10 @@ def take(database: Path, folder: Path, *, name: str | None = None, wait_seconds:
     backup: Backup = _reserve(folder, label)
     try:
         with partial_file(backup.path) as partial:
+            make_private(partial)
             _copy_and_check(database, partial, wait_seconds)
-            shutil.copymode(database, partial)
             flush_to_disk(partial)
+            shutil.copymode(database, partial)
             write_checksum(backup.checksum_path, hash_file(partial), backup.path.name)
             partial.rename(backup.path)
     finally:
@@ -219,6 +225,15 @@ def verify(backup: Backup) -> None:
     try:
         with closing(_open_read_only(backup.path, never_changes=True)) as connection:
             _check_content(connection, backup.path.name)
+            # SQLite leaves CHECK constraints out when it cannot write, so a copy that ends with its connection is
+            # checked too. SQLite keeps it in memory, and in its own temporary file when it is large.
+            has_check: tuple[object, ...] | None = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND sql LIKE '%check%'"
+            ).fetchone()
+            if has_check is not None:
+                with closing(sqlite3.connect("")) as scratch:
+                    connection.backup(scratch)
+                    _check_content(scratch, backup.path.name)
     except sqlite3.Error as error:
         raise BackupError(f"{backup.path.name} cannot be read: {error}") from error
 
@@ -284,11 +299,12 @@ def restore(backup_file: Path, database: Path, *, replace: bool = False) -> Path
         raise BackupError(f"{database.parent} already has {', '.join(in_the_way)}; nothing was restored")
     database.parent.mkdir(parents=True, exist_ok=True)
     with partial_file(database) as partial:
+        make_private(partial)
         shutil.copyfile(backup.path, partial)
-        shutil.copymode(backup.path, partial)
         flush_to_disk(partial)
         if hash_file(partial) != read_checksum(backup):
             raise BackupError(f"the copy of {backup.path.name} does not match its checksum; nothing was restored")
+        shutil.copymode(backup.path, partial)
         aside: Path | None = _set_aside(database)
         partial.rename(database)
     return aside
