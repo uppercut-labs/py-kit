@@ -80,6 +80,9 @@ def test_kinds_of_line(project: Project, scan: Scan, words: Path) -> None:
         (r"[a-z]{12}", ""),
         (r"x{2}y{,3}z", "z"),
         (r"a\{12\}", "a{12}"),
+        (r"\d{16}", ""),
+        (r"[a-z]{2,12}-x", "-x"),
+        (r"ab{3}\{4", "{4"),
         (r"(?:one|two)three", "three"),
         (r"one|two", ""),
         (r"[a|b]cd", "cd"),
@@ -103,6 +106,13 @@ def test_an_ordinary_expression_list_finds_what_running_each_one_finds(tmp_path:
     for rule, pattern in zip(read_words(path)[0], patterns, strict=True):
         assert rule.anchors[0] in text.lower()
         assert len(rule.pattern.findall(text)) == len(re.findall(pattern, text, re.IGNORECASE)) > 0
+
+
+def test_a_number_known_by_its_length_is_found(project: Project, scan: Scan, words: Path) -> None:
+    words.write_text("\\d{16}\nMR-\\d{12}\n", encoding="utf-8")
+    project.commit("a.txt", "4000333322224444\nmr-000333322224\n")
+    lines: list[str] = scan("--words", words).out.splitlines()
+    assert [line.split(": ", 1)[0] for line in lines[:2]] == ["a.txt:1", "a.txt:2"]
 
 
 # Env values
@@ -160,6 +170,30 @@ TOKENS: Final[dict[str, str]] = {
     "jwt": "ey" + "J" + LETTERS + ".ey" + "J" + LETTERS + "." + LETTERS,
     "credential-url": "postgres://app:" + "l4ntern-w1ck@db.internal/app",
 }
+
+
+PLACEHOLDERS: Final[tuple[str, ...]] = (
+    "$PASSWORD", "$DB_PASS2", "$dbPassword", "$pw", "$1", "$$PGPASSWORD", "${PASSWORD}", "$${PW}", "${env:PW}", "${encodeURIComponent(pw)}",
+    "$(password)", "{password}", "{0}", "{}", "{self.pw}", "{quote(pw)}", "{{password}}", "{{.Password}}", "<password>", "<your-password>",
+    "${A}{b}", "%s", "***",
+)  # fmt: skip
+PASSWORDS: Final[tuple[str, ...]] = (
+    "$Lantern9wick", "$2b$10$abc", "${l4ntern", "{l4ntern-w1ck", "{l4n#tern}", "<l4ntern-w1ck", "$PASSWORDx9", "$w1ck", "${A}l4ntern",
+)  # fmt: skip
+
+
+@pytest.mark.parametrize("password", PLACEHOLDERS)
+def test_a_place_for_a_password_is_not_a_password(project: Project, scan: Scan, password: str) -> None:
+    project.write("a.txt", f"postgres://app:{password}@db.internal/app\n")
+    assert scan("--preset", "secrets").code == 0
+
+
+@pytest.mark.parametrize("password", PASSWORDS)
+def test_a_password_that_starts_like_a_placeholder_is_found(project: Project, scan: Scan, password: str) -> None:
+    project.write("a.txt", f"postgres://app:{password}@db.internal/app\n")
+    outcome: Outcome = scan("--preset", "secrets")
+    assert outcome.code == 1
+    assert "a.txt:1: credential-url" in outcome.out
 
 
 @pytest.mark.parametrize("name", sorted(TOKENS))

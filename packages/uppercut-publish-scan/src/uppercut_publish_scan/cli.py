@@ -126,6 +126,12 @@ class Plan:
     notes: tuple[str, ...]
 
 
+def _without_gitleaks(options: Options) -> list[str]:
+    """The targets given that gitleaks does not read."""
+    given: tuple[tuple[str, bool], ...] = (("--staged", options.staged), ("--message", options.message is not None))
+    return [name for name, is_given in given if is_given]
+
+
 def _plan(options: Options, environment: dict[str, str]) -> Plan:
     presets: list[Preset] = [PRESETS[name] for name in options.preset]
     rules: list[Rule] = list(dict.fromkeys(rule for preset in presets for rule in preset.rules))
@@ -146,6 +152,11 @@ def _plan(options: Options, environment: dict[str, str]) -> Plan:
     rules += [Rule("forbidden-text", f'contains "{text}"', re.compile(re.escape(text)), (text.lower(),)) for text in options.forbid if text]
     if not rules and not options.forbid_file and options.gitleaks is None:
         raise RulesError("nothing to look for: give a --preset, --words, --values-from, --forbid, --forbid-file or --gitleaks")
+    unseen: list[str] = _without_gitleaks(options) if options.gitleaks is not None else []
+    if unseen and not rules and not options.forbid_file:
+        raise RulesError(f"nothing to look for in {', '.join(unseen)}: gitleaks does not read them, so give a --preset or --words too")
+    if unseen:
+        notes.append(f"gitleaks did not look at {', '.join(unseen)}")
     emails: list[str] = _split([*options.allow_email, environment.get(EMAILS_VARIABLE, "")])
     return Plan(
         RuleSet(rules, allowed, emails, any(preset.secret_files for preset in presets), options.forbid_file, options.commit_email),

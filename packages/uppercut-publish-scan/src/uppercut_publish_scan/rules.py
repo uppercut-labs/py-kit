@@ -41,8 +41,20 @@ class Rule:
 
 # Tokens
 
+PLACEHOLDER: Final[str] = (
+    r"\$?\$\{[^{}@]+\}"  # ${NAME}, and $${NAME} where one $ escapes the other
+    r"|\$\([^()@]+\)"
+    r"|\{\{[^{}@]+\}\}"
+    r"|\{[\w.()\[\],!:-]*\}"
+    r"|<[^<>@]+>"
+    r"|\$\d"
+    # A bare $name has no end mark, so only one in capitals or one that says what it holds counts: $Real9word is a password.
+    r"|\$?\$(?-i:[A-Z_][A-Z0-9_]*|[A-Za-z_]*(?:[Pp]ass|[Pp]w|[Ss]ecret|[Tt]oken|[Kk]ey|[Cc]red)[A-Za-z_]*)"
+)
+"""What marks the place of a password, to its end: a real one may start with $, { or < as well."""
+
 STAND_IN_CREDENTIAL: Final[re.Pattern[str]] = re.compile(
-    r"://[^\s:/@]+:(?:pw|pass|password|secret|x+|\*+|\$[^@]*|<[^@]*|\{[^@]*|%s)@"
+    rf"://[^\s:/@]+:(?:pw|pass|password|secret|x+|\*+|%s|(?:{PLACEHOLDER})+)@"
     r"|@(?:host|hostname|localhost|127\.0\.0\.1|(?:[^\s/@]*\.)?(?:example|invalid|test|localhost)|(?:[^\s/@]*\.)?example\.(?:com|org|net))"
     r"(?=[\s/:?'\"`),\]]|$)",
     re.IGNORECASE,
