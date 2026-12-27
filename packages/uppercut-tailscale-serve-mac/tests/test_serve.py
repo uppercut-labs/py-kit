@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -53,6 +54,37 @@ class TestAdd:
         with refused("already maps"):
             add_serve_path("/env", "http://localhost:8799/other", tailscale=machine.cli)
         assert add_serve_path("/ENV", "http://localhost:8799/env", tailscale=machine.cli).action == "Added"
+
+    def test_capitals_in_the_path_of_a_target_do_make_a_difference(self, machine: Machine) -> None:
+        machine.load(web({"/docs": "http://127.0.0.1:8766/Docs"}))
+        with refused("already maps to Proxy http://127.0.0.1:8766/Docs"):
+            add_serve_path("/docs", "http://127.0.0.1:8766/docs", tailscale=machine.cli)
+        with refused("not to http://127.0.0.1:8766/docs"):
+            remove_serve_path("/docs", target="http://127.0.0.1:8766/docs", tailscale=machine.cli)
+        add_serve_path("/docs", "http://127.0.0.1:8766/docs", force=True, tailscale=machine.cli)
+        assert machine.config() == web({"/docs": "http://127.0.0.1:8766/docs"})
+
+    def test_a_path_under_an_earlier_name_of_the_machine_is_not_its_own(self, machine: Machine) -> None:
+        """Tailscale keeps what was set under the earlier name, and serves it to nobody."""
+        earlier: dict[str, object] = {f"old.{HOST}:443": {"Handlers": {"/env": {"Proxy": "http://127.0.0.1:8799"}}}}
+        machine.load({"TCP": {"443": {"HTTPS": True}}, "Web": earlier})
+        assert remove_serve_path("/env", tailscale=machine.cli).action == "Absent"
+        for action in ("Added", "Unchanged"):
+            added: AddResult = add_serve_path("/env", "http://127.0.0.1:8799", tailscale=machine.cli)
+            assert (added.action, added.url) == (action, f"https://{HOST}/env")
+        assert remove_serve_path("/env", tailscale=machine.cli).action == "Removed"
+        assert machine.config()["Web"] == earlier
+
+    def test_a_port_that_serves_http_is_not_taken_for_https(self, machine: Machine) -> None:
+        plain: dict[str, object] = web({"/env": "http://127.0.0.1:8799"}, 80)
+        plain["TCP"] = {"80": {"HTTP": True}}
+        machine.load(plain)
+        assert [each.url for each in get_serve_paths(tailscale=machine.cli)] == [f"http://{HOST}/env"]
+        with refused("Port 80 serves HTTP, not HTTPS"):
+            add_serve_path("/env", "http://127.0.0.1:8799", https_port=80, tailscale=machine.cli)
+        with refused('port 80 is already serving "http"'):
+            add_serve_path("/new", "http://127.0.0.1:8799", https_port=80, tailscale=machine.cli)
+        assert machine.config() == plain
 
     @pytest.mark.parametrize("path", ["/env", "/env/"])
     def test_a_path_that_points_elsewhere_stays_unless_forced(self, machine: Machine, path: str) -> None:
@@ -175,7 +207,9 @@ class TestAddGoesWrong:
             ("status is not JSON", "was not valid JSON"),
             ("does nothing", r"was not confirmed \(observed '<absent>'\).*Serve is not enabled on your tailnet"),
             ("disturbs another path", "Another Serve mapping on port 443 changed"),
-            ("turns Funnel on", "Funnel is enabled on HTTPS port 443"),
+            ("turns Funnel on", "'/env' was added and is public now, because Funnel is enabled on HTTPS port 443"),
+            ("status fails after the change", "'/env' was added, but the result could not be confirmed"),
+            ("logged out", "did not say what this machine is called"),
         ],
     )
     def test_faults(self, machine: Machine, fault: str, message: str) -> None:
@@ -189,6 +223,21 @@ class TestAddGoesWrong:
         cli: Tailscale = Tailscale(executable=machine.cli.executable, timeout_seconds=1)
         with refused("did not finish in 1 seconds. Serve is not enabled on your tailnet"):
             add_serve_path("/env", "http://127.0.0.1:8799", tailscale=cli)
+
+    def test_nothing_goes_on_after_the_time_limit(self, tmp_path: Path) -> None:
+        """Also when `tailscale` is a script that starts the real program, which could make the change later."""
+        program: Path = tmp_path / "tailscale"
+        program.write_text(f"#!/bin/sh\n(sleep 2; echo late >{tmp_path}/late)\nexit 0\n", encoding="utf-8")
+        program.chmod(0o755)
+        with refused("did not finish in 0.5 seconds"):
+            Tailscale(executable=str(program), timeout_seconds=0.5).run("serve")
+        time.sleep(2.5)
+        assert not (tmp_path / "late").exists()
+
+    def test_a_home_folder_that_takes_no_lock(self, machine: Machine, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("HOME", "/dev/null")
+        with refused("The lock could not be made: .*Nothing was changed"):
+            add_serve_path("/env", "http://127.0.0.1:8799", tailscale=machine.cli)
 
     def test_a_program_that_is_not_there(self) -> None:
         with refused("could not be started"):
