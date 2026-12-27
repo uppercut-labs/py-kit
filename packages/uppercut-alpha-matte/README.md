@@ -24,6 +24,9 @@ $ alpha-matte image --on logo-on-blue.png --on logo-on-white.png --out logo.png
 logo.png: 9.7% opaque, 19.4% partly, 70.9% clear
 $ alpha-matte key logo-on-green.png --color '#00c828' --out keyed.png
 keyed.png: 11.7% opaque, 17.2% partly, 71.0% clear
+$ alpha-matte defects speaker-cut.png
+speaker-cut.png: hole, 90x110 at 340,450
+speaker-cut.png: cut straight by the left edge, 2x608 at 0,392
 ```
 
 | Output name | What is written |
@@ -46,6 +49,7 @@ Exit code 0 means done or checked, 1 that it failed, 2 a wrong command.
 | `key_matte(picture, color, method=)` | Straight RGBA from one. `hue` for a colored key, `distance` for a grey one |
 | `recomposite_error(rgba, pictures, backgrounds)` | How far the matte is off when it is laid back, 0 to 255 |
 | `over(rgba, color)`, `corner_color(picture)` | The picture on a flat color, and the color of a flat background |
+| `cutout_defects(picture, smallest=)` | The places to look at in a cut-out that a background remover made: holes, and sides the photo's edge cut straight. Each is a `Defect(kind, side, box)` |
 | `matte_videos(passes, outputs)` | The `video` command |
 | `AlphaWriter(output, size, frame_rate)` | Writes RGBA frames of your own into one of the files above |
 | `check_alpha(path)` | Decodes a file and says what its transparency is like, or raises when it has none |
@@ -72,6 +76,7 @@ print(check_alpha("title.mov"))
 
 ## Limits
 
+- `defects` cannot tell a hole where a cup was from the gap between an arm and the body. It names the place, and you look.
 - A key cannot tell a pale edge from a half transparent one, and takes away everything that has its color.
 - It does not write HEVC with alpha. `check` can read it with ffmpeg 7.1 or later; older versions show such a file as opaque.
 - The arithmetic is done on 8-bit frames.

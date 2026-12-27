@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, UnidentifiedImageError
 from uppercut_rawvideo_decoder import DecodeError
 
+from .defects import Defect, cutout_defects
 from .files import AlphaFacts, AlphaFileError, Output, check_alpha, matte_videos, refuse_to_overwrite
 from .pixels import Color, KeyMethod, MatteError, Picture, corner_color, difference_matte, key_matte, recomposite_error
 
@@ -22,7 +23,7 @@ from .pixels import Color, KeyMethod, MatteError, Picture, corner_color, differe
 class Arguments(argparse.Namespace):
     """The command line, parsed."""
 
-    command: Literal["video", "image", "key", "check"]
+    command: Literal["video", "image", "key", "check", "defects"]
     passes: list[tuple[Path, Color]]
     out: list[Path]
     size: tuple[int, int] | None
@@ -139,6 +140,8 @@ def _parser() -> argparse.ArgumentParser:
     key.add_argument("--snap", type=float, default=0.02, metavar="SHARE", help="alpha this near 0 or 1 becomes 0 or 1 (default 0.02)")
     check: argparse.ArgumentParser = commands.add_parser("check", help="decode videos and make sure that they have transparency")
     check.add_argument("files", nargs="+", type=Path, metavar="FILE")
+    defects: argparse.ArgumentParser = commands.add_parser("defects", help="places to look at in cut-outs: holes and straight cut sides")
+    defects.add_argument("files", nargs="+", type=Path, metavar="FILE.png")
     return parser
 
 
@@ -215,6 +218,23 @@ def _check(arguments: Arguments) -> None:
         print(f"{path}: {facts.codec} {facts.pixel_format}, {facts.frames} frames, alpha {facts.lowest} to {facts.highest} {edges}")
 
 
+def _defects(arguments: Arguments) -> None:
+    for path in arguments.files:
+        try:
+            with Image.open(path) as image:
+                found: list[Defect] = cutout_defects(np.asarray(image.convert("RGBA")))
+        except (OSError, UnidentifiedImageError) as error:
+            raise MatteError(f"{path} is not a picture that can be read: {error}") from error
+        except MatteError as error:
+            raise MatteError(f"{path}: {error}") from error
+        for defect in found:
+            left, top, right, bottom = defect.box
+            what: str = "hole" if defect.side is None else f"cut straight by the {defect.side} edge"
+            print(f"{path}: {what}, {right - left}x{bottom - top} at {left},{top}")
+        if not found:
+            print(f"{path}: no holes, no straight cuts")
+
+
 def show_any_name() -> None:
     """A text that the terminal cannot show is printed with escapes, and does not end the run halfway."""
     if isinstance(sys.stdout, io.TextIOWrapper):
@@ -235,6 +255,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 _key(arguments)
             case "check":
                 _check(arguments)
+            case "defects":
+                _defects(arguments)
     except (AlphaFileError, DecodeError, MatteError) as error:
         print(f"alpha-matte: {error}", file=sys.stderr)
         return 1
