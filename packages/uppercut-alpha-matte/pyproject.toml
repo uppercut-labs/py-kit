@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-alpha-matte"
-version = "1.0.0"
+version = "1.1.0"
 description = "Pull real transparency from renders over flat backgrounds, or from one key color, and write it as ProRes 4444, VP9, FFV1 or PNG with the alpha checked."
 readme = "README.md"
 requires-python = ">=3.10"
