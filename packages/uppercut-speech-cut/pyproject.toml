@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-speech-cut"
+version = "1.0.0"
+description = "Cut pauses, repeated takes and marked parts out of a talk with frame-exact cuts in silence and short fades, keep its words, captions and chapters in time, and lay narration takes on a track or over a video."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["speech", "video", "editing", "ffmpeg", "silence", "narration"]
+dependencies = ["uppercut-speech-check>=1.0.0", "uppercut-transcript>=1.0.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video :: Non-Linear Editor",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-speech-cut"
+
+[project.scripts]
+speech-cut = "uppercut_speech_cut.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_speech_cut"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
+
+[tool.uv.sources]
+uppercut-speech-check = { workspace = true }
+uppercut-transcript = { workspace = true }

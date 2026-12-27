@@ -2,6 +2,8 @@
 
 Two jobs around text-to-speech narration. `differences` compares a script with what a speech recogniser heard and tells a wrong word from another way of writing the same sound. `spoken` turns written text into the line a voice should read. Standard library only, English.
 
+To check a recording against its script line by line, with times and the sound itself, use [uppercut-speech-check](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-speech-check).
+
 ```sh
 pip install uppercut-speech-text
 ```
