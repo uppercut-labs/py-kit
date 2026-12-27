@@ -74,10 +74,23 @@ def scratch_copy(project: Project) -> Iterator[Path]:
 
 
 def project_files(project: Project) -> list[str]:
-    """Every file under the project's root that Git tracks or would add, relative to root and sorted."""
+    """Every file under the project's root that Git tracks or would add, relative to root and sorted, without linked folders."""
     if project.repository is None:
-        return sorted(path.relative_to(project.root).as_posix() for path in project.root.rglob("*") if path.is_file())
-    return [name for name in _listed_files(project.root) if (project.root / name).is_file()]
+        found: list[str] = sorted(path.relative_to(project.root).as_posix() for path in project.root.rglob("*"))
+    else:
+        found = _listed_files(project.root)
+    linked: tuple[Path, ...] = tuple(project.root / name for name in project.link)
+    return [
+        name
+        for name in found
+        # A linked folder is the real one, so nothing in it is the copy's to change.
+        if (project.root / name).is_file() and not any((project.root / name).is_relative_to(link) for link in linked)
+    ]
+
+
+def leads_outside(folder: Path, name: str) -> bool:
+    """Whether a path in the scratch copy is, or goes through, a link to a real file."""
+    return not (folder / name).resolve().is_relative_to(folder.resolve())
 
 
 def clean_environment(extra: tuple[tuple[str, str], ...] = ()) -> dict[str, str]:

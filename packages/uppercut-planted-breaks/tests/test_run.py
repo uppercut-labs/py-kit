@@ -295,6 +295,29 @@ def test_a_break_that_hangs_is_stopped_with_everything_it_started(
     assert not _is_running(int(pid_file.read_text(encoding="utf-8")))
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="on Windows a job holds everything the check starts")
+@pytest.mark.parametrize("ending", ["it hangs", "it ends"])
+def test_a_program_that_left_the_group_of_the_check_is_stopped_too(
+    project: Path, tmp_path: Path, write_list: WriteList, ending: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pid_file: Path = tmp_path / "pid"
+    # As browser drivers start a browser, so that Ctrl+C in the terminal does not reach it.
+    (project / "browser.py").write_text(
+        "import subprocess, sys, time\n"
+        "limit = subprocess.check_output(['sh', 'limit.sh'], text=True).strip()\n"
+        "if limit == '10':\n    sys.exit()\n"
+        "browser = subprocess.Popen(['sleep', '300'], start_new_session=True)\n"
+        f"open({str(pid_file)!r}, 'w').write(str(browser.pid))\n"
+        f"time.sleep({300 if ending == 'it hangs' else 1.5})\n"
+        "sys.exit('FAIL limit')\n",
+        encoding="utf-8",
+    )
+    listed: Path = write_list(one_break(RAISED, check=f'["{sys.executable}", "browser.py"]', more="timeout = 3"))
+    assert main(["run", str(listed)]) == (1 if ending == "it hangs" else 0)
+    assert ("ran out of time" if ending == "it hangs" else "FAIL limit") in capsys.readouterr().out
+    assert not _is_running(int(pid_file.read_text(encoding="utf-8")))
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="there is no memory limit on Windows")
 def test_a_break_that_eats_memory_is_stopped(
     project: Path, write_list: WriteList, capsys: pytest.CaptureFixture[str]

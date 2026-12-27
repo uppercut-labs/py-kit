@@ -41,8 +41,16 @@ name = "a stopped check leaves what it started running"
 expect = "FAILED .*test_a_break_that_hangs_is_stopped_with_everything_it_started"
 [[break.edit]]
 file = "src/uppercut_planted_breaks/process.py"
-old = "            kill_tree(process, grace=GRACE_SECONDS)"
-new = "            process.kill()\n            process.wait()"
+old = "    kill_tree(process, grace=GRACE_SECONDS)\n    while"
+new = "    process.kill()\n    process.wait()\n    while"
+
+[[break]]
+name = "a program that left the check's process group is left running"
+expect = "FAILED .*test_a_program_that_left_the_group"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/process.py"
+old = "            os.kill(number, sent)"
+new = "            pass"
 
 [[break]]
 name = "a plain kill leaves the scratch copy behind"
@@ -51,6 +59,14 @@ expect = "FAILED .*test_an_interrupt_stops_the_check_and_leaves_nothing"
 file = "src/uppercut_planted_breaks/cli.py"
 old = "    signal.signal(signal.SIGTERM, interrupt)\n"
 new = ""
+
+[[break]]
+name = "a failure is planted through a link"
+expect = "FAILED .*test_a_test_file_that_is_a_link"
+[[break.edit]]
+file = "src/uppercut_planted_breaks/unrun.py"
+old = "                    if leads_outside(folder, name):"
+new = "                    if False:"
 
 [[break]]
 name = "a quoted test file counts as run"
