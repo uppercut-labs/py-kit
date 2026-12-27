@@ -15,7 +15,7 @@ def object_on_line(line: bytes) -> Mapping[str, object] | None:
         return None
     try:
         value: object = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     return value if isinstance(value, dict) else None
 
@@ -67,8 +67,8 @@ def moment_at(source: Mapping[str, object], key: str) -> datetime | None:
     text: str | None = text_at(source, key)
     if text is None:
         return None
-    # Python 3.10 reads neither a Z nor more than six decimals.
-    plain: str = re.sub(r"(\.\d{6})\d+", r"\1", text.replace("Z", "+00:00"))
+    # Python 3.10 reads no Z, and only three or six decimals. Go drops the zeros at the end, so any number can come.
+    plain: str = re.sub(r"\.(\d+)", lambda found: f".{found.group(1)[:6]:0<6}", text.replace("Z", "+00:00"))
     try:
         found: datetime = datetime.fromisoformat(plain)
     except ValueError:

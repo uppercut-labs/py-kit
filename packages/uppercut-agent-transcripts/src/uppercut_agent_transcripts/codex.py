@@ -17,7 +17,7 @@ INJECTED: Final[tuple[str, ...]] = (
     "<skills_instructions>",
     "<user_instructions>",
     "<turn_aborted>",
-    "# AGENTS.md",
+    "# AGENTS.md instructions",
     "<INSTRUCTIONS>",
 )
 ITEM_TYPES: Final[frozenset[str]] = frozenset(
@@ -142,20 +142,19 @@ def _running_total(payload: Mapping[str, object], at: datetime | None, carry: Ca
     if after == carry or carry.inherited:
         return [], after
     after = replace(after, counted=carry.counted + 1)
-    counts: Mapping[str, object] = {
+    steps: dict[str, int] = {
         "input_tokens": after.total_input - carry.total_input,
         "cached_input_tokens": after.total_cached - carry.total_cached,
         "cache_write_input_tokens": after.total_cache_written - carry.total_cache_written,
         "output_tokens": after.total_output - carry.total_output,
         "reasoning_output_tokens": after.total_reasoning - carry.total_reasoning,
     }
-    if after.total_input < carry.total_input or after.total_output < carry.total_output:
-        counts = object_at(info, "last_token_usage")  # The total started again.
+    started_again: bool = min(steps.values()) < 0
     record: UsageRecord = UsageRecord(
         at=at,
         record_id=f"{carry.session_id}:{after.counted}",
         model=carry.model or "unknown",
-        usage=_usage(counts),
+        usage=_usage(object_at(info, "last_token_usage") if started_again else steps),
         effort=carry.effort,
         turn_id=carry.turn_id,
     )

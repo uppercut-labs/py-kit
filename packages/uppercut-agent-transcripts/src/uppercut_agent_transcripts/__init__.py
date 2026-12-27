@@ -48,4 +48,4 @@ __all__ = [
     "usage_by_model",
     "usage_with_subagents",
 ]
-__version__ = "1.0.0"
+__version__ = "1.0.1"

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-agent-transcripts"
-version = "1.0.0"
+version = "1.0.1"
 description = "Find the session files that Claude Code, Codex, Grok Build, Cursor and Antigravity write, and read their messages, tool calls, token usage and subagents into one shape."
 readme = "README.md"
 requires-python = ">=3.10"
