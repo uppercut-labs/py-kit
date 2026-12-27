@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 from .audio import read_audio
+from .numba_cache import prepare_numba_cache
 from .sections import tempo_sections
 
 ANALYSIS_RATE = 22050
@@ -372,6 +373,7 @@ def detect(
 
 
 def _import_librosa() -> Any:
+    prepare_numba_cache()
     try:
         import librosa
     except ImportError as error:

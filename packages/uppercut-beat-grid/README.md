@@ -63,9 +63,14 @@ uppercut-beat-grid bed --bpm 124 --sections intro:2,build:4,drop:4,outro:2 --out
 | `snap_cuts(cuts, beats, half=False, reach=None)` | Cut times moved to their nearest beats. |
 | `generate_bed(bpm, sections, style="pulse", key="A", scale="minor", seed=3, fps=60, end_hit=False, gaps=(), rate=48000)` | A `Bed(stems, mix, grid, rate)`. Sections: `intro`, `build`, `groove`, `drop`, `break`, `outro`, `hold`. Styles: `pulse`, `lofi`, `drive`. Scales: `minor`, `major`, `dorian`. Each beat in `gaps` is preceded by half a beat of silence. |
 | `write_bed(bed, out)` | Writes `out.wav` (24-bit stereo, peak -6 dBFS), `out.stems/*.wav` and `out.grid.json`. |
+| `prepare_numba_cache()` | Gives this process its own copy of librosa's compiled-code cache. The librosa backends call it; call it yourself before `import librosa` in your own code. |
 | `read_audio(path)`, `write_wav24(path, samples, rate)` | Audio file helpers. |
 
 The same bed arguments always produce the same samples.
+
+## Running several at once
+
+librosa caches its compiled functions on disk, and two processes writing one cache can crash with a segmentation fault. The librosa backends therefore give every process its own copy of the newest finished cache, under `~/.cache/uppercut-beat-grid`, and keep what it compiled for the next one. Set `NUMBA_CACHE_DIR` to use a folder of your own; it is then left alone.
 
 ## Errors
 

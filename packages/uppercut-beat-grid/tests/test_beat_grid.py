@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -517,6 +520,18 @@ def test_check_events_passes_hits_in_place_and_names_a_late_one():
 def test_read_events_takes_cue_lists_at_their_peak():
     cues = {"cues": [{"start": 2.0, "sfx": "impact"}, {"start": 3.0}]}
     assert read_events(cues) == [{"start": 2.0, "sfx": "impact", "t": 1.95, "at": "peak", "id": "impact"}]
+
+
+def test_the_librosa_backend_gives_the_process_its_own_cache(tmp_path):
+    pytest.importorskip("librosa")
+    code = ("import os, sys, numpy as np; from uppercut_beat_grid import detect; assert 'librosa' not in sys.modules; "
+            "detect(np.random.default_rng(0).normal(0, 0.1, 22050 * 12), sr=22050, backend='librosa'); print(os.environ['NUMBA_CACHE_DIR'])")
+    env = {k: v for k, v in os.environ.items() if k not in ("NUMBA_CACHE_DIR", "UPPERCUT_NUMBA_CACHE_OWNER")}
+    env |= {"HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+    used = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
+    assert used.startswith(str(tmp_path))
+    (store,) = (tmp_path / ".cache" / "uppercut-beat-grid").iterdir()
+    assert [p.name.split("-")[0] for p in store.iterdir()] == ["done"]
 
 
 def test_librosa_fit_backend_returns_the_true_tempo():
