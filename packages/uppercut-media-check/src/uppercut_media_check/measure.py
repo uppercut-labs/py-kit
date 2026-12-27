@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import tempfile
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -37,6 +38,8 @@ SILENCE_EDGE: Final[re.Pattern[str]] = re.compile(r"\bsilence_(start|end): (-?[0
 Listing: TypeAlias = Literal["all", "dark", "light", "changed", "sound"]
 LISTINGS: Final[tuple[Listing, ...]] = ("all", "dark", "light", "changed", "sound")
 OUTPUT_CONTEXTS: Final[frozenset[str]] = frozenset({"framecrc", "null"})
+OPUS_END: Final[str] = "Error parsing Opus packet header."
+"""ffmpeg 8.0 logs this once at the end of every whole file with Opus sound. A damaged packet adds another one."""
 
 # The picture goes four ways. "all" lists every frame. "changed" lists the frames that differ from the one listed
 # before: mpdecimate compares blocks of 8x8 pixels, so a small moving thing counts and the noise of an encoder does not.
@@ -219,11 +222,13 @@ def _entries(listing: Path) -> list[_Entry]:
 
 def _errors(log: str) -> tuple[str, ...]:
     """What ffmpeg logged as an error, without repeats. Complaints of the two outputs that only count are left out."""
-    found: dict[str, None] = {}
+    found: Counter[str] = Counter()
     for line in log.splitlines():
         match: re.Match[str] | None = LOG_LINE.match(line)
         if match is not None and (match.group(1) or "") not in OUTPUT_CONTEXTS:
-            found[match.group(3).strip()] = None
+            found[match.group(3).strip()] += 1
+    if found[OPUS_END] <= 1:
+        del found[OPUS_END]
     return tuple(found)[:MOST_ERRORS_KEPT]
 
 

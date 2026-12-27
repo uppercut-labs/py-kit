@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from uppercut_media_check import Damaged, Measured, Measurement, MediaError, Report, check, probe
 from uppercut_media_check.cli import main
+from uppercut_media_check.measure import _errors
 
 from .clips import WEBM, clip, cut, ffmpeg, plain_decode_exit
 from .fake import fake_ffmpeg
@@ -52,6 +53,26 @@ def test_other_containers_cut_off_fail(tmp_path: Path, name: str, share: float) 
     ffmpeg("-i", whole, *options.get(name, ("-c", "copy")), tmp_path / name)
     assert check(tmp_path / name).passed
     assert not check(cut(tmp_path / name, share)).passed
+
+
+def test_the_one_opus_error_that_ffmpeg_8_0_logs_at_the_end_does_not_count() -> None:
+    line: str = "[opus @ 000001389fca8c40] [error] Error parsing Opus packet header.\n"
+    assert _errors(line) == ()
+    assert _errors(line * 2) == ("Error parsing Opus packet header.",)
+    other: str = "[vp9 @ 000001389fca8c40] [error] Invalid frame marker\n"
+    assert _errors(line + other) == ("Invalid frame marker",)
+
+
+def test_damaged_opus_data_in_the_middle_fails(tmp_path: Path) -> None:
+    clip(tmp_path / "a.mp4")
+    ffmpeg("-i", tmp_path / "a.mp4", *WEBM, tmp_path / "a.webm")
+    ffmpeg("-i", tmp_path / "a.webm", "-map", "0:a", "-c", "copy", tmp_path / "sound.webm")
+    assert check(tmp_path / "sound.webm").passed
+    data: bytearray = bytearray((tmp_path / "sound.webm").read_bytes())
+    middle: int = len(data) // 2
+    data[middle : middle + 400] = b"\xff" * 400
+    (tmp_path / "sound.webm").write_bytes(data)
+    assert not check(tmp_path / "sound.webm").passed
 
 
 def test_a_webm_cut_in_half_fails_although_even_xerror_exits_0(tmp_path: Path) -> None:
