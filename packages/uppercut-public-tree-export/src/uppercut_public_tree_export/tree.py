@@ -10,7 +10,7 @@ from typing import Final
 
 from uppercut_publish_scan import Repository
 
-from .config import Config, Entry, Replacement
+from .config import CONFIG_NAME, Config, Entry, Replacement
 
 LINK: Final[str] = "120000"
 SUBMODULE: Final[str] = "160000"
@@ -104,8 +104,22 @@ def _missing_slashes(entries: Iterable[Entry], paths: Iterable[str]) -> list[str
     return [f"{entry.path} is a folder; write {entry.path}/ to cover the files in it" for entry in entries if entry.path in folders]
 
 
+def _outranked(entries: Iterable[Entry], public: Iterable[str]) -> list[str]:
+    """A note for each internal pattern such as `*.env` that loses to a longer public entry, which its author may not expect."""
+    paths: tuple[str, ...] = tuple(public)
+    notes: list[str] = []
+    for entry in entries:
+        # An internal * alone means "everything else", so it is there to lose.
+        if entry.public or not entry.is_glob or not entry.path.strip("*"):
+            continue
+        lost: list[str] = [path for path in paths if fnmatch.fnmatchcase(path, entry.path)]
+        if lost:
+            notes.append(f"internal entry {entry.path} matches {len(lost)} public files, such as {lost[0]}; a longer public entry decided")
+    return notes
+
+
 def build_tree(repository: Repository, commit: str, config: Config, own_file: str | None) -> PublicTree:
-    """The public copy of a commit. `own_file` is where the settings file lies in it; it stays internal by itself."""
+    """The public copy of a commit. `own_file` is where the settings file lies in it; it and a public-tree.toml stay internal by themselves."""
     prefix: str | None = f"{config.overlay}/" if config.overlay else None
     chosen: dict[str, SourceFile] = {}
     overlay: dict[str, SourceFile] = {}
@@ -117,7 +131,8 @@ def build_tree(repository: Repository, commit: str, config: Config, own_file: st
         if prefix and file.path.startswith(prefix):
             overlay[file.path.removeprefix(prefix)] = file
             continue
-        if file.path == own_file:
+        # Also with settings from elsewhere: the committed ones list the internal files by name.
+        if file.path in (own_file, CONFIG_NAME):
             left_out.setdefault(file.path, []).append(file.path)
             continue
         entry: Entry | None = deciding_entry(config.entries, file.path)
@@ -159,5 +174,6 @@ def build_tree(repository: Repository, commit: str, config: Config, own_file: st
     if problems:
         raise NotPublishableError(problems)
     notes: list[str] = [f"{'public' if entry.public else 'internal'} entry {entry.path} matches no file" for entry in config.entries if entry not in used]
+    notes += _outranked(config.entries, sorted(chosen))
     notes += [f"[[replace]] number {number} changed nothing" for number, count in enumerate(hits, 1) if not count]
     return PublicTree(files, {name: tuple(paths) for name, paths in left_out.items()}, tuple(sorted(overlay)), replaced, tuple(notes))

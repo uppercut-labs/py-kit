@@ -8,7 +8,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -107,16 +107,51 @@ def _write(folder: Path, files: Mapping[str, PublicFile]) -> None:
             target.chmod(target.stat().st_mode | 0o111)
 
 
-def _start_from(base: Path, stage: Path) -> str:
-    """Copy the public repository's history into the stage without its files, and return its last commit."""
-    shutil.rmtree(stage)
-    _git(base, "clone", "-q", "--no-checkout", ".", str(stage))
-    _git(stage, "remote", "remove", "origin")
-    parent: str = _git(stage, "rev-parse", "--verify", "HEAD^{commit}")
-    branch: str = _git(stage, "symbolic-ref", "--short", "HEAD")
+@dataclass(frozen=True)
+class PublicHistory:
+    """The history that a new commit goes on top of."""
+
+    last_commit: str
+    is_public: bool
+    """Every commit is on the clone's remote already, so only the new one needs a scan."""
+
+
+def _public_branch(base: Path) -> str | None:
+    """The remote's `main` as the clone last saw it, or None when the clone has no remote at all."""
+    upstream: str = _git(base, "for-each-ref", "--format=%(upstream)", "refs/heads/main")
+    if upstream.startswith("refs/remotes/"):
+        return upstream
+    remotes: list[str] = _git(base, "remote").splitlines()
+    if len(remotes) > 1:
+        raise ExportError(f"{base} has several remotes; run git branch --set-upstream-to=REMOTE/main main there, to say which one is public")
+    return f"refs/remotes/{remotes[0]}/main" if remotes else None
+
+
+def _refuse_unpushed(base: Path, public: str) -> None:
+    """Stop when `main` holds commits that its remote does not: they would go out with the new one, and nothing has looked at them."""
+    if not _git(base, "for-each-ref", public):
+        raise ExportError(f"{base} does not know what is on its remote; run git fetch there")
+    unpushed: list[str] = _git(base, "log", "--format=%h %s", "refs/heads/main", f"^{public}").splitlines()
+    if unpushed:
+        raise NotPublishableError([
+            f"{base} holds commits that its remote does not have, and they would go out too; push or remove them, or run git fetch there",
+            *(f"  {line}" for line in unpushed),
+        ])
+
+
+def _start_from(base: Path, stage: Path) -> PublicHistory:
+    """Copy the history of the public repository's `main` into the stage, without its files."""
+    branch: str = _git(base, "symbolic-ref", "--short", "HEAD")
     if branch != "main":
         raise ExportError(f"{base} is on {branch}; check out main there first")
-    return parent
+    public: str | None = _public_branch(base)
+    if public is not None:
+        _refuse_unpushed(base, public)
+    shutil.rmtree(stage)
+    # Other branches, tags and loose objects of the clone may never have been public either.
+    _git(base, "clone", "-q", "--no-checkout", "--no-local", "--no-tags", "--single-branch", "--branch", "main", ".", str(stage))
+    _git(stage, "remote", "remove", "origin")
+    return PublicHistory(_git(stage, "rev-parse", "--verify", "HEAD^{commit}"), is_public=public is not None)
 
 
 def _commit(stage: Path, tree: PublicTree, settings: CommitSettings, message: str, when: int, parent: str | None) -> str:
@@ -129,7 +164,7 @@ def _commit(stage: Path, tree: PublicTree, settings: CommitSettings, message: st
     return _git(stage, "rev-parse", "HEAD")
 
 
-def _scan(request: Request, stage: Path, commit: str | None, parent: str | None) -> Report:
+def _scan(request: Request, stage: Path, commit: str | None, onto: PublicHistory | None) -> Report:
     settings: ScanSettings = request.config.scan
     words: Path | None = request.words or (request.repo / settings.words if settings.words else None)
     environment: dict[str, str] = dict(os.environ)
@@ -151,10 +186,10 @@ def _scan(request: Request, stage: Path, commit: str | None, parent: str | None)
     # A commit is scanned as git holds it, message and author included. Without one, the files are all there is.
     if commit is None:
         options.folder = [stage]
-    elif parent is None:
+    elif onto is None or not onto.is_public:
         options.history = True
     else:
-        options.range = [f"{parent}..{commit}"]
+        options.range = [f"{onto.last_commit}..{commit}"]
     return run(options, environment)
 
 
@@ -171,19 +206,23 @@ def _run_checks(checks: Sequence[str], stage: Path, scratch: Path) -> None:
         program: str | None = shutil.which(first) if first else None
         if program is None:
             raise ExportError(f"the check {check!r} cannot run: {words[0] if words else 'it'} was not found")
-        result: subprocess.CompletedProcess[str] = subprocess.run(
-            [program, *words[1:]],
-            cwd=copy,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            env={name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
-            timeout=CHECK_TIMEOUT_SECONDS,
-            check=False,
-        )
+        result: subprocess.CompletedProcess[str]
+        try:
+            result = subprocess.run(
+                [program, *words[1:]],
+                cwd=copy,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env={name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
+                timeout=CHECK_TIMEOUT_SECONDS,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise ExportError(f"the check {check!r} was stopped after {CHECK_TIMEOUT_SECONDS} seconds") from error
         if result.returncode != 0:
             raise NotPublishableError([f"the check {check!r} failed with status {result.returncode}", *result.stdout.strip().splitlines()[-40:]])
 
@@ -195,8 +234,11 @@ def _check_destination(out: Path, repo: Path) -> None:
         raise ExportError(f"{out} is inside the private repository; choose a folder outside it")
 
 
-def export(request: Request) -> Result:
-    """Make the public copy. Raises NotPublishableError with every problem, and then nothing is at the destination."""
+def export(request: Request, record: Callable[[Result], None] | None = None) -> Result:
+    """Make the public copy. Raises NotPublishableError with every problem, and then nothing is at the destination.
+
+    `record` is called once everything passed and before the copy is moved into place, so a record that fails stops the export.
+    """
     top: str = Repository(request.repo).git("rev-parse", "--show-toplevel").decode("utf-8").rstrip("\n")
     request = dataclasses.replace(request, repo=Path(top))
     settings: CommitSettings | None = request.config.commit
@@ -215,16 +257,20 @@ def export(request: Request) -> Result:
         scratch: Path = Path(folder)
         stage: Path = scratch / "tree"
         stage.mkdir()
-        parent: str | None = _start_from(request.onto.resolve(), stage) if request.onto is not None else None
+        onto: PublicHistory | None = _start_from(request.onto.resolve(), stage) if request.onto is not None else None
+        parent: str | None = onto.last_commit if onto else None
         _write(stage, tree.files)
         commit: str | None = _commit(stage, tree, settings, request.message or settings.message, when, parent) if settings else None
-        scan: Report = _scan(request, stage, commit, parent)
+        scan: Report = _scan(request, stage, commit, onto)
         if not scan.ok:
             # The commit was only made for the scan, so its name would lead nowhere.
             raise NotPublishableError([str(dataclasses.replace(finding, commit=None)) for finding in scan.findings])
         _run_checks(request.config.checks, stage, scratch)
+        result: Result = Result(source, tree, scan, commit)
+        if record is not None:
+            record(result)
         if request.out is not None:
             if request.out.exists():
                 request.out.rmdir()
             stage.rename(request.out)
-    return Result(source, tree, scan, commit)
+    return result

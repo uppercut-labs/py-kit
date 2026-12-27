@@ -82,6 +82,8 @@ git -C ../tide-clock pull --ff-only ../tide-clock-next main
 
 When several entries match a file, the one with the longest fixed start decides: `src/private/` beats `src/`. A pattern beats the folder it starts in, so `tools/*.sh` beats `tools/`. A tie stays internal.
 
+An internal pattern that starts with `*` is therefore the weakest entry: with `public = ["src/"]` and `internal = ["*.env"]`, `src/prod.env` is public. The export prints a note when that happens. Write `src/*.env` to keep it in.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -90,7 +92,7 @@ When several entries match a file, the one with the longest fixed start decides:
 | 1 | It may not go out yet: a file is in neither list, a scan or a check found something, or nothing changed since the last public commit |
 | 2 | The export could not run |
 
-After 1 or 2 there is nothing at `--out`.
+After 1 or 2 there is nothing at `--out`, also when the receipt could not be written.
 
 ## Rules it keeps
 
@@ -99,14 +101,15 @@ After 1 or 2 there is nothing at `--out`.
 - The commit has your source commit's time in UTC, so it shows no time zone, and the same source gives the same public commit.
 - Git settings, templates, hooks and signing keys of the machine are not used.
 - Links, submodules and Git LFS pointers are refused, since their content is not in the commit.
-- The settings file itself stays internal.
+- The settings file itself stays internal, and so does a `public-tree.toml` in the commit when `--config` names another file.
+- With `--onto`, a commit of the clone's `main` that its remote does not have stops the export, because it would go out unseen. It compares with what the clone last fetched. A clone with no remote has its whole history scanned.
 - Without a word list it stops. Write `words = false` if you have none.
 
 ## Limits
 
 - On Windows a check in `checks` has to start with a program. Write `sh tools/check.sh`, not `./tools/check.sh`.
 - It does not check that links between the public files still work, or that no public text names a file that was left out. A project that needs that can run it through `checks`.
-- `--onto` works on the branch `main` only.
+- `--onto` works on the branch `main` only, and copies nothing else of the clone: no tags, no other branches.
 
 ## License
 
