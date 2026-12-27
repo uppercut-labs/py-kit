@@ -32,6 +32,8 @@ NOT TRUE: render passed on commit e4b7eb84c9e9, outputs: 1, inputs not checked: 
 | 1 | A file is missing, changed or not listed, the run failed, or the code is not what was asked for | The command's own exit code |
 | 2 | No readable receipt | No receipt could be written |
 
+An `--output` that is there before the run and that the run leaves alone is still hashed, but `record` says so and names it under `details.notWritten`: a build that was up to date looks the same as one that quietly did nothing. A run that passed and left an `--output` empty gets no receipt.
+
 ## Use the library
 
 ```python
@@ -83,6 +85,7 @@ problems = verify_receipt(Path("out/receipt.json"), strict=True, require_clean=T
 | `unknown` | Git is missing, failed, or the repository has no commit | The `reason` |
 
 - The state is read before the run, so what the run writes does not make it dirty.
+- An edit that `git update-index --assume-unchanged` or `--skip-worktree` hides from `git status` counts as a change. Files that a sparse checkout left out do not.
 - `paths` limits the question to parts of the project, and is written down with the answer. Empty means all of it. A path that names nothing is an error, because Git would call it clean.
 - Two dirty runs with the same `commit`, `paths` and `digest` ran the same files.
 - `digest` is the SHA-256 of one line for each change, in the order of the paths' UTF-8 bytes: the path, a zero byte, what is there now, and a line feed. What is there now is `file:` and the SHA-256 of the content, `link:` and the SHA-256 of where a link points, `gone`, or for a repository inside this one `repository:`, its commit, `:` and either `clean` or its own digest.
@@ -100,8 +103,10 @@ problems = verify_receipt(Path("out/receipt.json"), strict=True, require_clean=T
 
 - The command is recorded as given. Pass a secret in the environment, never as an argument.
 - A receipt is not signed. It shows that files changed by accident, not that nobody rewrote both.
+- The library writes down the outputs it is given. It does not know which of them were there before the run; only `record` looks.
 - A receipt with no outputs says only that a run passed. `verify` then has no file to look at.
 - A file whose own name has a colon or a backslash cannot be an input or an output, because Windows cannot hold it.
+- Inside a submodule, an edit hidden with those two marks is not seen.
 - A change to a file's permissions makes the tree dirty but does not change the digest.
 
 ## License
