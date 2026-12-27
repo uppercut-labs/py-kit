@@ -208,6 +208,39 @@ def test_encodes_a_playable_h264_yuv420p_file(tmp_path):
     assert info["nb_read_frames"] == "12"
 
 
+def test_bt709_goes_after_the_callers_filters_and_leaves_their_colors_alone(tmp_path):
+    def command(*output_args):
+        return ffmpeg_command(tmp_path / "o.mp4", (64, 36), 30, crf=18, preset="fast", output_args=output_args)
+
+    plain = command()
+    assert plain[plain.index("-vf") + 1].startswith("scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,")
+    assert plain[plain.index("-colorspace") + 1] == "bt709"
+    flipped = command("-vf", "hflip", "-threads", "2")
+    assert flipped.count("-vf") == 1
+    assert flipped[flipped.index("-vf") + 1].startswith("hflip,scale=out_color_matrix=bt709")
+    for own in (["-filter_complex", "[0:v]hflip[v]", "-map", "[v]"], ["-colorspace", "bt2020nc"]):
+        assert command(*own)[-len(own) - 1:-1] == own
+        assert "-vf" not in command(*own)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("color", [(0, 255, 0), (255, 0, 0), (40, 90, 200), (128, 128, 128)])
+@pytest.mark.parametrize("filters", [[], ["-vf", "hflip"]])
+def test_colors_come_back_the_way_a_player_reads_hd_video(tmp_path, color, filters):
+    path = tmp_path / "c.mp4"
+    with RawVideoEncoder(path, (64, 36), 30, crf=4, preset="fast", output_args=filters) as enc:
+        for _ in range(3):
+            enc.write(Image.new("RGB", (64, 36), color))
+    decode = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path), "-frames:v", "1",
+              "-vf", "scale=in_color_matrix=bt709:in_range=tv,format=rgb24", "-f", "rawvideo", "-"]
+    first = subprocess.run(decode, check=True, capture_output=True).stdout[:3]
+    assert all(abs(seen - wanted) <= 4 for seen, wanted in zip(first, color)), (tuple(first), color)
+    probe = ["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
+             "stream=color_space,color_primaries,color_transfer,color_range", "-of", "json", str(path)]
+    stream = json.loads(subprocess.run(probe, check=True, capture_output=True).stdout)["streams"][0]
+    assert stream == {"color_range": "tv", "color_space": "bt709", "color_transfer": "bt709", "color_primaries": "bt709"}
+
+
 @needs_ffmpeg
 def test_real_ffmpeg_failure_is_reported_with_its_message(tmp_path):
     out = tmp_path / "missing-folder" / "clip.mp4"

@@ -1,6 +1,6 @@
 # uppercut-rawvideo-encoder
 
-Pipes RGB frames from a Pillow (or numpy) render into ffmpeg, which writes H.264 in yuv420p. It checks ffmpeg's exit code and raises with the end of ffmpeg's error output, so a failed encode is an exception instead of the path of a file that was never written. It also carries the two helpers render scripts keep copying: `nearest()` for whole-number pixel upscales and a cached `font()` loader.
+Pipes RGB frames from a Pillow (or numpy) render into ffmpeg, which writes H.264 in yuv420p with BT.709 colors. It checks ffmpeg's exit code and raises with the end of ffmpeg's error output, so a failed encode is an exception instead of the path of a file that was never written. It also carries the two helpers render scripts keep copying: `nearest()` for whole-number pixel upscales and a cached `font()` loader.
 
 ## Install
 
@@ -57,6 +57,8 @@ Leaving the `with` block normally finishes the file and raises `EncodeError` if 
 | `command` | The ffmpeg argument list that was run. |
 
 The command always carries `-nostdin`, so ffmpeg never reads keystrokes from the terminal, and `-y`, so an existing file is replaced. It reads `rgb24` from stdin at the rate you gave and writes `libx264` with `-pix_fmt yuv420p`.
+
+Colors are converted to BT.709, which players expect of HD video, and the file says so. On its own ffmpeg uses the older BT.601 and leaves the file untagged, so a pure green came back visibly darker or lighter; version 1.0.0 did that. A `-vf` in `output_args` keeps working: the conversion goes after your filters. When you pass `-filter_complex` or a color option such as `-colorspace`, the colors are yours to set and nothing is added.
 
 `EncodeError` has `returncode`, `stderr_tail` (the end of ffmpeg's error output) and `frames`. If ffmpeg dies while you are still writing, the next `write` raises it, instead of a bare `BrokenPipeError`. A failed encode deletes its output file.
 
