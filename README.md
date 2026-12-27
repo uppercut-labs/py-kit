@@ -44,6 +44,8 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-simulator-pool`](packages/uppercut-simulator-pool) | Lend each job on a Mac an iOS, watchOS or tvOS simulator of its own, and put it back afterwards, also after a crash (macOS) |
 | [`uppercut-skill-lint`](packages/uppercut-skill-lint) | Check folders of agent skills: front matter, limits, dead links, settings that hide a skill from the model, and plugin manifests |
 | [`uppercut-sound-effect-synth`](packages/uppercut-sound-effect-synth) | Deterministic procedural sound effects: envelopes, filtered noise, sweeps, seeded variation and WAV output |
+| [`uppercut-speech-check`](packages/uppercut-speech-check) | Check a recording of a script: missing, changed and repeated words, wrong names, clipped ends, long pauses and pace, with the lines to record again |
+| [`uppercut-speech-cut`](packages/uppercut-speech-cut) | Cut pauses, filler words, retakes and marked parts out of a talk, frame-exact and in silence, and keep its captions and chapters in time |
 | [`uppercut-speech-text`](packages/uppercut-speech-text) | Compare a script with a recogniser's transcript and tell a wrong word from another spelling, and turn written text into the line a text-to-speech voice should read |
 | [`uppercut-sqlite-backup-set`](packages/uppercut-sqlite-backup-set) | Back up a SQLite database in use: a checked copy with a checksum, a verified second copy in a folder or on an rclone remote, rotation and a safe restore |
 | [`uppercut-sqlite-schema-ladder`](packages/uppercut-sqlite-schema-ladder) | Bring an app's SQLite file to its newest schema by `user_version` in one transaction, and refuse a file from a newer build or another app |
@@ -52,6 +54,7 @@ Small, focused Python packages from Uppercut Labs. Every package is at version 1
 | [`uppercut-tailscale-serve-mac`](packages/uppercut-tailscale-serve-mac) | Add, remove and list Tailscale Serve paths on macOS and Linux, tailnet only, without disturbing other paths |
 | [`uppercut-text-replace`](packages/uppercut-text-replace) | Replace exact text in files, all or nothing: every old text must occur the expected number of times, line endings are kept, and a miss names the closest line |
 | [`uppercut-tool-events`](packages/uppercut-tool-events) | The progress lines a command-line tool prints for the app that runs it: a writer for the tool and a reader for the app |
+| [`uppercut-transcript`](packages/uppercut-transcript) | One shape for timed words and captions: read recogniser output, SRT and WebVTT, break words into captions, check them and write them |
 | [`uppercut-tts-worker`](packages/uppercut-tts-worker) | The JSON-lines protocol for a resident text-to-speech worker, a GPU lock that queues, a worker-side loop and a resumable job runner; no voice or model included |
 | [`uppercut-video-checks`](packages/uppercut-video-checks) | Find the faults of a rendered video that show between frames: jitter, stutter, one-frame spikes, ungraded first frames, blank stretches, drift against the mix and the captions, and changes outside a repair |
 | [`uppercut-voice-bed-mix`](packages/uppercut-voice-bed-mix) | Lay music and effects under a voice, with the music down before each sentence, to a measured loudness and true peak |

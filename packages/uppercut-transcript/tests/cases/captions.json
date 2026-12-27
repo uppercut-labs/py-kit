@@ -1,0 +1,72 @@
+{
+  "srt": [
+    {
+      "name": "Windows line ends, a byte order mark, tags, a digit line and blank lines with spaces",
+      "text": "\ufeff1\r\n00:00:01,000 --> 00:00:02,000\r\n<i>First</i> line\r\n2024\r\n  \r\n2\r\n00:00:02,000 --> 00:00:03,500 X1:1\r\n{\\an8}Is 1 < 2 & 3 > 2?\r\n\r\n",
+      "cues": [
+        { "start": 1000, "end": 2000, "lines": ["First line", "2024"] },
+        { "start": 2000, "end": 3500, "lines": ["Is 1 < 2 & 3 > 2?"] }
+      ]
+    },
+    { "name": "no numbers", "text": "00:00:01,000 --> 00:00:02,000\nHi\n", "cues": [{ "start": 1000, "end": 2000, "lines": ["Hi"] }] }
+  ],
+  "vtt": [
+    {
+      "name": "a header, notes, styles, names, settings, short times and escapes",
+      "text": "WEBVTT Kind: captions\nLanguage: en\n\nNOTE\n00:00.000 --> 00:01.000\n\nSTYLE\n::cue { color: red }\n\nintro\n00:01.000 --> 00:02.000 align:start position:0%\n<v Ann>Salt &amp; pepper &lt;b&gt;</v>\n\n01:00:00.000 --> 01:00:01.000\ntwo\nlines\n",
+      "cues": [
+        { "start": 1000, "end": 2000, "lines": ["Salt & pepper <b>"], "identifier": "intro" },
+        { "start": 3600000, "end": 3601000, "lines": ["two", "lines"] }
+      ]
+    },
+    {
+      "name": "rolling automatic captions, with a line that holds one space and a single word without a time",
+      "text": "WEBVTT\n\n00:00:00.160 --> 00:00:02.389 align:start\n \nhello<00:00:00.480><c> big</c><00:00:00.800><c> world</c>\n\n00:00:02.389 --> 00:00:02.399 align:start\nhello big world\n \n\n00:00:02.399 --> 00:00:04.550 align:start\nhello big world\nagain\n\n00:00:04.550 --> 00:00:04.560 align:start\nagain\n \n\n00:00:04.560 --> 00:00:06.000 align:start\nagain\nit<00:00:04.900><c> is</c>\n",
+      "cues": [
+        { "start": 160, "end": 2389, "lines": ["hello big world"] },
+        { "start": 2399, "end": 4550, "lines": ["again"] },
+        { "start": 4560, "end": 6000, "lines": ["it is"] }
+      ]
+    },
+    {
+      "name": "characters written as numbers, and marks for the direction of a text",
+      "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nIt&#8217;s &#x27;caf&#xE9;&#x27; &amp;#39; &apos;\u200e ok&lrm;\n",
+      "cues": [{ "start": 1000, "end": 2000, "lines": ["It\u2019s 'caf\u00e9' &#39; ' ok"] }]
+    },
+    {
+      "name": "the same line twice in captions that do not roll",
+      "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nNo.\n\n00:02.000 --> 00:03.000\nNo.\n",
+      "cues": [
+        { "start": 1000, "end": 2000, "lines": ["No."] },
+        { "start": 2000, "end": 3000, "lines": ["No."] }
+      ]
+    }
+  ],
+  "refusedSrt": [
+    { "name": "a time with 60 seconds", "text": "1\n00:00:60,000 --> 00:01:01,000\nHi\n", "says": "00:00:60,000" },
+    { "name": "a time that names its line", "text": "1\n00:00:01,000 --> 00:00:02,000\nHi\n\n2\n00:00:03,000 --> 00:60:00,000\nHi\n", "says": "line 6: " },
+    { "name": "text after an empty line", "text": "1\n00:00:01,000 --> 00:00:02,000\nHi\n\nthere\n", "says": "line 5" },
+    { "name": "no empty line between two captions", "text": "1\n00:00:01,000 --> 00:00:02,000\nHi\n2\n00:00:02,000 --> 00:00:03,000\nthere\n", "says": "line 5" },
+    { "name": "an end before the start", "text": "1\n00:00:02,000 --> 00:00:01,000\nHi\n", "says": "ends before it starts" }
+  ],
+  "refusedVtt": [
+    { "name": "no header", "text": "00:00:01.000 --> 00:00:02.000\nHi\n", "says": "WEBVTT" },
+    { "name": "a header that only starts the same", "text": "WEBVTTX\n\n00:00:01.000 --> 00:00:02.000\nHi\n", "says": "WEBVTT" },
+    { "name": "an empty file", "text": "", "says": "WEBVTT" }
+  ],
+  "written": {
+    "cues": [
+      { "start": 59999, "end": 60000, "lines": ["Salt & <pepper>", "", " two  lines "], "identifier": "a" },
+      { "start": 60000, "end": 61500, "lines": ["Next --> one"] }
+    ],
+    "srt": "1\n00:00:59,999 --> 00:01:00,000\nSalt & <pepper>\ntwo lines\n\n2\n00:01:00,000 --> 00:01:01,500\nNext --> one\n",
+    "vtt": "WEBVTT\n\na\n00:00:59.999 --> 00:01:00.000\nSalt &amp; &lt;pepper&gt;\ntwo lines\n\n00:01:00.000 --> 00:01:01.500\nNext --&gt; one\n"
+  },
+  "refusedCues": [
+    { "name": "none at all", "cues": [], "says": "no captions" },
+    { "name": "no text", "cues": [{ "start": 0, "end": 1, "lines": [" ", ""] }], "says": "caption 1 is empty" },
+    { "name": "no length", "cues": [{ "start": 5, "end": 5, "lines": ["a"] }], "says": "ends at or before its start" },
+    { "name": "two at once", "cues": [{ "start": 0, "end": 9, "lines": ["a"] }, { "start": 8, "end": 10, "lines": ["b"] }], "says": "starts before the one in front of it ends" },
+    { "name": "a name that would break the file", "cues": [{ "start": 0, "end": 9, "lines": ["a"], "identifier": "a\n\nb" }], "says": "identifier" }
+  ]
+}

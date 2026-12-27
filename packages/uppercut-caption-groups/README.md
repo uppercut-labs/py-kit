@@ -2,6 +2,8 @@
 
 Turns word timings into caption lines. Numbers become numerals, names stay on one line, split tokens are joined, and every line is up long enough to read. Burned captions and subtitle files come from the same lines, so they always match. Standard library only.
 
+To read or check SRT and WebVTT files, or recogniser output in many shapes, use [uppercut-transcript](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-transcript).
+
 ## Install
 
 ```sh
