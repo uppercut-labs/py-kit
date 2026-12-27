@@ -390,6 +390,10 @@ def test_the_wrong_tool_is_an_error_and_not_a_count_of_nothing(home: Path, tool:
 def test_a_file_outside_the_tools_folder_can_be_read(home: Path) -> None:
     moved: Path = Path(shutil.copy(find_sessions(["antigravity"], home=home)[0].path, home / "moved.jsonl"))
     assert session_file(moved, "antigravity").session_id == "moved"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no file here that every machine holds")
+def test_a_file_near_the_top_of_the_disk_can_be_read() -> None:
     top: SessionFile = session_file(Path("/dev/null"), "antigravity")
     assert (top.session_id, top.parent_id) == ("null", None)
 

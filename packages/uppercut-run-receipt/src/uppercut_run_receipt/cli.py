@@ -114,10 +114,12 @@ def _record(options: argparse.Namespace) -> int:
             raise ReceiptError(f"{empty[0]} holds no file, so the run wrote nothing there")
     folder: Path = options.out.parent.resolve()
     # Left by an earlier run, or up to date already. The hash is right either way, but this run did not make the file.
-    kept: list[str] = [os.path.relpath(path, folder) for path in sorted(after) if after[path] == before.get(path)]
+    kept: list[str] = [
+        Path(os.path.relpath(path, folder)).as_posix() for path in sorted(after) if after[path] == before.get(path)
+    ]
     details: dict[str, object] = {"exitCode": code}
     if kept:
-        details["notWritten"] = [Path(name).as_posix() for name in kept]
+        details["notWritten"] = kept
         more: str = f" and {len(kept) - 1} more" if len(kept) > 1 else ""
         print(f"run-receipt: this run did not write {kept[0]}{more}: there before it, unchanged", file=sys.stderr)
     receipt: Receipt = started.finish(passed=code == 0, outputs=outputs, details=details)

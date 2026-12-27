@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import io
 import shutil
+import sys
 import tarfile
 import zipfile
 import zlib
@@ -229,8 +230,9 @@ def test_a_missing_gitleaks_is_not_a_pass(project: Project, scan: Scan, words: P
 
 @pytest.mark.parametrize("target", ["--staged", "--message"])
 def test_gitleaks_alone_does_not_pass_what_it_never_reads(project: Project, scan: Scan, words: Path, tmp_path: Path, target: str) -> None:
-    program: Path = tmp_path / "gitleaks"
-    program.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    is_windows: bool = sys.platform == "win32"
+    program: Path = tmp_path / ("gitleaks.cmd" if is_windows else "gitleaks")
+    program.write_text("@exit /b 0\n" if is_windows else "#!/bin/sh\nexit 0\n", encoding="utf-8")
     program.chmod(0o755)
     project.commit("a.txt", "one\n")
     project.write("b.txt", f"token = {TOKEN}\n")
