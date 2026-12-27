@@ -122,6 +122,12 @@ def test_find_takes_the_nearest_file_at_or_above_the_start(tmp_path: Path) -> No
     assert find_env_file("shared.env", start=start) == tmp_path / "work" / "repo" / "shared.env"
 
 
+def test_find_passes_over_a_folder_of_that_name(tmp_path: Path) -> None:
+    (tmp_path / "work" / ".env").mkdir(parents=True)
+    (tmp_path / ".env").touch()
+    assert find_env_file(".env", start=tmp_path / "work") == tmp_path / ".env"
+
+
 def test_find_puts_the_override_first_and_the_places_last(tmp_path: Path) -> None:
     place: Path = tmp_path / "shared.env"
     place.touch()

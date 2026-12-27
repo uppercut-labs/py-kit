@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-env-file"
-version = "1.0.0"
+version = "1.0.1"
 description = "Read named keys from a .env file with one written rule, name every key that is missing, empty or malformed, and never put a value in an error."
 readme = "README.md"
 requires-python = ">=3.9"

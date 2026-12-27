@@ -39,7 +39,7 @@ require_keys(["PHOTO_KEY", "OTHER_KEY"], "keys.env")
 | `require_key(name, file, ...)` | One value |
 | `require_keys(names, file, ...)` | Several, by name |
 | `key_names(file)` | The names in the file, each once. Refused when a line is malformed, because the lines after it could be part of a value |
-| `find_env_file(name, ...)` | The path of the file: the variable named by `override` when it is set, then the nearest folder at or above `start`, then each of `places` |
+| `find_env_file(name, ...)` | The path of the file: the variable named by `override` when it is set, then the nearest folder at or above `start`, then each of `places`. A folder of that name, such as a Python environment called `.env`, is passed over |
 | `parse_env(text)` | Text that is already in memory. Gives `values`, `malformed` and `repeated` |
 | `EnvFileError` | Every error above |
 
