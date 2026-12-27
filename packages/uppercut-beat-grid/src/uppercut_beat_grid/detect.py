@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 from .audio import read_audio
+from .sections import tempo_sections
 
 ANALYSIS_RATE = 22050
 MIN_CONFIDENCE = 3.0
@@ -167,6 +168,34 @@ def fit_tempo(
     }
 
 
+def _onset_strength(librosa: Any, y: np.ndarray, sr: int, hop: int, block: int = 4096) -> np.ndarray:
+    """`librosa.onset.onset_strength(y, aggregate=np.median)` with the spectra computed a block at a time."""
+    n_fft = 2048
+    mel = librosa.filters.mel(sr=sr, n_fft=n_fft)
+    window = librosa.filters.get_window("hann", n_fft, fftbins=True).astype(np.float32)
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(y, n_fft // 2), n_fft)[::hop][: 1 + len(y) // hop]
+    power = np.empty((mel.shape[0], len(frames)), np.float32)
+    for a in range(0, len(frames), block):
+        power[:, a : a + block] = mel @ (np.abs(np.fft.rfft(frames[a : a + block] * window, axis=1)) ** 2).T
+    return librosa.onset.onset_strength(S=librosa.power_to_db(power), sr=sr, hop_length=hop, aggregate=np.median)
+
+
+def _tempo_estimate(librosa: Any, env: np.ndarray, sr: int, hop: int, block: int = 512) -> float:
+    """`librosa.feature.tempo` from a running mean: its tempogram takes about 5 GB for four minutes at this hop."""
+    size = int(librosa.time_to_frames(8.0, sr=sr, hop_length=hop))
+    padded = np.pad(np.asarray(env, np.float64), size // 2, mode="linear_ramp", end_values=0)
+    frames = np.lib.stride_tricks.sliding_window_view(padded, size)[: len(env)][:: max(1, round(0.1 * sr / hop))]
+    window, total = librosa.filters.get_window("hann", size, fftbins=True), np.zeros(size)
+    for a in range(0, len(frames), block):
+        spectrum = np.fft.rfft(frames[a : a + block] * window, 2 * size, axis=1)
+        similar = np.fft.irfft(np.abs(spectrum) ** 2, 2 * size, axis=1)[:, :size]
+        total += (similar / np.maximum(np.abs(similar).max(axis=1, keepdims=True), 1e-30)).sum(axis=0)
+    bpms = librosa.tempo_frequencies(size, hop_length=hop, sr=sr)
+    prior = -0.5 * np.log2(bpms / 120.0) ** 2
+    prior[: int(np.argmax(bpms < 320))] = -np.inf
+    return float(bpms[int(np.argmax(np.log1p(1e6 * total / len(frames)) + prior))])
+
+
 def fit_tempo_librosa(y: np.ndarray, sr: int, bpm_hint: float | None = None) -> tuple[dict[str, Any], np.ndarray, float]:
     """`fit_tempo` on librosa's median onset envelope and tempo estimate (needs the `librosa` extra).
 
@@ -176,8 +205,8 @@ def fit_tempo_librosa(y: np.ndarray, sr: int, bpm_hint: float | None = None) -> 
     librosa = _import_librosa()
     y = np.asarray(y, dtype=np.float32)
     hop = max(1, int(round(sr * 128 / 44100)))
-    env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop, aggregate=np.median)
-    estimate = bpm_hint or float(np.atleast_1d(librosa.feature.tempo(onset_envelope=env, sr=sr, hop_length=hop))[0])
+    env = _onset_strength(librosa, y, sr, hop)
+    estimate = bpm_hint or _tempo_estimate(librosa, env, sr, hop)
     return fit_tempo(env, hop / sr, bpm_hint, estimate), env, hop / sr
 
 
@@ -257,21 +286,36 @@ def _beat_energy(y: np.ndarray, sr: int, beats: np.ndarray) -> list[float]:
     return [round(e / peak, 3) if peak else 0.0 for e in out]
 
 
+def _section_beats(section: dict[str, float], end: float) -> np.ndarray:
+    beats = section["phase"] + np.arange(max(0, int((end - section["phase"]) / section["period"]) + 1)) * section["period"]
+    return beats[beats < end]
+
+
+def _section_drift(env: np.ndarray, hs: float, parts: list[dict[str, float]]) -> dict[str, Any]:
+    """`drift` of each section against its own grid; the spread is the widest one's."""
+    found = [(s["start"], drift(env[int(s["start"] / hs) : int(s["end"] / hs)], hs, s["period"], s["phase"] - s["start"])) for s in parts]
+    return {"window_s": found[0][1]["window_s"], "spread_ms": max(d["spread_ms"] for _, d in found),
+            "windows": [{**w, "start": round(w["start"] + at, 1)} for at, d in found for w in d["windows"]]}
+
+
 def detect(
     audio: str | Path | np.ndarray,
     sr: int | None = None,
     backend: str = "fit",
     bpm_hint: float | None = None,
     beats_per_bar: int = 4,
+    sections: bool = True,
 ) -> dict[str, Any]:
-    """Detect tempo, beats and downbeats.
+    """Detect tempo, beats and downbeats, section by section.
 
     `audio` is a file path or a mono sample array (then `sr` is required). `backend` is
     `"fit"` (NumPy), `"librosa-fit"` (the same constant fit on librosa's onset envelope, for a
     dense mix) or `"librosa"` (librosa's tracked beats, for a tempo that is not constant). Returns `{audio, duration, backend, tempo, beats,
     beats_per_bar, downbeat_phase, downbeats, energy, onsets}` plus, for the fit backend,
-    `phase`, `period`, `confidence`, `stable`, `doubled_from`, `drift` and `fit`. Times are
-    seconds. The librosa backend's tempo is the slope of its tracked beats, not librosa's own
+    `phase`, `period`, `confidence`, `stable`, `doubled_from`, `sections`, `drift` and `fit`. Times
+    are seconds. A song whose tempo changes part way (a slowed intro, a second beat) gets a grid for
+    each part: `sections` lists them as `tempo_sections` does, `beats` and `downbeats` follow them,
+    and `tempo`, `period` and `phase` are the longest one's. `sections=False` keeps one grid throughout. The librosa backend's tempo is the slope of its tracked beats, not librosa's own
     value, which comes from a fixed set of bins (143.55 for a 142.01 BPM song). The detected tempo
     can be off by a factor of two; pass `bpm_hint` to pin it.
     """
@@ -297,23 +341,29 @@ def detect(
             fit, grid_env, grid_hs = fit_tempo_librosa(y, rate, bpm_hint)
         else:
             fit, grid_env, grid_hs = fit_tempo(env, hs, bpm_hint), env, hs
-        period, phase = fit["period"], fit["phase"]
-        beats = phase + np.arange(int((duration - phase) / period) + 1) * period
-        beats = beats[beats <= duration]
-        tempo = fit["bpm"]
+        parts = tempo_sections(grid_env, grid_hs, fit) if sections and fit["stable"] else [
+            {"start": 0.0, "end": round(duration, 2), "bpm": fit["bpm"], "period": fit["period"], "phase": fit["phase"], "speed": 1.0}]
+        main = max(parts, key=lambda s: s["end"] - s["start"])
+        starts = [_section_beats(s, duration if s is parts[-1] else s["end"]) for s in parts]
+        for i in range(len(starts) - 1):  # two grids can put a beat each side of their border: keep the one that starts the new part
+            if len(starts[i + 1]):
+                starts[i] = starts[i][starts[i] < starts[i + 1][0] - 0.5 * parts[i]["period"]]
+        beats, tempo = np.concatenate(starts), main["bpm"]
         result.update(
-            {"phase": fit["phase"], "period": fit["period"], "confidence": fit["confidence"],
-             "stable": fit["stable"], "doubled_from": fit["doubled_from"],
-             "drift": drift(grid_env, grid_hs, period, phase), "fit": fit}
+            {"phase": main["phase"], "period": main["period"], "confidence": fit["confidence"],
+             "stable": fit["stable"], "doubled_from": fit["doubled_from"], "sections": parts,
+             "drift": _section_drift(grid_env, grid_hs, parts), "fit": fit}
         )
-    phase_i = pick_downbeat_phase(env, hs, beats, beats_per_bar)
+    groups = [beats] if backend == "librosa" else starts
+    phases = [pick_downbeat_phase(env, hs, g, beats_per_bar) for g in groups]
+    downbeats = np.concatenate([g[p::beats_per_bar] for g, p in zip(groups, phases)])
     result.update(
         {
             "tempo": round(float(tempo), 3),
             "beats": [round(float(b), 3) for b in beats],
             "beats_per_bar": beats_per_bar,
-            "downbeat_phase": phase_i,
-            "downbeats": [round(float(b), 3) for b in beats[phase_i::beats_per_bar]],
+            "downbeat_phase": phases[0],
+            "downbeats": [round(float(b), 3) for b in downbeats],
             "energy": _beat_energy(y, rate, beats),
             "onsets": [round(t, 3) for t in _onset_peaks(env, hs)],
         }
@@ -355,19 +405,15 @@ def grid_from_detection(result: dict[str, Any], fps: float = 60.0) -> dict[str, 
     from .grid import frame_index
 
     bpb = int(result.get("beats_per_bar", 4))
-    first = int(result.get("downbeat_phase", 0))
-    beats = []
+    ones = set(result["downbeats"])
+    is_one = [t in ones for t in result["beats"]]
+    beats, bar = [], 0
     for i, t in enumerate(result["beats"]):
-        pos = i - first
-        beats.append(
-            {
-                "i": i,
-                "t": t,
-                "bar": pos // bpb + 1,
-                "beat": pos % bpb + 1,
-                "frame": frame_index(t, fps),
-            }
-        )
+        bar += is_one[i]
+        ahead = next((n for n in range(1, bpb) if any(is_one[i + n : i + n + 1])), None)
+        since = next((n for n in range(bpb) if i - n >= 0 and is_one[i - n]), None)
+        place = 1 + since if since is not None else bpb + 1 - ahead if ahead else 1  # a pickup counts toward the bar it opens
+        beats.append({"i": i, "t": t, "bar": bar, "beat": place, "frame": frame_index(t, fps)})
     return {
         "bpm": result["tempo"],
         "seconds_per_beat": round(60.0 / result["tempo"], 6),
@@ -375,6 +421,7 @@ def grid_from_detection(result: dict[str, Any], fps: float = 60.0) -> dict[str, 
         "frames_per_beat": round(60.0 / result["tempo"] * fps, 4),
         "beats_per_bar": bpb,
         "duration": result["duration"],
+        **({"sections": result["sections"]} if "sections" in result else {}),
         "beats": beats,
         "downbeats": result["downbeats"],
     }

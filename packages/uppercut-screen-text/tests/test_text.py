@@ -76,3 +76,11 @@ def test_cap_height_and_the_punch_in_that_reaches_the_floor():
 
 def test_merge_joins_touching_windows():
     assert merge([(3, 4), (1, 2), (1.5, 2.5)]) == [[1, 2.5], [3, 4]]
+
+
+def test_a_pattern_file_saved_with_a_byte_order_mark_keeps_its_first_word(tmp_path):
+    from uppercut_screen_text import load_patterns
+
+    path = tmp_path / "privacy.txt"
+    path.write_text("Zebra Street\nSecond Name\n", encoding="utf-8-sig")
+    assert [c.name for c in load_patterns(path, private_network=False)][0] == "Zebra Street"
