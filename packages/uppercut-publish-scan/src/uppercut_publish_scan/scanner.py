@@ -198,6 +198,12 @@ class Scanner:
         self._examine(_shown(path.name), data)
         self._must_have(before, self._report.packed_files, f"{path} has no files in it")
 
+    def file(self, path: Path) -> None:
+        """One file that is released as it is, such as a script. A packed one is opened."""
+        data: bytes = path.read_bytes()
+        self._must_have(0, len(data), f"{path} is empty")
+        self._examine(_shown(path.name), data)
+
     def add(self, findings: Iterable[Finding]) -> None:
         """Add findings from another tool."""
         for finding in findings:
@@ -295,9 +301,9 @@ class Scanner:
         """A commit or tag object: who made it, and what they wrote."""
         for reading in texts(target.data):
             head, _, body = reading.text.partition("\n\n")
-            if self._rules.allowed_emails:
+            if self._rules.commit_emails:
                 for match in PERSON.finditer(head):
-                    if match.group(3).lower() not in self._rules.allowed_emails:
+                    if match.group(3).lower() not in self._rules.commit_emails:
                         detail: str = f"the {match.group(1)} email is not one of the allowed addresses"
                         self._add(Finding("commit-email", detail, self._rules.masked(label)), "", label)
                 head = PERSON.sub(r"\1 \2", head)
