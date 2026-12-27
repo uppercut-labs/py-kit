@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-media-check"
+version = "1.0.0"
+description = "Decode a finished video or audio file once and check it: cut-off or damaged data, size, frame rate, length, codecs, color tags, black or still picture, silence and loudness."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["ffmpeg", "ffprobe", "video", "audio", "quality", "blackdetect", "loudness"]
+dependencies = ["uppercut-ffmpeg-loudness>=1.0.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+  "Topic :: Multimedia :: Sound/Audio",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-media-check"
+
+[project.scripts]
+media-check = "uppercut_media_check.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_media_check"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
+
+[tool.uv.sources]
+uppercut-ffmpeg-loudness = { workspace = true }

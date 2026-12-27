@@ -357,3 +357,11 @@ def test_trim_to_video_ends_the_audio_with_the_picture(tmp_path):
     out = tmp_path / "master.mp4"
     normalize(src, out, -14.0, -1.0, mode="auto", trim_to_video=True)
     assert seconds(out, "a:0") == pytest.approx(seconds(out, "v:0"), abs=0.03)
+
+
+@needs_ffmpeg
+def test_a_file_name_outside_the_system_code_page(tmp_path):
+    src = tmp_path / "\u590f \U0001f3b5.wav"
+    _ffmpeg("-f", "lavfi", "-i", "sine=frequency=300:sample_rate=48000:duration=2", src)
+    assert measure(src).integrated < 0
+    assert normalize(src, tmp_path / "\u51ac.wav", -20.0, -1.0).after.integrated == pytest.approx(-20.0, abs=0.5)

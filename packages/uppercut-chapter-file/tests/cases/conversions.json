@@ -1,0 +1,99 @@
+{
+ "about": "Chapters from and to other forms. `text` is YouTube text or a whole description, `media` the JSON of ffprobe or yt-dlp. `chapters` is what comes out, `error` that it is refused. `youtube_text` is what the chapters make again, or null when YouTube would not show them.",
+ "cases": [
+  {
+   "name": "YouTube text, one chapter a line",
+   "text": "0:00 Intro\n0:12 Six cases, not frequency\n1:02:28 Disclosure process\n",
+   "duration_ms": 3760500,
+   "chapters": [["Intro", 0, 12000], ["Six cases, not frequency", 12000, 3748000], ["Disclosure process", 3748000, 3760500]],
+   "youtube_text": "0:00 Intro\n0:12 Six cases, not frequency\n1:02:28 Disclosure process\n"
+  },
+  {
+   "name": "leading zeros and Windows line ends",
+   "text": "00:00 Hook\r\n00:14 Rules\r\n00:41 Path\r\n",
+   "duration_ms": 60000,
+   "chapters": [["Hook", 0, 14000], ["Rules", 14000, 41000], ["Path", 41000, 60000]],
+   "youtube_text": "0:00 Hook\n0:14 Rules\n0:41 Path\n"
+  },
+  {
+   "name": "minutes that go past an hour",
+   "text": "0:00 First set\n75:30 Second set\n120:05 Encore",
+   "duration_ms": 7800000,
+   "chapters": [["First set", 0, 4530000], ["Second set", 4530000, 7205000], ["Encore", 7205000, 7800000]],
+   "youtube_text": "0:00 First set\n1:15:30 Second set\n2:00:05 Encore\n"
+  },
+  {
+   "name": "all on one line",
+   "text": "0:00 Hook | 0:10 Red | blue team | 0:20 Conflicts",
+   "duration_ms": 45000,
+   "chapters": [["Hook", 0, 10000], ["Red | blue team", 10000, 20000], ["Conflicts", 20000, 45000]],
+   "youtube_text": "0:00 Hook\n0:10 Red | blue team\n0:20 Conflicts\n"
+  },
+  {
+   "name": "inside a description, with a dash after the time",
+   "text": "How it was made.\n\nChapters:\n0:00 - Start\n0:30 - Build\n1:10 - Result\n\nMusic: \"4:33\" by nobody",
+   "duration_ms": 90000,
+   "chapters": [["Start", 0, 30000], ["Build", 30000, 70000], ["Result", 70000, 90000]],
+   "youtube_text": "0:00 Start\n0:30 Build\n1:10 Result\n"
+  },
+  {
+   "name": "YouTube would not show these: under 10 seconds each",
+   "text": "0:00 Reveal\n0:09 The full one\n0:17 Trade-down",
+   "duration_ms": 36000,
+   "chapters": [["Reveal", 0, 9000], ["The full one", 9000, 17000], ["Trade-down", 17000, 36000]],
+   "youtube_text": null
+  },
+  {
+   "name": "YouTube would not show these: two chapters",
+   "text": "0:00 One\n0:30 Two",
+   "duration_ms": 60000,
+   "chapters": [["One", 0, 30000], ["Two", 30000, 60000]],
+   "youtube_text": null
+  },
+  {
+   "name": "YouTube would not show these: the first is not at 0:00",
+   "text": "0:05 One\n0:30 Two\n1:00 Three",
+   "duration_ms": 90000,
+   "chapters": [["One", 5000, 30000], ["Two", 30000, 60000], ["Three", 60000, 90000]],
+   "youtube_text": null
+  },
+  { "name": "text without a time", "text": "No chapters: each beat is under 10 seconds.", "duration_ms": 60000, "error": true },
+  { "name": "text whose times go back", "text": "0:00 One\n1:00 Two\n0:30 Three", "duration_ms": 90000, "error": true },
+  { "name": "a time without a title would make the chapter before it too long", "text": "0:00 One\n1:00\n1:10 Three", "duration_ms": 90000, "error": true },
+  { "name": "a time with 75 seconds would too", "text": "0:00 One\n1:75 Two\n3:00 Three", "duration_ms": 240000, "error": true },
+  { "name": "a line that only looks a little like a time is passed over", "text": "16:9 and 4K\n0:00 One\n0:30 Two\n1:00 Three", "duration_ms": 90000,
+    "chapters": [["One", 0, 30000], ["Two", 30000, 60000], ["Three", 60000, 90000]], "youtube_text": "0:00 One\n0:30 Two\n1:00 Three\n" },
+  { "name": "a chapter after the end of the recording", "text": "0:00 One\n1:00 Two\n2:00 Three", "duration_ms": 90000, "error": true },
+  { "name": "minutes past 59 after hours", "text": "0:00 One\n1:75:00 Two", "duration_ms": 9000000, "error": true },
+  {
+   "name": "ffprobe: seconds as text and the title in tags",
+   "media": {
+    "format": { "duration": "180.000000" },
+    "chapters": [
+     { "id": 0, "time_base": "1/1000", "start": 0, "start_time": "0.000000", "end_time": "60.000000", "tags": { "title": "Intro" } },
+     { "start_time": "60.000000", "end_time": "150.004350", "tags": { "title": "" } },
+     { "start_time": "150.004350", "end_time": "180.000000" }
+    ]
+   },
+   "chapters": [["Intro", 0, 60000], ["Chapter 2", 60000, 150004], ["Chapter 3", 150004, 180000]],
+   "youtube_text": "0:00 Intro\n1:00 Chapter 2\n2:30 Chapter 3\n"
+  },
+  {
+   "name": "yt-dlp: seconds as numbers and a title",
+   "media": { "chapters": [{ "start_time": 0, "title": "Intro", "end_time": 47 }, { "start_time": 47.0, "title": "Conclusão", "end_time": 704.35 }] },
+   "chapters": [["Intro", 0, 47000], ["Conclusão", 47000, 704350]],
+   "youtube_text": null
+  },
+  {
+   "name": "a list without ends",
+   "media": { "chapters": [{ "start_time": 0, "title": "One" }, { "start_time": 20, "title": "Two" }, { "start_time": 40.5, "title": "Three" }] },
+   "duration_ms": 60000,
+   "chapters": [["One", 0, 20000], ["Two", 20000, 40500], ["Three", 40500, 60000]],
+   "youtube_text": "0:00 One\n0:20 Two\n0:40 Three\n"
+  },
+  { "name": "a list without ends, and nobody said how long it is", "media": { "chapters": [{ "start_time": 0, "title": "One" }] }, "error": true },
+  { "name": "a recording without chapters", "media": { "chapters": [] }, "error": true },
+  { "name": "a start that is no number", "media": { "chapters": [{ "start_time": "N/A", "end_time": "3" }] }, "error": true },
+  { "name": "an end before the start", "media": { "chapters": [{ "start_time": 9, "end_time": 3 }] }, "error": true }
+ ]
+}
