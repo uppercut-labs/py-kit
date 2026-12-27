@@ -31,4 +31,4 @@ try {
 } finally { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
 [Console]::Out.Flush()
 $e.WriteLine("$tag end $rc"); $e.Flush()
-[Environment]::Exit($rc)
+exit $rc

@@ -79,7 +79,15 @@ def test_output_is_whole_and_apart(run: Callable[..., Result]) -> None:
     )
     assert "x" * 5000 + "\n" in result.stdout
     assert result.stdout.endswith("1\n2\n3\né\n")
-    assert result.stderr == "no end"
+    # Warnings arrive on their own time, so they can stand before the other text or after it.
+    assert sorted(result.stderr.replace("no end", "").split("\n")) == ["", "WARNING: careful"]
+    assert "no end" in result.stderr
+
+
+def test_an_error_that_does_not_end_the_script_is_still_shown(run: Callable[..., Result]) -> None:
+    result: Result = run("$ErrorActionPreference = 'Continue'\nGet-Item /no/such/file\n'went on'")
+    assert (result.code, result.stdout) == (0, "went on\n")
+    assert "Cannot find path" in result.stderr
 
 
 def test_an_error_is_readable(run: Callable[..., Result]) -> None:
@@ -95,14 +103,17 @@ def test_nothing_the_script_prints_passes_for_its_end(run: Callable[..., Result]
     assert (result.code, result.stderr) == (4, "win-ssh-0123456789abcdef end 0\n")
 
 
-def test_no_script_is_left_behind(run: Callable[..., Result]) -> None:
-    # Asked for, because sshd on macOS sets TMPDIR to the user's own folder whatever its settings say.
-    temporary: Path = Path(run("[IO.Path]::GetTempPath()").stdout.strip())
-    before: set[Path] = set(temporary.glob("win-ssh-*"))
-    during: Result = run("(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'win-ssh-*').Name")
-    # Scripts that other tests cut off can still be there.
-    assert len(set(during.stdout.split()) - {path.name for path in before}) == 1
-    assert set(temporary.glob("win-ssh-*")) <= before
+@pytest.mark.parametrize(("ending", "code"), [("'done'", 0), ("exit 3", 3), ("throw 'stop'", 1)])
+def test_no_script_is_left_behind(run: Callable[..., Result], ending: str, code: int) -> None:
+    # Only this run's own file counts: a script that lost its connection leaves one, and it may go at any time.
+    # The folder is asked for, because sshd on macOS sets TMPDIR to the user's own whatever its settings say.
+    result: Result = run(f"[IO.Path]::GetTempPath(); $PSCommandPath; Test-Path -LiteralPath $PSCommandPath\n{ending}")
+    temporary, name, was_there, *_ = result.stdout.split("\n")
+    script: Path = Path(name)
+    assert (result.code, was_there) == (code, "True")
+    assert script.name.startswith("win-ssh-")
+    assert script.parent.samefile(temporary)
+    assert not script.exists()
 
 
 def test_a_script_that_ends_its_own_process_is_not_called_a_success(run: Callable[..., Result]) -> None:
