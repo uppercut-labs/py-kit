@@ -7,6 +7,7 @@ exactly as it was. The rule and its cases are shared with the TypeScript and Swi
 from __future__ import annotations
 
 import sqlite3
+from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal, TypeAlias
@@ -145,10 +146,29 @@ def _run_step(connection: sqlite3.Connection, step: Step, version: int) -> None:
         )
 
 
-def _refuse_broken_references(connection: sqlite3.Connection) -> None:
-    broken: object = connection.execute("PRAGMA foreign_key_check").fetchone()
-    if broken is not None:
-        raise SchemaError("broken-references", "The schema steps left rows that point at rows that are not there")
+def _broken_references(connection: sqlite3.Connection) -> Counter[str]:
+    """How many rows of each table point at a row that is not there."""
+    cursor: sqlite3.Cursor = connection.cursor()
+    cursor.row_factory = None
+    return Counter(str(row[0]) for row in cursor.execute("PRAGMA foreign_key_check"))
+
+
+def _broken_already(connection: sqlite3.Connection) -> Counter[str]:
+    """The rows that were broken before the steps. A schema that cannot be checked yet may be what a step repairs."""
+    try:
+        return _broken_references(connection)
+    except sqlite3.Error:
+        return Counter()
+
+
+def _refuse_new_broken_references(connection: sqlite3.Connection, before: Counter[str]) -> None:
+    # A row that was broken before the climb stays as it is: the steps did not do it, and a refusal would lock its
+    # owner out for good.
+    for table, count in _broken_references(connection).items():
+        if count > before[table]:
+            raise SchemaError(
+                "broken-references", f"The schema steps left rows in {table} that point at rows that are not there"
+            )
 
 
 def _climb_locked(connection: sqlite3.Connection, ladder: Ladder) -> Climb:
@@ -157,9 +177,10 @@ def _climb_locked(connection: sqlite3.Connection, ladder: Ladder) -> Climb:
     newest: int = len(ladder.steps)
     if state.kind == "current":
         return Climb(newest, newest)
+    broken_before: Counter[str] = _broken_already(connection)
     for version, step in enumerate(ladder.steps[state.version :], start=state.version + 1):
         _run_step(connection, step, version)
-    _refuse_broken_references(connection)
+    _refuse_new_broken_references(connection, broken_before)
     connection.execute(f"PRAGMA user_version = {newest}")
     if ladder.application_id is not None:
         connection.execute(f"PRAGMA application_id = {ladder.application_id}")

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-sqlite-schema-ladder"
-version = "1.0.0"
+version = "1.0.1"
 description = "Brings an app's own SQLite file up to its newest schema by PRAGMA user_version, all steps in one transaction, and refuses a file from a newer build or from another app without touching it."
 readme = "README.md"
 requires-python = ">=3.10"
