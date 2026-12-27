@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-apple-bundle-audit"
+version = "1.0.0"
+description = "Read a built .app or .ipa and check what is really in it: Info.plist, purpose texts, privacy manifest, entitlements, profile, architectures, linked and embedded libraries, icon and private text. Needs no Mac."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["ios", "macos", "mach-o", "ipa", "entitlements", "privacy-manifest"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-apple-bundle-audit"
+
+[project.scripts]
+apple-bundle-audit = "uppercut_apple_bundle_audit.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_apple_bundle_audit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

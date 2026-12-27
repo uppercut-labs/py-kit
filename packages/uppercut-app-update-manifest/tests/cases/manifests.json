@@ -1,0 +1,4604 @@
+{
+  "about": "What a reader makes of a manifest. `text` is the file as it is, `manifest` the file as JSON. In the names, what stands before the colon is an older shape.",
+  "cases": [
+    {
+      "name": "one Android file beside the manifest",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "two desktop files, by path and by full address",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "2.0.0-beta.2",
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "windows-x64",
+            "name": "Notes-2.0.0-beta.2.exe",
+            "url": "/download/2.0.0-beta.2/Notes-2.0.0-beta.2.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "10.0.19041"
+          },
+          {
+            "target": "macos-arm64",
+            "name": "Notes-2.0.0-beta.2.dmg",
+            "url": "https://get.example.com/other/Notes-2.0.0-beta.2.dmg",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "13.0"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "2.0.0-beta.2",
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "windows-x64",
+              "name": "Notes-2.0.0-beta.2.exe",
+              "url": "https://get.example.com/download/2.0.0-beta.2/Notes-2.0.0-beta.2.exe",
+              "size": 90000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "10.0.19041"
+            },
+            {
+              "target": "macos-arm64",
+              "name": "Notes-2.0.0-beta.2.dmg",
+              "url": "https://get.example.com/other/Notes-2.0.0-beta.2.dmg",
+              "size": 80000000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+              "min_system": "13.0"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a released date with no time",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "only what a reader needs",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "version": "1.4.0",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "version": "1.4.0",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a page and no files",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": []
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": []
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a file with no address, because there is a page",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "unknown fields are passed over",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "colour": "blue"
+          }
+        ],
+        "mood": "good"
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a digest in capitals, a certificate with colons",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+            "min_system": "26",
+            "signer_sha256": "FE:DC:BA:98:76:54:32:10:FE:DC:BA:98:76:54:32:10:FE:DC:BA:98:76:54:32:10:FE:DC:BA:98:76:54:32:10"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a size written as 18400000.0",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000.0,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "empty notes are no notes",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a file on another host the app allows",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "allow": [
+        "https://files.example.net/r/"
+      ],
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://files.example.net/r/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://files.example.net/r/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a manifest on this computer",
+      "app": "com.example.radio",
+      "manifest_url": "http://127.0.0.1:8080/update.json?x=1",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "http://127.0.0.1:8080/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a manifest at the root",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/latest",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "the highest version code",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 2100000000,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 2100000000,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "another app",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.tv",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "app",
+        "where": "app"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "no app",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "app"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a newer format",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/2",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "format",
+        "where": "format"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a format that is a number",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": 1,
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "format",
+        "where": "format"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "an envelope with a line break in its name",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "a\n-envelope/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "format",
+        "where": "format"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "no version",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version of two numbers",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version with a v",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "v1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version with a space",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0 ",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version with a leading zero",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.04.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version ending in a line break",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0\n",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version that is a number",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": 1.4,
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "version code 0",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 0,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version code Android does not take",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 2100000001,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version code as text",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": "14",
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "version code true",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": true,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version code with a fraction",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14.5,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a version code of null",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": null,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a release time in another zone",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00-06:00",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "released"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "notes that are a list",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": [
+          "one"
+        ],
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "notes"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a page that is not https",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "http://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "page"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a page that runs a script",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "javascript:alert(1)",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "page"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a page with a user name in front of the host",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com@evil.example/",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "page"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "notes at an address with a space",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ],
+        "notes_url": "https://example.com/a b"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "notes_url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a page at an address with a letter outside ASCII",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/caf\u00e9",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "page"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a page at an address with a control character",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/\u001f",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "page"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "no list of files",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "files as an object",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": {}
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a file that is text",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          "radio.apk"
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0]"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "no files and no page",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "files": []
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a file with no address and no page",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0]"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "65 files",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "linux-0",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-1",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-2",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-3",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-4",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-5",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-6",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-7",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-8",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-9",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-10",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-11",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-12",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-13",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-14",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-15",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-16",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-17",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-18",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-19",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-20",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-21",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-22",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-23",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-24",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-25",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-26",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-27",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-28",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-29",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-30",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-31",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-32",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-33",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-34",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-35",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-36",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-37",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-38",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-39",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-40",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-41",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-42",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-43",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-44",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-45",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-46",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-47",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-48",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-49",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-50",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-51",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-52",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-53",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-54",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-55",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-56",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-57",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-58",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-59",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-60",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-61",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-62",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-63",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-64",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "two files for one target",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "twice",
+        "where": "files[1].target"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a target with a space",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "windows x64",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].target"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a name that leaves the folder",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "../radio.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].name"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a name with two dots in a row",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio..apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].name"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a hidden name",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": ".radio.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].name"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "size 0",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 0,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].size"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a size as text",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": "18400000",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].size"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a size past what a number holds",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 9007199254740993,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].size"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a file over the app's own limit",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "max_file_bytes": 18399999,
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].size"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a short digest",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "00",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].sha256"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a digest with another letter",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "g123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].sha256"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "no digest",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].sha256"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a certificate that is empty",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": ""
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].signer_sha256"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a minimum system that is a number",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": 26,
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].min_system"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a minimum system in words",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "Windows 10",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files[0].min_system"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a file on another host",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://evil.example/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "an address with no scheme",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "//evil.example/radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a host that begins like the allowed one",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com.evil.example/radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a user name in front of the host",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com@evil.example/radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "an address that climbs out",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "../radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a dot folder in a full address",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/a/../radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "an escaped address",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "/a/%2e%2e/radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "an address with a query",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "/radio.apk?x=1",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a backslash in an address",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "\\\\evil.example\\radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a file address over plain http",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "http://get.example.com/radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "a file address ending in a slash",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "/radio/",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "an address with a line break",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "/radio.apk\n",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "a file on the reader's own disk",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "file:///radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": false
+    },
+    {
+      "name": "an address over http that the app allows on another computer",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "allow": [
+        "http://get.example.com/"
+      ],
+      "manifest": {
+        "format": "app-update/1",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "http://get.example.com/radio.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "files[0].url"
+      },
+      "fits_json_schema": true
+    },
+    {
+      "name": "empty text",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a page of HTML",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "<!doctype html><title>Sign in</title>",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "cut off in the middle",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"notes\": \"Plays again after a call.\", \"page\": \"h",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a list",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "[]",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "null",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "null",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "names without quotes",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{format: \"app-update/1\"}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a comma after the last field",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"version\": \"1.4.0\",}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "text after the end",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"version\": \"1.4.0\"} x",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a number that is NaN",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"version\": \"1.4.0\", \"size\": NaN}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a bare word",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"version\": \"1.4.0\", \"size\": big}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a byte order mark",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "\ufeff{\"version\": \"1.4.0\"}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a bare tab inside a text",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"notes\": \"Plays\tagain\", \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "half of a character",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"notes\": \"Plays \\ud83d again\", \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "half of a character in the name of an unknown field",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"\\udc00\": 1, \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a number past what a double holds, in an unknown field",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"later\": 1e400, \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a whole number of 400 digits, in an unknown field",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"later\": 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111, \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "a word that is none, under a field that comes again",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"notes\": 1e, \"notes\": \"Plays again after a call.\", \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "nested 65 deep",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"later\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]], \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "refused",
+        "rule": "not-json",
+        "where": ""
+      }
+    },
+    {
+      "name": "nested 64 deep",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 14, \"released\": \"2026-12-15T18:00:00Z\", \"later\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]], \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "numbers with an exponent, and one that is whole as a double",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{\"format\": \"app-update/1\", \"app\": \"com.example.radio\", \"channel\": \"stable\", \"version\": \"1.4.0\", \"version_code\": 1.4e0001, \"released\": \"2026-12-15T18:00:00Z\", \"notes\": \"Plays again after a call.\", \"page\": \"https://example.com/radio\", \"files\": [{\"target\": \"android\", \"name\": \"radio-1.4.0.apk\", \"url\": \"radio-1.4.0.apk\", \"size\": 18400000.0000000000000001, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"min_system\": \"26\", \"signer_sha256\": \"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\"}]}",
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "app-update",
+          "app": "com.example.radio",
+          "channel": "stable",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "notes": "Plays again after a call.",
+          "page": "https://example.com/radio",
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-1.4.0.apk",
+              "url": "https://get.example.com/radio/radio-1.4.0.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "min_system": "26",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty object",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "text": "{}",
+      "expect": {
+        "kind": "refused",
+        "rule": "unknown-shape",
+        "where": ""
+      }
+    },
+    {
+      "name": "some other object",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "tag_name": "v1.4.0"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "unknown-shape",
+        "where": ""
+      }
+    },
+    {
+      "name": "files-map: every target of a release",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes": "https://example.com/notes/1.4.0",
+        "download": "https://example.com/download",
+        "files": {
+          "android": {
+            "name": "studio-1.4.0.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 30000000
+          },
+          "linux-x64-deb": {
+            "name": "studio_1.4.0_amd64.deb",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "size": 80000000
+          },
+          "windows-x64": {
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 90000000
+          }
+        }
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "files-map",
+          "version": "1.4.0",
+          "released": "2026-12-15",
+          "notes_url": "https://example.com/notes/1.4.0",
+          "page": "https://example.com/download",
+          "files": [
+            {
+              "target": "android",
+              "name": "studio-1.4.0.apk",
+              "size": 30000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            },
+            {
+              "target": "linux-x64-deb",
+              "name": "studio_1.4.0_amd64.deb",
+              "size": 80000000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            },
+            {
+              "target": "windows-x64",
+              "name": "Studio-1.4.0-windows-x64.exe",
+              "size": 90000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "files-map: the targets in another order",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes": "https://example.com/notes/1.4.0",
+        "download": "https://example.com/download",
+        "files": {
+          "windows-x64": {
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 90000000
+          },
+          "linux-x64-deb": {
+            "name": "studio_1.4.0_amd64.deb",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "size": 80000000
+          },
+          "android": {
+            "name": "studio-1.4.0.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 30000000
+          }
+        }
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "files-map",
+          "version": "1.4.0",
+          "released": "2026-12-15",
+          "notes_url": "https://example.com/notes/1.4.0",
+          "page": "https://example.com/download",
+          "files": [
+            {
+              "target": "android",
+              "name": "studio-1.4.0.apk",
+              "size": 30000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            },
+            {
+              "target": "linux-x64-deb",
+              "name": "studio_1.4.0_amd64.deb",
+              "size": 80000000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            },
+            {
+              "target": "windows-x64",
+              "name": "Studio-1.4.0-windows-x64.exe",
+              "size": 90000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "files-map: before any file is up",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes": "https://example.com/notes/1.4.0",
+        "download": "https://example.com/download"
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "files-map",
+          "version": "1.4.0",
+          "released": "2026-12-15",
+          "notes_url": "https://example.com/notes/1.4.0",
+          "page": "https://example.com/download",
+          "files": []
+        }
+      }
+    },
+    {
+      "name": "files-map: notes in words",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes": "Faster exports.",
+        "download": "https://example.com/download",
+        "files": {
+          "android": {
+            "name": "studio-1.4.0.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 30000000
+          },
+          "linux-x64-deb": {
+            "name": "studio_1.4.0_amd64.deb",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "size": 80000000
+          },
+          "windows-x64": {
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 90000000
+          }
+        }
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "files-map",
+          "version": "1.4.0",
+          "released": "2026-12-15",
+          "page": "https://example.com/download",
+          "files": [
+            {
+              "target": "android",
+              "name": "studio-1.4.0.apk",
+              "size": 30000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            },
+            {
+              "target": "linux-x64-deb",
+              "name": "studio_1.4.0_amd64.deb",
+              "size": 80000000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            },
+            {
+              "target": "windows-x64",
+              "name": "Studio-1.4.0-windows-x64.exe",
+              "size": 90000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ],
+          "notes": "Faster exports."
+        }
+      }
+    },
+    {
+      "name": "files-map: a digest that is not one",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes": "https://example.com/notes/1.4.0",
+        "download": "https://example.com/download",
+        "files": {
+          "android": {
+            "name": "studio-1.4.0.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 30000000
+          },
+          "linux-x64-deb": {
+            "name": "studio_1.4.0_amd64.deb",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "size": 80000000
+          },
+          "windows-x64": {
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "sha256": "00",
+            "size": 1
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "files.windows-x64.sha256"
+      }
+    },
+    {
+      "name": "files-map: a version in words",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "next",
+        "released": "2026-12-15",
+        "notes": "https://example.com/notes/1.4.0",
+        "download": "https://example.com/download",
+        "files": {
+          "android": {
+            "name": "studio-1.4.0.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 30000000
+          },
+          "linux-x64-deb": {
+            "name": "studio_1.4.0_amd64.deb",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "size": 80000000
+          },
+          "windows-x64": {
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 90000000
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version"
+      }
+    },
+    {
+      "name": "files-map: a page over http",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes": "https://example.com/notes/1.4.0",
+        "download": "http://example.com/download",
+        "files": {
+          "android": {
+            "name": "studio-1.4.0.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 30000000
+          },
+          "linux-x64-deb": {
+            "name": "studio_1.4.0_amd64.deb",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "size": 80000000
+          },
+          "windows-x64": {
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 90000000
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "download"
+      }
+    },
+    {
+      "name": "apps-map: one app of two",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "allow": [
+        "https://get.example.com/apk/"
+      ],
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "apps-map",
+          "app": "com.example.radio",
+          "version": "1.4",
+          "version_code": 14,
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-14.apk",
+              "url": "https://get.example.com/apk/radio-14.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "apps-map: no entry for this app",
+      "app": "com.example.clock",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "none"
+      }
+    },
+    {
+      "name": "apps-map: an app named like a built-in",
+      "app": "constructor",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "none"
+      }
+    },
+    {
+      "name": "apps-map: another app's entry is broken",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "allow": [
+        "https://get.example.com/apk/"
+      ],
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": "?"
+          }
+        }
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "apps-map",
+          "app": "com.example.radio",
+          "version": "1.4",
+          "version_code": 14,
+          "files": [
+            {
+              "target": "android",
+              "name": "radio-14.apk",
+              "url": "https://get.example.com/apk/radio-14.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "apps-map: a newer schema",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "schemaVersion": 2,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "format",
+        "where": "schemaVersion"
+      }
+    },
+    {
+      "name": "apps-map: outside the allowed folder",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "allow": [
+        "https://get.example.com/apk/"
+      ],
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk-other/radio.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "apps.com.example.radio.url"
+      }
+    },
+    {
+      "name": "apps-map: no size",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": "1.4",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "apps.com.example.radio.sizeBytes"
+      }
+    },
+    {
+      "name": "apps-map: a blank version name",
+      "app": "com.example.radio",
+      "manifest_url": "https://get.example.com/radio/update.json",
+      "manifest": {
+        "schemaVersion": 1,
+        "apps": {
+          "com.example.radio": {
+            "versionCode": 14,
+            "versionName": " ",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 18400000
+          },
+          "com.example.tv": {
+            "versionCode": 3,
+            "versionName": "0.3",
+            "url": "https://get.example.com/apk/tv-3.apk",
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "sizeBytes": 9
+          }
+        }
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "apps.com.example.radio.versionName"
+      }
+    },
+    {
+      "name": "hub-release: a path on the hub, a digest in capitals",
+      "app": "com.example.radio",
+      "manifest_url": "https://hub.example.net:8443/api/release",
+      "manifest": {
+        "version_code": 14,
+        "version_name": "1.4.0",
+        "sha256": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "size": 18400000,
+        "url": "/releases/14.apk",
+        "published_at": "2026-12-15T18:00:00Z"
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "hub-release",
+          "version": "1.4.0",
+          "version_code": 14,
+          "released": "2026-12-15T18:00:00Z",
+          "files": [
+            {
+              "target": "android",
+              "name": "14.apk",
+              "url": "https://hub.example.net:8443/releases/14.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "hub-release: an address with no scheme",
+      "app": "com.example.radio",
+      "manifest_url": "https://hub.example.net:8443/api/release",
+      "manifest": {
+        "version_code": 14,
+        "version_name": "1.4.0",
+        "sha256": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "size": 18400000,
+        "url": "//evil.example/14.apk",
+        "published_at": "2026-12-15T18:00:00Z"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "url"
+      }
+    },
+    {
+      "name": "hub-release: version code 0",
+      "app": "com.example.radio",
+      "manifest_url": "https://hub.example.net:8443/api/release",
+      "manifest": {
+        "version_code": 0,
+        "version_name": "1.4.0",
+        "sha256": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "size": 18400000,
+        "url": "/releases/14.apk",
+        "published_at": "2026-12-15T18:00:00Z"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "version_code"
+      }
+    },
+    {
+      "name": "hub-release: no address",
+      "app": "com.example.radio",
+      "manifest_url": "https://hub.example.net:8443/api/release",
+      "manifest": {
+        "version_code": 14,
+        "version_name": "1.4.0",
+        "sha256": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "size": 18400000,
+        "published_at": "2026-12-15T18:00:00Z"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "url"
+      }
+    },
+    {
+      "name": "feed-release: as an app gets it",
+      "app": "com.example.radio",
+      "manifest_url": "https://feed.example.net/v1/apps/radio/latest",
+      "manifest": {
+        "versionCode": 14,
+        "versionName": "1.4.0",
+        "size": 18400000,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "notes": "Plays again after a call.",
+        "downloadPath": "/v1/apps/radio/releases/14.apk"
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "feed-release",
+          "version": "1.4.0",
+          "version_code": 14,
+          "notes": "Plays again after a call.",
+          "files": [
+            {
+              "target": "android",
+              "name": "14.apk",
+              "url": "https://feed.example.net/v1/apps/radio/releases/14.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "feed-release: the stored copy, with the app and the certificate",
+      "app": "com.example.radio",
+      "manifest_url": "https://feed.example.net/v1/apps/radio/latest",
+      "manifest": {
+        "versionCode": 14,
+        "versionName": "1.4.0",
+        "size": 18400000,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "notes": "Plays again after a call.",
+        "downloadPath": "/v1/apps/radio/releases/14.apk",
+        "appId": "radio",
+        "packageName": "com.example.radio",
+        "certSha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+        "publishedAt": "2026-12-15T18:00:00.000Z"
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "feed-release",
+          "version": "1.4.0",
+          "version_code": 14,
+          "notes": "Plays again after a call.",
+          "files": [
+            {
+              "target": "android",
+              "name": "14.apk",
+              "url": "https://feed.example.net/v1/apps/radio/releases/14.apk",
+              "size": 18400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            }
+          ],
+          "app": "com.example.radio",
+          "released": "2026-12-15T18:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "feed-release: the stored copy of another app",
+      "app": "com.example.radio",
+      "manifest_url": "https://feed.example.net/v1/apps/radio/latest",
+      "manifest": {
+        "versionCode": 14,
+        "versionName": "1.4.0",
+        "size": 18400000,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "notes": "Plays again after a call.",
+        "downloadPath": "/v1/apps/radio/releases/14.apk",
+        "appId": "tv",
+        "packageName": "com.example.tv",
+        "certSha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+        "publishedAt": "2026-12-15T18:00:00.000Z"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "app",
+        "where": "appId"
+      }
+    },
+    {
+      "name": "feed-release: another host",
+      "app": "com.example.radio",
+      "manifest_url": "https://feed.example.net/v1/apps/radio/latest",
+      "manifest": {
+        "versionCode": 14,
+        "versionName": "1.4.0",
+        "size": 18400000,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "notes": "Plays again after a call.",
+        "downloadPath": "https://evil.example/14.apk"
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "address",
+        "where": "downloadPath"
+      }
+    },
+    {
+      "name": "product-release: every kind of file",
+      "app": "Notes",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release/1",
+        "product": "Notes",
+        "channel": "stable",
+        "version": "1.4.0",
+        "published_at": "2026-12-15T18:00:00Z",
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifacts": [
+          {
+            "target": "win32-x64",
+            "kind": "windows-portable",
+            "file": "Notes-1.4.0-win32-x64.zip",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-deb",
+            "file": "notes_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-portable",
+            "file": "Notes-1.4.0-linux-x64.tar.gz",
+            "size": 81000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "darwin-arm64",
+            "kind": "macos-app",
+            "file": "Notes-1.4.0-darwin-arm64.zip",
+            "size": 85000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "node",
+            "kind": "cli",
+            "file": "notes-cli-1.4.0.tgz",
+            "size": 400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "update",
+        "update": {
+          "shape": "product-release",
+          "app": "Notes",
+          "channel": "stable",
+          "version": "1.4.0",
+          "released": "2026-12-15T18:00:00Z",
+          "files": [
+            {
+              "target": "windows-x64-portable",
+              "name": "Notes-1.4.0-win32-x64.zip",
+              "size": 90000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            },
+            {
+              "target": "linux-x64-deb",
+              "name": "notes_1.4.0_amd64.deb",
+              "size": 80000000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            },
+            {
+              "target": "linux-x64-portable",
+              "name": "Notes-1.4.0-linux-x64.tar.gz",
+              "size": 81000000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            },
+            {
+              "target": "macos-arm64-app",
+              "name": "Notes-1.4.0-darwin-arm64.zip",
+              "size": 85000000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            },
+            {
+              "target": "node-cli",
+              "name": "notes-cli-1.4.0.tgz",
+              "size": 400000,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "product-release: a file with no kind",
+      "app": "Notes",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release/1",
+        "product": "Notes",
+        "channel": "stable",
+        "version": "1.4.0",
+        "published_at": "2026-12-15T18:00:00Z",
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifacts": [
+          {
+            "target": "win32-x64",
+            "file": "Notes-1.4.0-win32-x64.zip",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-deb",
+            "file": "notes_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-portable",
+            "file": "Notes-1.4.0-linux-x64.tar.gz",
+            "size": 81000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "darwin-arm64",
+            "kind": "macos-app",
+            "file": "Notes-1.4.0-darwin-arm64.zip",
+            "size": 85000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "node",
+            "kind": "cli",
+            "file": "notes-cli-1.4.0.tgz",
+            "size": 400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "artifacts[0].target"
+      }
+    },
+    {
+      "name": "product-release: a kind that is a number",
+      "app": "Notes",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release/1",
+        "product": "Notes",
+        "channel": "stable",
+        "version": "1.4.0",
+        "published_at": "2026-12-15T18:00:00Z",
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifacts": [
+          {
+            "target": "win32-x64",
+            "kind": 7,
+            "file": "Notes-1.4.0-win32-x64.zip",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-deb",
+            "file": "notes_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-portable",
+            "file": "Notes-1.4.0-linux-x64.tar.gz",
+            "size": 81000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "darwin-arm64",
+            "kind": "macos-app",
+            "file": "Notes-1.4.0-darwin-arm64.zip",
+            "size": 85000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "node",
+            "kind": "cli",
+            "file": "notes-cli-1.4.0.tgz",
+            "size": 400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "artifacts[0].target"
+      }
+    },
+    {
+      "name": "product-release: a file with no target",
+      "app": "Notes",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release/1",
+        "product": "Notes",
+        "channel": "stable",
+        "version": "1.4.0",
+        "published_at": "2026-12-15T18:00:00Z",
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifacts": [
+          {
+            "kind": "windows-portable",
+            "file": "Notes-1.4.0-win32-x64.zip",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-deb",
+            "file": "notes_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-portable",
+            "file": "Notes-1.4.0-linux-x64.tar.gz",
+            "size": 81000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "darwin-arm64",
+            "kind": "macos-app",
+            "file": "Notes-1.4.0-darwin-arm64.zip",
+            "size": 85000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "node",
+            "kind": "cli",
+            "file": "notes-cli-1.4.0.tgz",
+            "size": 400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "artifacts[0].target"
+      }
+    },
+    {
+      "name": "product-release: another product",
+      "app": "Radio",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release/1",
+        "product": "Notes",
+        "channel": "stable",
+        "version": "1.4.0",
+        "published_at": "2026-12-15T18:00:00Z",
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifacts": [
+          {
+            "target": "win32-x64",
+            "kind": "windows-portable",
+            "file": "Notes-1.4.0-win32-x64.zip",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-deb",
+            "file": "notes_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-portable",
+            "file": "Notes-1.4.0-linux-x64.tar.gz",
+            "size": 81000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "darwin-arm64",
+            "kind": "macos-app",
+            "file": "Notes-1.4.0-darwin-arm64.zip",
+            "size": 85000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "node",
+            "kind": "cli",
+            "file": "notes-cli-1.4.0.tgz",
+            "size": 400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "app",
+        "where": "product"
+      }
+    },
+    {
+      "name": "product-release: a name that leaves the folder",
+      "app": "Notes",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release/1",
+        "product": "Notes",
+        "channel": "stable",
+        "version": "1.4.0",
+        "published_at": "2026-12-15T18:00:00Z",
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifacts": [
+          {
+            "target": "win32-x64",
+            "kind": "windows-portable",
+            "file": "../Notes.zip",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-deb",
+            "file": "notes_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "linux-x64",
+            "kind": "linux-portable",
+            "file": "Notes-1.4.0-linux-x64.tar.gz",
+            "size": 81000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "darwin-arm64",
+            "kind": "macos-app",
+            "file": "Notes-1.4.0-darwin-arm64.zip",
+            "size": 85000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "node",
+            "kind": "cli",
+            "file": "notes-cli-1.4.0.tgz",
+            "size": 400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "field",
+        "where": "artifacts[0].file"
+      }
+    },
+    {
+      "name": "a signed envelope that was not opened",
+      "app": "Notes",
+      "manifest_url": "https://notes.example.com/v1/releases/stable",
+      "manifest": {
+        "format": "notes-release-envelope/1",
+        "key_id": "ed25519:0123456789abcdef",
+        "payload": "e30=",
+        "signature": "AA=="
+      },
+      "expect": {
+        "kind": "refused",
+        "rule": "signed",
+        "where": "format"
+      }
+    }
+  ]
+}

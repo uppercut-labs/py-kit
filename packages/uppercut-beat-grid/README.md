@@ -2,6 +2,8 @@
 
 Detects tempo, beats and downbeats in audio and writes them as a JSON beat grid with a frame index for every beat. It also checks or snaps cut times to a grid, and renders a synthesized music bed at an exact tempo together with the grid it was built on, so cuts can land on beats with no detection error. The grid data model, alignment and bed synthesis use only NumPy. WAV files load with the standard library; other formats need the `audio` extra, and the optional `librosa` extra adds librosa's beat tracker as a second detection backend.
 
+To lay a finished bed under a voice, use [uppercut-voice-bed-mix](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-voice-bed-mix).
+
 ## Install
 
 ```sh

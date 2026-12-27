@@ -2,6 +2,8 @@
 
 Measures integrated loudness (LUFS), loudness range and true peak of an audio or video file with ffmpeg's `ebur128` filter, plans a gain against a loudness target and a true-peak ceiling, and writes a normalized copy. It uses only the Python standard library and an `ffmpeg` binary on `PATH`. Parsing of ffmpeg output and filter-string building are pure functions you can test without ffmpeg.
 
+To mix music and effects under a voice, use [uppercut-voice-bed-mix](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-voice-bed-mix). To check a finished file for damage and wrong facts as well as loudness, use [uppercut-media-check](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-media-check).
+
 ## Install
 
 ```sh

@@ -224,7 +224,8 @@ def _require_ffmpeg() -> str:
 
 
 def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, capture_output=True, text=True, check=False)
+    # ffmpeg writes UTF-8 on every system. Read as a Windows code page, a file name in its log would end the run.
+    return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
 
 def measure(path: str | Path, audio_stream: int = 0) -> Measure:

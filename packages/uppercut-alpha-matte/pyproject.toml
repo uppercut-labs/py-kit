@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-alpha-matte"
+version = "1.0.0"
+description = "Pull real transparency from renders over flat backgrounds, or from one key color, and write it as ProRes 4444, VP9, FFV1 or PNG with the alpha checked."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["alpha", "matte", "chroma-key", "prores", "vp9", "ffmpeg", "transparency"]
+dependencies = ["numpy>=1.26", "Pillow>=10.1", "uppercut-rawvideo-decoder>=1.0.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-alpha-matte"
+
+[project.scripts]
+alpha-matte = "uppercut_alpha_matte.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_alpha_matte"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
+
+[tool.uv.sources]
+uppercut-rawvideo-decoder = { workspace = true }
