@@ -253,6 +253,19 @@ def test_host_errors_requeue_and_drop_a_dead_worker(run):
     assert summary(cfg)["passed"] == 3
 
 
+def test_a_live_worker_waits_for_the_piece_a_dying_one_holds(run):
+    cfg = run(n=1, workers=[Worker("dying", "m"), Worker("live", "m")])
+
+    def runner(call):
+        if call.worker.host == "dying":
+            time.sleep(0.3)  # long enough for the other worker to find nothing to do
+            raise HostError("connection refused")
+        return "ok"
+
+    assert run_wave(cfg, runner) == 0
+    assert summary(cfg)["passed"] == 1
+
+
 def test_every_worker_dead_leaves_pieces_remaining(run):
     cfg = run(n=6, workers=[Worker("dead", "m")])
 

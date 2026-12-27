@@ -4,11 +4,13 @@ import ensurepip
 import io
 import json
 import os
+import signal
 import sys
 import zipfile
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import FrameType
 from typing import Final
 
 import pytest
@@ -67,6 +69,17 @@ def write_launcher(path: Path) -> Path:
     program: Path = path.with_suffix(".exe")
     program.write_bytes(stub + f'#!"{sys.executable}"\r\n'.encode() + script.getvalue())
     return program
+
+
+@pytest.fixture(autouse=True)
+def hangup_is_heard() -> Iterator[None]:
+    """A shell without a terminal can start everything with SIGHUP ignored, and every child inherits that."""
+    if sys.platform == "win32":
+        yield
+        return
+    before: signal.Handlers | int | Callable[[int, FrameType | None], object] | None = signal.signal(signal.SIGHUP, signal.SIG_DFL)
+    yield
+    signal.signal(signal.SIGHUP, before)
 
 
 @pytest.fixture
