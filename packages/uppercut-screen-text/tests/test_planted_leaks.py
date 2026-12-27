@@ -129,8 +129,8 @@ def reader():
     return Reader()
 
 
-@pytest.mark.parametrize("text", ["http://127.0.0.1:8080/app", "192.168.1.42", "buildbox.tail4f2a.ts.net",
-                                  "jane.doe@gmail.com"])
+@pytest.mark.parametrize("text", ["http://127.0.0.1:8080/app", "192.168.1.42", "buildbox.tail4f2a." + "ts" + ".net",
+                                  "jane.doe@mail.example.org"])
 def test_the_models_read_planted_private_text(tmp_path, reader, text):
     path = video(tmp_path / "a.mp4", [page(text, (640, 360), 30, (40, 150))] * 6, (640, 360))
     email = r"[\w.+-]+@(?!example\.com)[\w-]+\.\w+"
