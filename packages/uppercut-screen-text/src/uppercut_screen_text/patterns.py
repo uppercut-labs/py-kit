@@ -48,7 +48,7 @@ def load_patterns(path=None, private_network: bool = True) -> List[Compiled]:
     """One expression per line; blank lines and lines starting with "#" are skipped."""
     lines: Sequence[str] = []
     if path:
-        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
     return compile_patterns((s.strip() for s in lines if s.strip() and not s.lstrip().startswith("#")),
                             private_network)
 

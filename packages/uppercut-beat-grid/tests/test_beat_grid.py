@@ -27,6 +27,7 @@ from uppercut_beat_grid import (
     save_grid,
     snap_cuts,
     snap_to_grid,
+    tempo_sections,
     variety,
     weigh_hits,
     with_half_beats,
@@ -531,3 +532,67 @@ def test_check_events_fails_a_cue_whose_peak_moved_three_frames():
     a, b = check_events(y, SR, cues)
     assert a.at == "peak" and a.ok
     assert not b.ok and b.found_t == pytest.approx(2.56, abs=0.011)
+
+
+# ---- tempo sections ------------------------------------------------------------------
+
+
+def slowed(y, speed):
+    """The same recording played at `speed`, pitch and all."""
+    return np.interp(np.arange(int(len(y) / speed)) * speed, np.arange(len(y)), y)
+
+
+@pytest.mark.parametrize("speed", [0.8, 0.84, 0.9])
+def test_a_slowed_intro_gets_its_own_grid(speed):
+    song = click_track(142.01, 60)
+    intro = slowed(song[: 14 * SR], speed)
+    r = detect(np.concatenate([intro, song]), sr=SR)
+    first, second = r["sections"]
+    assert first["bpm"] == pytest.approx(142.01 * speed, abs=0.15) and second["bpm"] == pytest.approx(142.01, abs=0.05)
+    assert first["speed"] == pytest.approx(speed, abs=0.002) and second["speed"] == 1.0
+    assert first["end"] == second["start"] == pytest.approx(14 / speed, abs=0.7)
+    assert r["tempo"] == second["bpm"] and r["drift"]["spread_ms"] < 10
+    gaps = np.diff([b for b in r["beats"] if b < 14 / speed - 1])
+    assert gaps == pytest.approx(60 / (142.01 * speed), abs=0.002)
+
+
+def test_a_slowed_outro_and_an_inserted_half_beat_are_found():
+    song = click_track(120, 60, offset=0.0)
+    r = detect(np.concatenate([song, slowed(song[: 16 * SR], 0.794)]), sr=SR)
+    assert [s["speed"] for s in r["sections"]] == [1.0, pytest.approx(0.794, abs=0.002)]
+    jumped = detect(np.concatenate([song[: 30 * SR], np.zeros(int(0.18 * SR)), song[30 * SR :]]), sr=SR)
+    assert [round(s["bpm"]) for s in jumped["sections"]] == [120, 120]
+    assert jumped["sections"][1]["start"] == pytest.approx(30, abs=0.7) and jumped["drift"]["spread_ms"] < 10
+
+
+def test_a_steady_song_is_one_section_with_the_fitted_grid():
+    r = detect(click_track(97.3, 80), sr=SR)
+    assert len(r["sections"]) == 1 and r["sections"][0]["period"] == r["fit"]["period"]
+    assert detect(np.concatenate([slowed(click_track(140, 14), 0.8), click_track(140, 50)]), sr=SR, sections=False)["sections"][0]["end"] > 60
+
+
+def test_sections_leave_no_gap_and_bars_restart_with_each(tmp_path, capsys):
+    song = click_track(142, 50, offset=0.0)
+    y = np.concatenate([slowed(song[: 14 * SR], 0.8), song])
+    env, hs = onset_envelope(y, SR)
+    parts = tempo_sections(env, hs, fit_tempo(env, hs))
+    assert parts[0]["start"] == 0 and all(a["end"] == b["start"] for a, b in zip(parts, parts[1:]))
+    grid = grid_from_detection(detect(y, sr=SR))
+    assert grid["sections"] and all(np.diff([b["t"] for b in grid["beats"]]) > 0.2)
+    inside = [b for b in grid["beats"] if b["t"] > 20]
+    assert all(b["beat"] == a["beat"] % 4 + 1 for a, b in zip(inside, inside[1:]))
+    write_wav24(tmp_path / "a.wav", np.stack([y, y], 1), SR)
+    assert cli_main(["detect", str(tmp_path / "a.wav")]) == 0
+    assert "2 tempo sections" in capsys.readouterr().out
+
+
+def test_the_block_by_block_estimate_equals_librosas():
+    librosa = pytest.importorskip("librosa")
+    from uppercut_beat_grid.detect import _onset_strength, _tempo_estimate
+
+    y = click_track(133.4, 40).astype(np.float32)
+    whole = librosa.onset.onset_strength(y=y, sr=SR, hop_length=64, aggregate=np.median)
+    blocks = _onset_strength(librosa, y, SR, 64)
+    assert np.abs(whole - blocks).max() < 1e-3 * whole.max()
+    assert _tempo_estimate(librosa, blocks, SR, 64) == pytest.approx(
+        float(np.atleast_1d(librosa.feature.tempo(onset_envelope=whole, sr=SR, hop_length=64))[0]))

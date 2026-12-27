@@ -7,6 +7,7 @@ from .detect import DRIFT_MS, detect, drift, fit_tempo, fit_tempo_librosa, grid_
 from .events import EventResult, check_events, read_events
 from .grid import beat_times, frame_index, load_grid, make_grid, save_grid, snap_to_grid, with_half_beats
 from .rhythm import HIT_WEIGHTS, metric_weight, plan_cuts, weigh_hits
+from .sections import tempo_sections
 
 __all__ = [
     "DRIFT_MS",
@@ -40,10 +41,11 @@ __all__ = [
     "save_grid",
     "snap_cuts",
     "snap_to_grid",
+    "tempo_sections",
     "variety",
     "weigh_hits",
     "with_half_beats",
     "write_bed",
     "write_wav24",
 ]
-__version__ = "1.1.0"
+__version__ = "1.2.0"

@@ -43,9 +43,10 @@ uppercut-beat-grid bed --bpm 124 --sections intro:2,build:4,drop:4,outro:2 --out
 
 | Function | What it does |
 | --- | --- |
-| `detect(audio, sr=None, backend="fit", bpm_hint=None, beats_per_bar=4)` | Tempo, beat times, downbeat phase and times, per-beat energy, onset times and drift. `audio` is a path or a mono array (with `sr`). Backend `"fit"` uses NumPy; `"librosa"` needs the extra. Detected tempo can be off by a factor of two; `bpm_hint` pins it. |
+| `detect(audio, sr=None, backend="fit", bpm_hint=None, beats_per_bar=4, sections=True)` | Tempo, beat times, downbeat phase and times, per-beat energy, onset times, tempo sections and drift. `audio` is a path or a mono array (with `sr`). Backend `"fit"` uses NumPy; `"librosa"` needs the extra. Detected tempo can be off by a factor of two; `bpm_hint` pins it. |
 | `fit_tempo(envelope, hop_seconds, bpm_hint=None, estimate_bpm=None)` | Constant-tempo and phase fit on an onset envelope: grid search over half, two thirds, one, three halves and twice the estimate, an octave prior around 120 BPM, a half-time check under 80 BPM, and a least-squares refinement. |
 | `fit_tempo_librosa(y, sr, bpm_hint=None)` | The same fit on librosa's median onset envelope, for a dense full mix; `detect(backend="librosa-fit")` uses it. |
+| `tempo_sections(envelope, hop_seconds, fit, shortest=5)` | Where the grid changes: a slowed intro or outro, an inserted beat, a second tempo. One `{start, end, bpm, period, phase, speed}` per section. `detect` uses it, so its beats follow each section; `sections=False` keeps one grid. |
 | `drift(envelope, hop_seconds, period, phase, window=10)` | Per-window offset of the onsets from the constant grid; a spread over `DRIFT_MS` (20) means the tempo moves. |
 | `chance(cuts, beats, tolerance_ms=17, half=False, search_offset=False)` | A `ChanceReport`: the real hit count against the same cut list slid against the grid. |
 | `variety(cuts)` | Coefficient of variation of shot lengths, and the number of shots. |

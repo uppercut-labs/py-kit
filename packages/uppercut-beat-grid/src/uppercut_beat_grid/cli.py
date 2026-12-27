@@ -21,6 +21,10 @@ def _read_json(path: str) -> object:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _clock(t: float) -> str:
+    return f"{int(t // 60)}:{t % 60:04.1f}"
+
+
 def _detect(args: argparse.Namespace) -> int:
     result = detect(args.audio, backend=args.backend, bpm_hint=args.bpm_hint)
     if args.backend != "librosa" and not result["stable"]:
@@ -35,13 +39,18 @@ def _detect(args: argparse.Namespace) -> int:
     )
     if result.get("doubled_from"):
         print(f"  half-time: {result['doubled_from']} BPM had onsets between its beats (--bpm-hint keeps another)")
+    parts = result.get("sections", [])
+    if len(parts) > 1:
+        print(f"{len(parts)} tempo sections, each on its own grid:")
+        for s in parts:
+            print(f"  {_clock(s['start'])} to {_clock(s['end'])}  {s['bpm']:g} BPM, {s['speed']:g}x speed")
     moved = result.get("drift") if result.get("stable") else None
     if moved:
-        print("drift against the constant grid: "
+        print("drift against the grid: "
               + ", ".join(f"{w['start']:g}s {w['offset_ms']:+.0f}" for w in moved["windows"])
               + f" ms; spread {moved['spread_ms']:g} ms")
         if moved["spread_ms"] > DRIFT_MS:
-            print(f"  DRIFT over {DRIFT_MS:g} ms: grid each steady stretch on its own")
+            print(f"  DRIFT over {DRIFT_MS:g} ms: the tempo wanders; --backend librosa follows each beat")
     if args.json:
         extra = {k: result[k] for k in ("audio", "energy", "onsets", "drift", "stable") if k in result}
         save_grid({**grid_from_detection(result, args.fps), "tempo": result["tempo"],

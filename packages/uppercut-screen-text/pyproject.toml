@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-screen-text"
-version = "1.0.0"
+version = "1.0.1"
 description = "OCR the text on video frames: fail a video when private text is readable past a cover, and measure whether screen text reads on a phone."
 readme = "README.md"
 requires-python = ">=3.10"
