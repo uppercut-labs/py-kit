@@ -126,6 +126,12 @@ def test_noise_is_not_taken_for_a_short_word_or_an_email(project: Project, scan:
     assert "2 found" in scan("--tree", "--words", words, "--preset", "emails").out
 
 
+def test_a_text_with_a_late_zero_byte_is_read_line_by_line(project: Project, scan: Scan, words: Path) -> None:
+    words.write_text("oriv\n", encoding="utf-8")
+    project.write("a.txt", b"fine\n" * 1000 + b"oriv\n\0\n")
+    assert "a.txt:1001: private-word" in scan("--tree", "--words", words).out
+
+
 # What cannot be opened
 
 
@@ -166,7 +172,7 @@ def test_an_archive_with_nothing_in_it_fails(scan: Scan, words: Path, tmp_path: 
 # gitleaks
 
 needs_gitleaks: pytest.MarkDecorator = pytest.mark.skipif(shutil.which("gitleaks") is None, reason="gitleaks is not installed")
-TOKEN: Final[str] = "gh" + "p_" + "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3gH5"
+TOKEN: Final[str] = "".join(("gh", "p_", "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3gH5"))  # with + the whole token would be in the compiled file
 
 
 @needs_gitleaks
@@ -185,6 +191,23 @@ def test_gitleaks_runs_over_the_same_files(project: Project, scan: Scan, words: 
     assert f"a.txt:2 (commit {commit[:10]}): gitleaks: github-pat" in outcome.out
     assert TOKEN not in outcome.out
     assert scan("--range", "HEAD~1..HEAD", "--words", words, "--gitleaks").code == 0
+
+
+@needs_gitleaks
+def test_gitleaks_looks_inside_a_packed_file(scan: Scan, words: Path, tmp_path: Path) -> None:
+    leak: bytes = f"\ntoken = {TOKEN}\n".encode()
+    for name, build in (("pack.tgz", tarred), ("pack.whl", zipped), ("pack.zip", zipped)):
+        path: Path = tmp_path / name
+        path.write_bytes(build({"package/a.txt": b"fine\n"}))
+        assert scan("--archive", path, "--words", words, "--gitleaks").code == 0
+        path.write_bytes(build({"package/a.txt": b"fine\n", "../out/dist/index.js": leak, "package/nul": leak}))
+        outcome: Outcome = scan("--archive", path, "--words", words, "--gitleaks")
+        assert f"{name}!../out/dist/index.js:2: gitleaks: github-pat" in outcome.out
+        assert f"{name}!package/nul:2: gitleaks: github-pat" in outcome.out
+        assert TOKEN not in outcome.out
+    script: Path = tmp_path / "tool"
+    script.write_bytes(leak)
+    assert "tool:2: gitleaks: github-pat" in scan("--file", script, "--words", words, "--gitleaks").out
 
 
 def test_a_missing_gitleaks_is_not_a_pass(project: Project, scan: Scan, words: Path) -> None:

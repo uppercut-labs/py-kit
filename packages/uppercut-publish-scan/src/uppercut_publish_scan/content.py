@@ -19,6 +19,9 @@ MAX_UNPACKED_BYTES: Final[int] = 1 << 30
 """A packed file that grows past this is reported as unread, not opened in memory."""
 
 MAX_DEPTH: Final[int] = 8
+TEXT_HEAD: Final[int] = 1 << 12
+"""A file with a zero byte only after this many bytes may be a text with a stray one, so its lines are read too."""
+
 WINDOW: Final[int] = 1 << 24
 OVERLAP: Final[int] = 1 << 12
 
@@ -94,6 +97,8 @@ def texts(data: bytes, *, beyond_ascii: bool = False) -> Iterator[Text]:
             yield Text("lines", data.decode("utf-8", "replace"))
             yield Text("lines", data.decode("latin-1"))
         return
+    if b"\0" not in data[:TEXT_HEAD]:
+        yield Text("lines", data.decode("utf-8", "replace"))
     extra: bytes = png_text(data) if data.startswith(PNG) else b""
     yield from _binary_texts(data, beyond_ascii)
     if extra:

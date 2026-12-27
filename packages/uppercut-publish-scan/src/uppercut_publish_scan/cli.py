@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
-from .gitleaks import GitleaksError, find_gitleaks, scan_commits, scan_files
+from .gitleaks import GitleaksError, find_gitleaks, scan_commits, scan_files, scan_packed
 from .gitrepo import GitError, Repository
 from .rules import PRESETS, Allowance, Preset, Rule, RulesError, RuleSet, read_allowances, read_values, read_words
 from .scanner import ALL_REFS, CutOffError, NothingExaminedError, Report, Scanner
@@ -46,6 +46,7 @@ class Options(argparse.Namespace):
     history: bool = False
     message: Path | None = None
     archive: list[Path] = field(default_factory=list)
+    file: list[Path] = field(default_factory=list)
     repo: Path = Path()
     preset: list[str] = field(default_factory=list)
     words: Path | None = None
@@ -55,6 +56,7 @@ class Options(argparse.Namespace):
     forbid_file: list[str] = field(default_factory=list)
     require: list[str] = field(default_factory=list)
     allow_email: list[str] = field(default_factory=list)
+    commit_email: list[str] = field(default_factory=list)
     allow: Path | None = None
     skip: list[str] = field(default_factory=list)
     allow_empty: bool = False
@@ -79,6 +81,7 @@ def _parser() -> argparse.ArgumentParser:
     targets.add_argument("--history", action="store_true", help="every commit, message, branch and tag")
     targets.add_argument("--message", type=Path, metavar="FILE", help="one commit message, from a commit-msg hook")
     targets.add_argument("--archive", action="append", type=Path, metavar="FILE", help="a .tgz, .whl, .tar.gz, .nupkg, .zip or other packed file")
+    targets.add_argument("--file", action="append", type=Path, metavar="FILE", help="one file that is released as it is, such as a script")
     targets.add_argument("--repo", type=Path, metavar="DIR", help="the repository for --staged, --range, --history and --message (default .)")
     rules: argparse._ArgumentGroup = parser.add_argument_group("what to look for")
     rules.add_argument("--preset", action="append", choices=tuple(PRESETS), help="a ready group of rules; repeat it for more")
@@ -88,10 +91,13 @@ def _parser() -> argparse.ArgumentParser:
     rules.add_argument("--forbid", action="append", metavar="TEXT", help="this exact text, which is printed when found")
     rules.add_argument("--forbid-file", action="append", metavar="GLOB", help="files that must not be there, such as '*.map'")
     rules.add_argument("--require", action="append", metavar="GLOB", help="a file that must be there, such as LICENSE")
-    rules.add_argument("--gitleaks", nargs="?", const="gitleaks", metavar="PATH", help="also run gitleaks over the trees, folders and commits")
+    rules.add_argument("--gitleaks", nargs="?", const="gitleaks", metavar="PATH", help="also run gitleaks over the trees, folders, commits, archives and files")
     fine: argparse._ArgumentGroup = parser.add_argument_group("what is fine")
     fine.add_argument(
         "--allow-email", action="append", metavar="ADDRESS", help=f"an address that may appear; every commit must then use one (also ${EMAILS_VARIABLE})"
+    )
+    fine.add_argument(
+        "--commit-email", action="append", metavar="ADDRESS", help="an address commits may use; every commit must use one, and files are still searched for it"
     )
     fine.add_argument("--allow", type=Path, metavar="FILE", help="lines of `<rule or *> <glob>  # reason` for findings that are fine")
     fine.add_argument("--skip", action="append", metavar="GLOB", help="files not to look at; the summary counts them")
@@ -142,7 +148,7 @@ def _plan(options: Options, environment: dict[str, str]) -> Plan:
         raise RulesError("nothing to look for: give a --preset, --words, --values-from, --forbid, --forbid-file or --gitleaks")
     emails: list[str] = _split([*options.allow_email, environment.get(EMAILS_VARIABLE, "")])
     return Plan(
-        RuleSet(rules, allowed, emails, any(preset.secret_files for preset in presets), options.forbid_file),
+        RuleSet(rules, allowed, emails, any(preset.secret_files for preset in presets), options.forbid_file, options.commit_email),
         words_file,
         tuple(read_allowances(options.allow)) if options.allow else (),
         (*options.require, *(glob for preset in presets for glob in preset.require)),
@@ -166,7 +172,7 @@ def run(options: Options, environment: dict[str, str]) -> Report:
     )
     repository: Repository = Repository(options.repo)
     ranges: list[list[str]] = [_revisions(text) for text in options.range]
-    default: bool = not (options.folder or options.staged or ranges or options.history or options.message or options.archive)
+    default: bool = not (options.folder or options.staged or ranges or options.history or options.message or options.archive or options.file)
     for folder in options.tree or ([Path()] if default else []):
         published: list[Path] = scanner.tree(folder)
         if program is not None:
@@ -189,6 +195,11 @@ def run(options: Options, environment: dict[str, str]) -> Report:
         scanner.message(repository, options.message)
     for archive in options.archive:
         scanner.archive(archive)
+    for file in options.file:
+        scanner.file(file)
+    if program is not None:
+        for packed in (*options.archive, *options.file):
+            scanner.add(scan_packed(program, packed))
     report: Report = scanner.report()
     report.notes += plan.notes
     return report

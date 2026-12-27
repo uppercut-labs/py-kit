@@ -76,6 +76,10 @@ def test_kinds_of_line(project: Project, scan: Scan, words: Path) -> None:
         (r"quills?", "quill"),
         (r"quil{2}", "qui"),
         (r"quil+x", "quil"),
+        (r"ab[0-9]{10,12}", "ab"),
+        (r"[a-z]{12}", ""),
+        (r"x{2}y{,3}z", "z"),
+        (r"a\{12\}", "a{12}"),
         (r"(?:one|two)three", "three"),
         (r"one|two", ""),
         (r"[a|b]cd", "cd"),
@@ -92,8 +96,8 @@ def test_fixed_text_is_in_every_match(pattern: str, expected: str) -> None:
 
 
 def test_an_ordinary_expression_list_finds_what_running_each_one_finds(tmp_path: Path) -> None:
-    patterns: list[str] = [r"\bmarrow\s+gate\b", r"c:\\work\\oriel", r"(?<!un)tidewick\d*", r"[a-c]\d{3}-lamp", r"sorrel(?=\.local)", r"x?yarrow"]
-    text: str = "Marrow  Gate C:\\Work\\Oriel untidewick tidewick7 b123-LAMP sorrel.local xYarrow yarrow"
+    patterns: list[str] = [r"\bmarrow\s+gate\b", r"c:\\work\\oriel", r"(?<!un)tidewick\d*", r"[a-c]\d{3}-lamp", r"ox\d{10,12}", r"sorrel(?=\.local)", r"x?yarrow"]
+    text: str = "Marrow  Gate C:\\Work\\Oriel untidewick tidewick7 b123-LAMP sorrel.local xYarrow yarrow OX12345678901"
     path: Path = tmp_path / "list"
     path.write_text("\n".join(patterns), encoding="utf-8")
     for rule, pattern in zip(read_words(path)[0], patterns, strict=True):
@@ -263,6 +267,15 @@ def test_every_commit_must_use_an_allowed_address(project: Project, scan: Scan, 
     assert "sam@example.com" not in outcome.out
     allowed: dict[str, str] = {"PUBLISH_SCAN_ALLOWED_EMAILS": "press@tidewick.io, Sam@example.com"}
     assert scan("--history", "--preset", "public-tree", env=allowed).code == 0
+
+
+def test_an_address_for_commits_is_still_looked_for_in_files(project: Project, scan: Scan, words: Path) -> None:
+    words.write_text("sam@example\n", encoding="utf-8")
+    project.commit("a.txt", "fine\n")
+    assert scan("--tree", "--history", "--words", words, "--commit-email", "Sam@example.com").code == 0
+    assert "the author email is not one" in scan("--history", "--words", words, "--commit-email", "press@tidewick.io").out
+    project.write("a.txt", "write to sam@example.com\n")
+    assert "a.txt:1: private-word" in scan("--tree", "--words", words, "--commit-email", "sam@example.com").out
 
 
 @pytest.mark.parametrize("line", ["Co-Authored-By: Someone <someone@example.com>", "\U0001f916 Generated with [a tool](https://example.com)"])

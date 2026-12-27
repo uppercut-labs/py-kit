@@ -216,6 +216,7 @@ PRESETS: Final[dict[str, Preset]] = {
 
 QUANTIFIERS: Final[str] = "*?{"
 SPECIAL: Final[str] = ".^$+*?{}[]()|\\"
+REPEAT: Final[re.Pattern[str]] = re.compile(r"\{\d*(?:,\d*)?\}")
 
 
 def _end_of_class(pattern: str, start: int) -> int:
@@ -267,6 +268,8 @@ def fixed_text(pattern: str) -> str:
             index = _end_of_group(pattern, index)
         elif char == "[":
             index = _end_of_class(pattern, index)
+        elif repeat := REPEAT.match(pattern, index):
+            index = repeat.end()
         elif char == "\\":
             escaped: str = pattern[index + 1 : index + 2]
             index += 2
@@ -473,9 +476,11 @@ class RuleSet:
         allowed_emails: Iterable[str] = (),
         secret_files: bool = False,
         forbidden_files: Iterable[str] = (),
+        commit_emails: Iterable[str] = (),
     ) -> None:
         self.rules: Final[tuple[Rule, ...]] = tuple(rules)
         self.allowed_emails: Final[frozenset[str]] = frozenset(email.strip().lower() for email in allowed_emails if email.strip())
+        self.commit_emails: Final[frozenset[str]] = self.allowed_emails | {email.strip().lower() for email in commit_emails if email.strip()}
         emails: list[re.Pattern[str]] = [re.compile(rf"(?<![\w.%+-]){re.escape(email)}(?![\w-])", re.IGNORECASE) for email in sorted(self.allowed_emails)]
         self._allowed: Final[tuple[tuple[str, re.Pattern[str]], ...]] = tuple((fixed_text(pattern.pattern), pattern) for pattern in (*allowed, *emails))
         self.secret_files: Final[bool] = secret_files

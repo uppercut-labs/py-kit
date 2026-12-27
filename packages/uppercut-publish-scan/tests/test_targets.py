@@ -27,6 +27,16 @@ def test_finds_a_word_inside_a_binary_file(project: Project, scan: Scan, words: 
         assert "logo.bin" in outcome.out
 
 
+def test_one_released_file(project: Project, scan: Scan, words: Path) -> None:
+    script: Path = project.write("tool", "echo fine\n")
+    outcome: Outcome = scan("--file", script, "--words", words)
+    assert (outcome.code, outcome.out) == (0, "publish-scan: clean (looked at 1 file)\n")
+    project.write("tool", f"echo fine\necho {WORD}\n")
+    assert "tool:2: private-word" in scan("--file", script, "--words", words).out
+    project.write("tool", "")
+    assert scan("--file", script, "--words", words).code == 2
+
+
 def test_finds_text_added_while_resolving_a_merge(project: Project, scan: Scan, words: Path) -> None:
     project.commit("a.txt", "start\n")
     project.git("checkout", "-q", "-b", "side")

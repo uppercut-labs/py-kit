@@ -62,6 +62,7 @@ Give any of these together. With none, it is `--tree .`.
 | `--history` | The same for every commit, plus tag messages and branch and tag names. The stash is left out |
 | `--message FILE` | One commit message, without git's comment lines |
 | `--archive FILE` | `.tgz`, `.whl`, `.tar.gz`, `.nupkg`, `.zip` and other packed files |
+| `--file FILE` | One file that is released as it is, such as a script |
 | `--repo DIR` | The repository for the four git targets (default: this folder) |
 
 ## What to look for
@@ -75,7 +76,7 @@ Give any of these together. With none, it is `--tree .`.
 | `--forbid TEXT` | This exact text. It is printed when found |
 | `--forbid-file GLOB` | Files that must not be there |
 | `--require GLOB` | A file that must be there. `client-bundle` requires at least one `.js` file |
-| `--gitleaks [PATH]` | Also runs [gitleaks](https://github.com/gitleaks/gitleaks), which knows many more tokens, over the trees, folders and commits |
+| `--gitleaks [PATH]` | Also runs [gitleaks](https://github.com/gitleaks/gitleaks), which knows many more tokens, over the trees, folders and commits, and over the files inside archives |
 
 Lines of the word list, all in any case:
 
@@ -92,6 +93,7 @@ Lines of the word list, all in any case:
 | Option | Meaning |
 | --- | --- |
 | `--allow-email ADDRESS` | The address may appear in files. Once one is given, every commit's author and committer must use one of them. `PUBLISH_SCAN_ALLOWED_EMAILS` takes a comma-separated list |
+| `--commit-email ADDRESS` | Every commit's author and committer must use one of these addresses or an `--allow-email` one. Files are still searched for it, so a word list that holds it finds it there |
 | `--allow FILE` | A file of `<rule or *> <glob>  # reason` lines. Those findings are counted, not reported, and a line that matches nothing is mentioned |
 | `--skip GLOB` | Files not to look at. The summary counts them |
 | `--allow-empty` | Lets a target with nothing in it pass, for a hook on a commit that only deletes files |
@@ -133,7 +135,7 @@ for finding in scanner.report().findings:
 ## Limits
 
 - Text drawn in a picture, and text inside a compressed stream of a PDF or a font, is not seen.
-- In a binary, a word under five letters and an email address are only looked for in readable text of ten characters or more, because compressed data holds four letters by chance.
+- In a binary (a file with a zero byte in its first 4 KB), a word under five letters and an email address are only looked for in readable text of ten characters or more, because compressed data holds four letters by chance.
 - UTF-16 text inside a binary is found when its letters are Latin. A UTF-16 text file has no such limit.
 - Git LFS files are read on disk by `--tree`. In history only their pointers are.
 - The rules work line by line. A name split over two lines is not found.
