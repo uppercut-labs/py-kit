@@ -2,6 +2,8 @@
 
 Pipes RGB frames from a Pillow (or numpy) render into ffmpeg, which writes H.264 in yuv420p with BT.709 colors. It checks ffmpeg's exit code and raises with the end of ffmpeg's error output, so a failed encode is an exception instead of the path of a file that was never written. It also carries the two helpers render scripts keep copying: `nearest()` for whole-number pixel upscales and a cached `font()` loader.
 
+To read frames out of a video, use [uppercut-rawvideo-decoder](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-rawvideo-decoder).
+
 ## Install
 
 ```sh

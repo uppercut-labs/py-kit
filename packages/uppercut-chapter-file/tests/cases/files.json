@@ -1,0 +1,993 @@
+{
+ "about": "The text of a file and what a reader must make of it: the chapters in milliseconds, or the rule it breaks and where. `notes` are the older forms a reader takes and a program may not write. `timeline` is what is wrong with the order and length, with `duration_ms` as the length of the recording when it is given. `fits_json_schema` is about schema/chapter-file-1.schema.json.",
+ "cases": [
+  {
+   "name": "the whole file: output, encoder, three chapters and a file name",
+   "text": "{\"$schema\": \"https://vidchopper.app/schemas/chapter-config/v1/schema.json\", \"version\": 1, \"output\": {\"folder\": \"%source%_chapters\", \"namingPattern\": \"%index% - %name%\"}, \"encoder\": {\"crf\": 20, \"cq\": 23, \"preset\": \"slow\", \"threads\": 4}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"00:00:00.000\", \"end\": \"00:01:15.500\"}, {\"name\": \"Middle\", \"start\": \"00:01:15.500\", \"end\": \"00:08:42.000\"}, {\"name\": \"Finale\", \"start\": \"00:08:42.000\", \"end\": \"00:13:05.250\", \"outputName\": \"Finale Clean\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 75500,
+     "output_name": null
+    },
+    {
+     "name": "Middle",
+     "start_ms": 75500,
+     "end_ms": 522000,
+     "output_name": null
+    },
+    {
+     "name": "Finale",
+     "start_ms": 522000,
+     "end_ms": 785250,
+     "output_name": "Finale Clean"
+    }
+   ],
+   "output": {
+    "folder": "%source%_chapters",
+    "naming_pattern": "%index% - %name%"
+   },
+   "encoder": {
+    "crf": 20,
+    "cq": 23,
+    "preset": "slow",
+    "threads": 4
+   },
+   "notes": [],
+   "duration_ms": 785250,
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a tournament export: the older schema address, whole seconds and a file name each",
+   "text": "{\"$schema\": \"https://example.com/schema.json\", \"version\": 1, \"chapters\": [{\"name\": \"One (Red/Blue) vs. Two / Three (Green/Gold)\", \"start\": \"00:00:00\", \"end\": \"00:11:53\", \"outputName\": \"EVENT-36-01-One-vs-Two-Three\"}, {\"name\": \"Four vs. Five\", \"start\": \"02:58:07\", \"end\": \"03:09:51\", \"outputName\": \"EVENT-36-16-Four-vs-Five\"}]}",
+   "chapters": [
+    {
+     "name": "One (Red/Blue) vs. Two / Three (Green/Gold)",
+     "start_ms": 0,
+     "end_ms": 713000,
+     "output_name": "EVENT-36-01-One-vs-Two-Three"
+    },
+    {
+     "name": "Four vs. Five",
+     "start_ms": 10687000,
+     "end_ms": 11391000,
+     "output_name": "EVENT-36-16-Four-vs-Five"
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "times the export writes after an import: no leading zeros and a short fraction",
+   "text": "{\"version\": 1, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:05\", \"end\": \"1:02:03.5\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 5000,
+     "end_ms": 3723500,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a clip list with gaps",
+   "text": "{\"$schema\": \"https://vidchopper.app/schemas/chapter-config/v1/schema.json\", \"version\": 1, \"chapters\": [{\"name\": \"Opening\", \"start\": \"00:00:05.000\", \"end\": \"00:00:12.500\", \"outputName\": \"S0001-M0001\"}, {\"name\": \"Opening\", \"start\": \"00:00:20.000\", \"end\": \"00:00:31.250\", \"outputName\": \"S0001-M0002\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 5000,
+     "end_ms": 12500,
+     "output_name": "S0001-M0001"
+    },
+    {
+     "name": "Opening",
+     "start_ms": 20000,
+     "end_ms": 31250,
+     "output_name": "S0001-M0002"
+    }
+   ],
+   "notes": [],
+   "duration_ms": 31250,
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "only the chapters: version and $schema may be left out",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "milliseconds as numbers",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": 1500}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 1500,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a fraction of one, two and three digits",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:01.5\", \"end\": \"0:03.25\"}, {\"name\": \"Opening\", \"start\": \"0:03.250\", \"end\": \"0:09.007\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 1500,
+     "end_ms": 3250,
+     "output_name": null
+    },
+    {
+     "name": "Opening",
+     "start_ms": 3250,
+     "end_ms": 9007,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "hours past two digits",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"99:59:59\", \"end\": \"100:00:01\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 359999000,
+     "end_ms": 360001000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a byte order mark at the start",
+   "text": "﻿{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a name that holds quotes, a path sign and Japanese",
+   "text": "{\"chapters\": [{\"name\": \"«Ready?» \\\"開幕\\\" / intro\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "«Ready?» \"開幕\" / intro",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "older form: a time as text without a colon is milliseconds",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0\", \"end\": \"90\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 90,
+     "output_name": null
+    }
+   ],
+   "notes": [
+    {
+     "rule": "milliseconds-as-text",
+     "where": "chapters[0].start"
+    },
+    {
+     "rule": "milliseconds-as-text",
+     "where": "chapters[0].end"
+    }
+   ],
+   "timeline": [
+    {
+     "rule": "too-short",
+     "chapter": 0
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: spaces around a time",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \" 0:00\", \"end\": \"1:00\\n\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "notes": [
+    {
+     "rule": "loose-time",
+     "where": "chapters[0].start"
+    },
+    {
+     "rule": "loose-time",
+     "where": "chapters[0].end"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: seconds of one digit",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:5\", \"end\": \"1:5\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 5000,
+     "end_ms": 65000,
+     "output_name": null
+    }
+   ],
+   "notes": [
+    {
+     "rule": "loose-time",
+     "where": "chapters[0].start"
+    },
+    {
+     "rule": "loose-time",
+     "where": "chapters[0].end"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: the output folder is a drive",
+   "text": "{\"output\": {\"folder\": \"D:\\\\Videos\\\\Clips\"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "output": {
+    "folder": "D:\\Videos\\Clips",
+    "naming_pattern": null
+   },
+   "notes": [
+    {
+     "rule": "output-folder",
+     "where": "output.folder"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: the output folder is a path from the root",
+   "text": "{\"output\": {\"folder\": \"/home/me/clips\"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "output": {
+    "folder": "/home/me/clips",
+    "naming_pattern": null
+   },
+   "notes": [
+    {
+     "rule": "output-folder",
+     "where": "output.folder"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: the output folder is a path",
+   "text": "{\"output\": {\"folder\": \"clips/day one\"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "output": {
+    "folder": "clips/day one",
+    "naming_pattern": null
+   },
+   "notes": [
+    {
+     "rule": "output-folder",
+     "where": "output.folder"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: the output folder is the folder above",
+   "text": "{\"output\": {\"folder\": \"..\"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "output": {
+    "folder": "..",
+    "naming_pattern": null
+   },
+   "notes": [
+    {
+     "rule": "output-folder",
+     "where": "output.folder"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a folder name with dots and spaces is one name",
+   "text": "{\"output\": {\"folder\": \"Vol. 1 ..clips\"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "output": {
+    "folder": "Vol. 1 ..clips",
+    "naming_pattern": null
+   },
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "chapters that overlap can be opened, and are reported",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}, {\"name\": \"Opening\", \"start\": \"0:59\", \"end\": \"2:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    },
+    {
+     "name": "Opening",
+     "start_ms": 59000,
+     "end_ms": 120000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [
+    {
+     "rule": "overlap",
+     "chapter": 1
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "chapters in the wrong order",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"5:00\", \"end\": \"6:00\"}, {\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 300000,
+     "end_ms": 360000,
+     "output_name": null
+    },
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [
+    {
+     "rule": "overlap",
+     "chapter": 1
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "the last chapter ends after the recording",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00.001\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 60001,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "duration_ms": 60000,
+   "timeline": [
+    {
+     "rule": "past-the-end",
+     "chapter": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a chapter of 999 ms and one of a second",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": 999}, {\"name\": \"Opening\", \"start\": 999, \"end\": 1999}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 999,
+     "output_name": null
+    },
+    {
+     "name": "Opening",
+     "start_ms": 999,
+     "end_ms": 1999,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [
+    {
+     "rule": "too-short",
+     "chapter": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "cut off in the middle",
+   "text": "{\"version\":1,\"chapters\":[{\"name\":\"Ope",
+   "error": {
+    "rule": "not-json",
+    "where": ""
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "an empty file",
+   "text": "",
+   "error": {
+    "rule": "not-json",
+    "where": ""
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a list",
+   "text": "[{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]",
+   "error": {
+    "rule": "not-an-object",
+    "where": ""
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "no chapters field",
+   "text": "{\"version\": 1, \"output\": {\"folder\": \"clips\"}}",
+   "error": {
+    "rule": "missing-field",
+    "where": "chapters"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "an empty list of chapters",
+   "text": "{\"chapters\": []}",
+   "error": {
+    "rule": "no-chapters",
+    "where": "chapters"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "chapters as an object",
+   "text": "{\"chapters\": {\"0\": {\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}}}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "chapters"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "version 2",
+   "text": "{\"version\": 2, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "version",
+    "where": "version"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "version as text",
+   "text": "{\"version\": \"1\", \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "version",
+    "where": "version"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "version true",
+   "text": "{\"version\": true, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "version",
+    "where": "version"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a field nobody knows",
+   "text": "{\"title\": \"Finals\", \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "unknown-field",
+    "where": "title"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a field nobody knows in a chapter",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}, {\"name\": \"Opening\", \"start\": \"1:00\", \"end\": \"2:00\", \"markerId\": \"m1\"}]}",
+   "error": {
+    "rule": "unknown-field",
+    "where": "chapters[1].markerId"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a field in another case",
+   "text": "{\"chapters\": [{\"Name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "unknown-field",
+    "where": "chapters[0].Name"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "$schema that is no text",
+   "text": "{\"$schema\": 1, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "$schema"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a chapter that is text",
+   "text": "{\"chapters\": [\"0:00 Opening\"]}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "chapters[0]"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a chapter without an end",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\"}]}",
+   "error": {
+    "rule": "missing-field",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a blank name",
+   "text": "{\"chapters\": [{\"name\": \" \\t\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "blank",
+    "where": "chapters[0].name"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a name that is a number",
+   "text": "{\"chapters\": [{\"name\": 7, \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "chapters[0].name"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a blank file name",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\", \"outputName\": \"\"}]}",
+   "error": {
+    "rule": "blank",
+    "where": "chapters[0].outputName"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a file name that is null",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\", \"outputName\": null}]}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "chapters[0].outputName"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a blank output folder",
+   "text": "{\"output\": {\"folder\": \" \"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "blank",
+    "where": "output.folder"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "crf over 51",
+   "text": "{\"encoder\": {\"crf\": 52}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "out-of-range",
+    "where": "encoder.crf"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "threads below 0",
+   "text": "{\"encoder\": {\"threads\": -1}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "out-of-range",
+    "where": "encoder.threads"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "crf as text",
+   "text": "{\"encoder\": {\"crf\": \"20\"}, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "encoder.crf"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with 60 seconds",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:60\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with 60 minutes",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"60:00\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with four parts",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:2:3:4\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with four digits of a fraction",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"0:00.1234\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with a point and nothing after it",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"0:01.\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with units",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1m30s\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with nothing",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with a minus sign",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"-0:01\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with a comma",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00,5\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time below zero",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": -1, \"end\": 1000}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].start"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time that is a fraction",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": 1500.5}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time that is true",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": true}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time that is null",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": null, \"end\": 1000}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].start"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time no program can hold",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"99999999999999999999:00:00\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": true
+  },
+  {
+   "name": "a chapter that ends where it starts",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"1:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "end-before-start",
+    "where": "chapters[0]"
+   },
+   "fits_json_schema": true
+  },
+  {
+   "name": "a chapter that ends before it starts",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}, {\"name\": \"Opening\", \"start\": \"2:00\", \"end\": \"1:30\"}]}",
+   "error": {
+    "rule": "end-before-start",
+    "where": "chapters[1]"
+   },
+   "fits_json_schema": true
+  },
+  {
+   "name": "older form: a time that begins with many zeros",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": \"0000000000000000000000005:00\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 300000,
+     "output_name": null
+    }
+   ],
+   "notes": [
+    {
+     "rule": "loose-time",
+     "where": "chapters[0].end"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older form: milliseconds as text that begin with many zeros",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": \"0000000000000000000000005000\"}]}",
+   "chapters": [
+    {
+     "name": "Opening",
+     "start_ms": 0,
+     "end_ms": 5000,
+     "output_name": null
+    }
+   ],
+   "notes": [
+    {
+     "rule": "milliseconds-as-text",
+     "where": "chapters[0].end"
+    }
+   ],
+   "timeline": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a time with more hours than a program can hold, which is not 0:00:05",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": 0, \"end\": \"1000000000000000000000000:00:05\"}]}",
+   "error": {
+    "rule": "time",
+    "where": "chapters[0].end"
+   },
+   "fits_json_schema": true
+  },
+  {
+   "name": "half a character in a name",
+   "text": "{\"chapters\": [{\"name\": \"Part \\ud83d\", \"start\": 0, \"end\": 5000}]}",
+   "error": {
+    "rule": "not-json",
+    "where": ""
+   },
+   "fits_json_schema": true
+  },
+  {
+   "name": "half a character in a field nobody knows",
+   "text": "{\"\\ud83d\": 1, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}]}",
+   "error": {
+    "rule": "not-json",
+    "where": ""
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a whole character written as two escapes, and an escaped backslash",
+   "text": "{\"chapters\": [{\"name\": \"\\ud83d\\ude00 \\\\ud83d\", \"start\": 0, \"end\": 5000}]}",
+   "chapters": [
+    {
+     "name": "😀 \\ud83d",
+     "start_ms": 0,
+     "end_ms": 5000,
+     "output_name": null
+    }
+   ],
+   "notes": [],
+   "timeline": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "NaN is not JSON",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"encoder\": {\"crf\": NaN}}",
+   "error": {
+    "rule": "not-json",
+    "where": ""
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "nested 65 deep",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"output\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+   "error": {
+    "rule": "not-json",
+    "where": ""
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "nested 64 deep is only wrong",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"output\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "output"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "two fields nobody knows: the first one is named",
+   "text": "{\"title\": 1, \"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"album\": 1}",
+   "error": {
+    "rule": "unknown-field",
+    "where": "title"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "the output comes before the chapters",
+   "text": "{\"output\": {\"namingPattern\": 1}, \"chapters\": []}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "output.namingPattern"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "the encoder is read in the order of its fields in the README",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"encoder\": {\"threads\": 256, \"preset\": 1}}",
+   "error": {
+    "rule": "wrong-type",
+    "where": "encoder.preset"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "a whole number that no program can hold is out of range",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"encoder\": {\"crf\": 9223372036854775808}}",
+   "error": {
+    "rule": "out-of-range",
+    "where": "encoder.crf"
+   },
+   "fits_json_schema": false
+  },
+  {
+   "name": "so is one with 5,000 digits",
+   "text": "{\"chapters\": [{\"name\": \"Opening\", \"start\": \"0:00\", \"end\": \"1:00\"}], \"encoder\": {\"cq\": -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}",
+   "error": {
+    "rule": "out-of-range",
+    "where": "encoder.cq"
+   },
+   "fits_json_schema": false
+  }
+ ]
+}

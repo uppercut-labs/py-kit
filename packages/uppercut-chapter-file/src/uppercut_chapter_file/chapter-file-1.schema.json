@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chapter-file-1.schema.json",
+  "title": "Chapter file, version 1",
+  "description": "The chapters of one recorded song or video. This is what a program may write. Order, overlap and length are not in a schema's reach; the README has those rules and the check command applies them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chapters"],
+  "properties": {
+    "$schema": { "type": "string", "description": "A hint for editors. Readers take any text." },
+    "version": { "type": "integer", "const": 1 },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where a program that cuts the recording puts the pieces.",
+      "properties": {
+        "folder": {
+          "type": "string",
+          "pattern": "\\S",
+          "not": { "pattern": "[/\\\\]|^\\s*[A-Za-z]:|^\\s*\\.{1,2}\\s*$" },
+          "description": "One folder name beside the recording. %source% stands for the recording's name."
+        },
+        "namingPattern": { "type": "string", "pattern": "\\S", "description": "%index%, %name% and %source% are filled in." }
+      }
+    },
+    "encoder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crf": { "type": "integer", "minimum": 0, "maximum": 51 },
+        "cq": { "type": "integer", "minimum": 0, "maximum": 51 },
+        "preset": { "type": "string", "pattern": "\\S" },
+        "threads": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 255,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "start", "end"],
+        "properties": {
+          "name": { "type": "string", "pattern": "\\S" },
+          "start": { "$ref": "#/$defs/time" },
+          "end": { "$ref": "#/$defs/time" },
+          "outputName": { "type": "string", "pattern": "\\S", "description": "The name of this chapter's file, without its ending." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "description": "MM:SS, MM:SS.mmm, HH:MM:SS or HH:MM:SS.mmm, or whole milliseconds as a number.",
+      "anyOf": [
+        { "type": "string", "pattern": "^([0-9]+:)?[0-5]?[0-9]:[0-5][0-9](\\.[0-9]{1,3})?$" },
+        { "type": "integer", "minimum": 0 }
+      ]
+    }
+  }
+}

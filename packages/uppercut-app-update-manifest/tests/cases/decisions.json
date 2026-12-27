@@ -1,0 +1,792 @@
+{
+  "about": "What an app does with a manifest it has read. `update` is a reader's answer, in the field names of cases/manifests.json.",
+  "cases": [
+    {
+      "name": "a newer build",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "version_code": 13,
+        "targets": [
+          "android"
+        ],
+        "system": "35"
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "android",
+          "name": "radio-1.4.0.apk",
+          "url": "https://get.example.com/radio/radio-1.4.0.apk",
+          "size": 18400000,
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "min_system": "26",
+          "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "the same build",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.4.0",
+        "version_code": 14,
+        "targets": [
+          "android"
+        ],
+        "system": "35"
+      },
+      "expect": {
+        "kind": "current"
+      }
+    },
+    {
+      "name": "an older manifest served again",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.5.0",
+        "version_code": 15,
+        "targets": [
+          "android"
+        ],
+        "system": "35"
+      },
+      "expect": {
+        "kind": "current"
+      }
+    },
+    {
+      "name": "on Android the version code decides, not the name",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.4.0",
+        "version_code": 13,
+        "targets": [
+          "android"
+        ],
+        "system": "35"
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "android",
+          "name": "radio-1.4.0.apk",
+          "url": "https://get.example.com/radio/radio-1.4.0.apk",
+          "size": 18400000,
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "min_system": "26",
+          "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "the same version code under a newer name",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "version_code": 14,
+        "targets": [
+          "android"
+        ],
+        "system": "35"
+      },
+      "expect": {
+        "kind": "current"
+      }
+    },
+    {
+      "name": "a phone one level too old",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "version_code": 13,
+        "targets": [
+          "android"
+        ],
+        "system": "25"
+      },
+      "expect": {
+        "kind": "system-too-old",
+        "min_system": "26"
+      }
+    },
+    {
+      "name": "a phone of exactly the oldest level",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "version_code": 13,
+        "targets": [
+          "android"
+        ],
+        "system": "26"
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "android",
+          "name": "radio-1.4.0.apk",
+          "url": "https://get.example.com/radio/radio-1.4.0.apk",
+          "size": 18400000,
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "min_system": "26",
+          "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "the app does not know its system",
+      "update": {
+        "shape": "app-update",
+        "app": "com.example.radio",
+        "channel": "stable",
+        "version": "1.4.0",
+        "version_code": 14,
+        "released": "2026-12-15T18:00:00Z",
+        "notes": "Plays again after a call.",
+        "page": "https://example.com/radio",
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-1.4.0.apk",
+            "url": "https://get.example.com/radio/radio-1.4.0.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "min_system": "26",
+            "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "version_code": 13,
+        "targets": [
+          "android"
+        ]
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "android",
+          "name": "radio-1.4.0.apk",
+          "url": "https://get.example.com/radio/radio-1.4.0.apk",
+          "size": 18400000,
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "min_system": "26",
+          "signer_sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "a desktop app takes the first kind it can install",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "linux-x64-deb",
+          "linux-x64-portable"
+        ]
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "linux-x64-deb",
+          "name": "studio_1.4.0_amd64.deb",
+          "size": 80000000,
+          "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "no file for this computer, but a page",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "macos-x64"
+        ]
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0"
+      }
+    },
+    {
+      "name": "an app that only opens the page",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": []
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0"
+      }
+    },
+    {
+      "name": "no file for this computer and no page",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "macos-x64"
+        ]
+      },
+      "expect": {
+        "kind": "no-file"
+      }
+    },
+    {
+      "name": "a pre-release is older than its release",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.4.0-beta.3",
+        "targets": []
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0"
+      }
+    },
+    {
+      "name": "a release is not replaced by the same one with another build name",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.4.0+mine",
+        "targets": []
+      },
+      "expect": {
+        "kind": "current"
+      }
+    },
+    {
+      "name": "the first kind needs a newer system, the second does not",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "24.04"
+          },
+          {
+            "target": "linux-x64-portable",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "20.04"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "linux-x64-deb",
+          "linux-x64-portable"
+        ],
+        "system": "22.04"
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "linux-x64-portable",
+          "name": "studio_1.4.0_amd64.deb",
+          "size": 80000000,
+          "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+          "min_system": "20.04"
+        }
+      }
+    },
+    {
+      "name": "a version name that is no version, with a code",
+      "update": {
+        "shape": "apps-map",
+        "app": "com.example.radio",
+        "version": "1.4",
+        "version_code": 14,
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-14.apk",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3",
+        "version_code": 13,
+        "targets": [
+          "android"
+        ],
+        "system": "35"
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4",
+        "file": {
+          "target": "android",
+          "name": "radio-14.apk",
+          "url": "https://get.example.com/apk/radio-14.apk",
+          "size": 18400000,
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      }
+    },
+    {
+      "name": "a version name that is no version, and no code to compare",
+      "update": {
+        "shape": "apps-map",
+        "app": "com.example.radio",
+        "version": "1.4",
+        "version_code": 14,
+        "files": [
+          {
+            "target": "android",
+            "name": "radio-14.apk",
+            "url": "https://get.example.com/apk/radio-14.apk",
+            "size": 18400000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "android"
+        ]
+      },
+      "expect": {
+        "kind": "cannot-compare"
+      }
+    },
+    {
+      "name": "the installed version is no version",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "android",
+            "name": "studio-1.4.0.apk",
+            "size": 30000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          },
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          },
+          {
+            "target": "windows-x64",
+            "name": "Studio-1.4.0-windows-x64.exe",
+            "size": 90000000,
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+        ]
+      },
+      "installed": {
+        "version": "dev",
+        "targets": []
+      },
+      "expect": {
+        "kind": "cannot-compare"
+      }
+    },
+    {
+      "name": "a system that is more than numbers",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "24.04"
+          },
+          {
+            "target": "linux-x64-portable",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "20.04"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "linux-x64-deb",
+          "linux-x64-portable"
+        ],
+        "system": "22.04-custom"
+      },
+      "expect": {
+        "kind": "offer",
+        "version": "1.4.0",
+        "file": {
+          "target": "linux-x64-portable",
+          "name": "studio_1.4.0_amd64.deb",
+          "size": 80000000,
+          "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+          "min_system": "20.04"
+        }
+      }
+    },
+    {
+      "name": "a system in words is taken for the oldest",
+      "update": {
+        "shape": "files-map",
+        "version": "1.4.0",
+        "released": "2026-12-15",
+        "notes_url": "https://example.com/notes/1.4.0",
+        "page": "https://example.com/download",
+        "files": [
+          {
+            "target": "linux-x64-deb",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "24.04"
+          },
+          {
+            "target": "linux-x64-portable",
+            "name": "studio_1.4.0_amd64.deb",
+            "size": 80000000,
+            "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+            "min_system": "20.04"
+          }
+        ]
+      },
+      "installed": {
+        "version": "1.3.0",
+        "targets": [
+          "linux-x64-deb",
+          "linux-x64-portable"
+        ],
+        "system": "Winter release"
+      },
+      "expect": {
+        "kind": "system-too-old",
+        "min_system": "24.04"
+      }
+    }
+  ]
+}

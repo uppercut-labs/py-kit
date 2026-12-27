@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-voice-bed-mix"
+version = "1.0.0"
+description = "Lay music and effects under a voice: the music makes room before each sentence and stays down between them, and the finished file is measured against a loudness and a true peak."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["ffmpeg", "audio", "mix", "ducking", "voiceover", "loudness", "music"]
+dependencies = ["uppercut-ffmpeg-loudness>=1.1.1", "uppercut-media-check>=1.0.0"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Sound/Audio :: Mixers",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-voice-bed-mix"
+
+[project.scripts]
+voice-bed-mix = "uppercut_voice_bed_mix.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_voice_bed_mix"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
+
+[tool.uv.sources]
+uppercut-ffmpeg-loudness = { workspace = true }
+uppercut-media-check = { workspace = true }

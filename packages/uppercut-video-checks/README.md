@@ -13,6 +13,8 @@ Finds the faults of a rendered video that show between frames, and between the p
 
 The checks are functions over numpy arrays. A few helpers decode files with ffmpeg.
 
+To check any finished file for damage, wrong size, rate or length, long black, still or silent stretches and loudness, use [uppercut-media-check](https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-media-check).
+
 ```sh
 pip install uppercut-video-checks
 ```

@@ -1,0 +1,75 @@
+{
+ "about": "What a writer is told, and the lines it must give, compared as JSON values. The clock reads `clock_ms` in turn, once when the writer is made and once for each event, hello included. `call` is a method of the writer; `throws` marks a call it must refuse, which writes nothing.",
+ "options": { "schema": "example-events", "tool": "example-tool", "tool_version": "1.2.3", "pid": 4242 },
+ "cases": [
+  {
+   "name": "a job from start to result",
+   "clock_ms": [1000, 1000, 1003, 1004, 1260, 1260],
+   "calls": [
+    { "call": "emit", "type": "start", "fields": { "inputs": 2 } },
+    { "call": "stage", "stage": "rendering", "fields": { "staging": ".wave-0.tmp" } },
+    { "call": "progress", "fraction": null, "fields": { "bytes": 0 } },
+    { "call": "result", "fields": { "output": { "bytes": 21, "name": "préparé \"2\".wav" } } }
+   ],
+   "lines": [
+    { "type": "hello", "seq": 0, "t_ms": 0, "schema": "example-events", "schema_version": "1.0", "tool": "example-tool", "tool_version": "1.2.3", "pid": 4242 },
+    { "type": "start", "seq": 1, "t_ms": 3, "inputs": 2 },
+    { "type": "stage", "seq": 2, "t_ms": 4, "stage": "rendering", "staging": ".wave-0.tmp" },
+    { "type": "progress", "seq": 3, "t_ms": 260, "fraction": null, "bytes": 0 },
+    { "type": "result", "seq": 4, "t_ms": 260, "output": { "bytes": 21, "name": "préparé \"2\".wav" } }
+   ]
+  },
+  {
+   "name": "an error, with a message that has a newline, a tab and a control character",
+   "clock_ms": [0, 1, 2],
+   "calls": [
+    { "call": "error", "code": "DISK_FULL", "message": "no space\n\tleft \u0001\u007f\\", "details": { "free_bytes": 0 } }
+   ],
+   "lines": [
+    { "type": "hello", "seq": 0, "t_ms": 1, "schema": "example-events", "schema_version": "1.0", "tool": "example-tool", "tool_version": "1.2.3", "pid": 4242 },
+    { "type": "error", "seq": 1, "t_ms": 2, "code": "DISK_FULL", "message": "no space\n\tleft \u0001\u007f\\", "details": { "free_bytes": 0 } }
+   ]
+  },
+  {
+   "name": "a cancel, and a clock that goes back",
+   "clock_ms": [5000, 5000, 5000, 5900, 5200],
+   "calls": [
+    { "call": "warning", "code": "INPUT_SHARED", "message": "another program has it open", "details": {} },
+    { "call": "progress", "fraction": 0.5, "fields": {} },
+    { "call": "cancelled", "reason": "stdin_closed", "fields": {} }
+   ],
+   "lines": [
+    { "type": "hello", "seq": 0, "t_ms": 0, "schema": "example-events", "schema_version": "1.0", "tool": "example-tool", "tool_version": "1.2.3", "pid": 4242 },
+    { "type": "warning", "seq": 1, "t_ms": 0, "code": "INPUT_SHARED", "message": "another program has it open", "details": {} },
+    { "type": "progress", "seq": 2, "t_ms": 900, "fraction": 0.5 },
+    { "type": "cancelled", "seq": 3, "t_ms": 900, "reason": "stdin_closed" }
+   ]
+  },
+  {
+   "name": "calls a writer refuses, none of which counts",
+   "clock_ms": [0, 0, 1, 2],
+   "calls": [
+    { "call": "emit", "type": "hello", "fields": {}, "throws": true },
+    { "call": "emit", "type": "", "fields": {}, "throws": true },
+    { "call": "emit", "type": "error", "fields": {}, "throws": true },
+    { "call": "emit", "type": "stage", "fields": {}, "throws": true },
+    { "call": "emit", "type": "level", "fields": { "seq": 9 }, "throws": true },
+    { "call": "emit", "type": "level", "fields": { "t_ms": 9 }, "throws": true },
+    { "call": "stage", "stage": "working", "fields": { "stage": "resting" }, "throws": true },
+    { "call": "stage", "stage": "", "fields": {}, "throws": true },
+    { "call": "progress", "fraction": 0.5, "fields": { "fraction": 1 }, "throws": true },
+    { "call": "progress", "fraction": 52, "fields": {}, "throws": true },
+    { "call": "error", "code": "disk full", "message": "no", "details": {}, "throws": true },
+    { "call": "emit", "type": "level", "fields": { "peak": 0.25 } },
+    { "call": "result", "fields": {} },
+    { "call": "emit", "type": "level", "fields": { "peak": 0.5 }, "throws": true },
+    { "call": "result", "fields": {}, "throws": true }
+   ],
+   "lines": [
+    { "type": "hello", "seq": 0, "t_ms": 0, "schema": "example-events", "schema_version": "1.0", "tool": "example-tool", "tool_version": "1.2.3", "pid": 4242 },
+    { "type": "level", "seq": 1, "t_ms": 1, "peak": 0.25 },
+    { "type": "result", "seq": 2, "t_ms": 2 }
+   ]
+  }
+ ]
+}

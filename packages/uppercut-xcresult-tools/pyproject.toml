@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-xcresult-tools"
+version = "1.0.0"
+description = "Read an Xcode result bundle: list the tests and fail when one failed or none ran, export the screenshots under their own names, and check or record performance numbers."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["xcode", "xcresult", "xcresulttool", "ios", "screenshots", "performance"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Testing",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-xcresult-tools"
+
+[project.scripts]
+xcresult-tools = "uppercut_xcresult_tools.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_xcresult_tools"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]

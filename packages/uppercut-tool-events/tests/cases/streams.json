@@ -1,0 +1,1500 @@
+{
+ "about": "What a tool printed, line by line, and what a reader must make of it. `schema`, `contract` and `format` are the options of the reader. `end` is how the stream ended; `line` counts from 1, and 0 is the run as a whole. `events` is how many events the reader hands over. `problems` is what the check command reports, which is stricter than a reader. `exit_code` is how the tool exited, left out when nobody knows. `fits_json_schema` says whether every line fits schema/tool-events-1.schema.json by itself.",
+ "cases": [
+  {
+   "name": "a render: start, named stages, progress with no total, then the result",
+   "schema": "wave-events",
+   "contract": "wave-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"wave-events\",\"schema_version\":\"1.0\",\"tool\":\"wave-tool\",\"tool_version\":\"0.2.0\",\"contract\":\"wave-linked-v1\",\"pid\":4242}",
+    "{\"type\":\"start\",\"seq\":1,\"t_ms\":0,\"action\":\"render\",\"inputs\":2,\"ratio\":1.255,\"format\":\"wav\",\"overwrite\":false}",
+    "{\"type\":\"stage\",\"seq\":2,\"t_ms\":0,\"stage\":\"validating\"}",
+    "{\"type\":\"stage\",\"seq\":3,\"t_ms\":1,\"stage\":\"rendering\",\"staging\":\".wave-00000000000000000000000000000000.tmp\",\"ffmpeg_pid\":4243}",
+    "{\"type\":\"progress\",\"seq\":4,\"t_ms\":1,\"out_us\":0,\"total_us\":null,\"fraction\":null,\"speed\":null,\"bytes\":null}",
+    "{\"type\":\"progress\",\"seq\":5,\"t_ms\":58,\"out_us\":10344736,\"total_us\":null,\"fraction\":null,\"speed\":178.35751724137933,\"bytes\":2983380}",
+    "{\"type\":\"stage\",\"seq\":6,\"t_ms\":59,\"stage\":\"publishing\"}",
+    "{\"type\":\"result\",\"seq\":7,\"t_ms\":75,\"action\":\"render\",\"output\":{\"bytes\":2983380,\"format\":\"wav\",\"sample_rate\":48000,\"channels\":2,\"duration_us\":10358604},\"replaced\":false,\"elapsed_ms\":75}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 8,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a render that could not replace its file",
+   "schema": "wave-events",
+   "contract": "wave-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"wave-events\",\"schema_version\":\"1.0\",\"tool\":\"wave-tool\",\"tool_version\":\"0.2.0\",\"contract\":\"wave-linked-v1\",\"pid\":4242}",
+    "{\"type\":\"start\",\"seq\":1,\"t_ms\":0,\"action\":\"render\",\"inputs\":1,\"ratio\":1,\"format\":\"wav\",\"overwrite\":true}",
+    "{\"type\":\"stage\",\"seq\":2,\"t_ms\":0,\"stage\":\"validating\"}",
+    "{\"type\":\"stage\",\"seq\":3,\"t_ms\":31,\"stage\":\"rendering\",\"staging\":\".wave-00000000000000000000000000000000.tmp\",\"ffmpeg_pid\":4243}",
+    "{\"type\":\"progress\",\"seq\":4,\"t_ms\":31,\"out_us\":0,\"total_us\":null,\"fraction\":null,\"speed\":null,\"bytes\":null}",
+    "{\"type\":\"progress\",\"seq\":5,\"t_ms\":141,\"out_us\":7986131,\"total_us\":null,\"fraction\":null,\"speed\":63.889048,\"bytes\":2304102}",
+    "{\"type\":\"stage\",\"seq\":6,\"t_ms\":156,\"stage\":\"publishing\"}",
+    "{\"type\":\"error\",\"seq\":7,\"t_ms\":2203,\"code\":\"OUTPUT_IN_USE\",\"message\":\"the file to replace is open in another program: The process cannot access the file because it is being used by another process\",\"details\":{\"os_error\":32}}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "error",
+    "code": "OUTPUT_IN_USE",
+    "message": "the file to replace is open in another program: The process cannot access the file because it is being used by another process",
+    "details": {
+     "os_error": 32
+    }
+   },
+   "events": 8,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a render ended by SIGTERM",
+   "schema": "wave-events",
+   "contract": "wave-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"wave-events\",\"schema_version\":\"1.0\",\"tool\":\"wave-tool\",\"tool_version\":\"0.2.0\",\"contract\":\"wave-linked-v1\",\"pid\":4242}",
+    "{\"type\":\"start\",\"seq\":1,\"t_ms\":0,\"action\":\"render\",\"inputs\":8,\"ratio\":1,\"format\":\"mp3\",\"overwrite\":false}",
+    "{\"type\":\"stage\",\"seq\":2,\"t_ms\":0,\"stage\":\"validating\"}",
+    "{\"type\":\"stage\",\"seq\":3,\"t_ms\":1,\"stage\":\"rendering\",\"staging\":\".wave-00000000000000000000000000000000.tmp\",\"ffmpeg_pid\":4243}",
+    "{\"type\":\"progress\",\"seq\":4,\"t_ms\":1,\"out_us\":0,\"total_us\":null,\"fraction\":null,\"speed\":null,\"bytes\":null}",
+    "{\"type\":\"progress\",\"seq\":5,\"t_ms\":309,\"out_us\":120696979,\"total_us\":null,\"fraction\":null,\"speed\":477,\"bytes\":4718592}",
+    "{\"type\":\"progress\",\"seq\":6,\"t_ms\":323,\"out_us\":125082700,\"total_us\":null,\"fraction\":null,\"speed\":387.2529411764706,\"bytes\":5007404}",
+    "{\"type\":\"cancelled\",\"seq\":7,\"t_ms\":326,\"reason\":\"signal\",\"signal\":\"SIGTERM\"}"
+   ],
+   "exit_code": 143,
+   "end": {
+    "kind": "cancelled",
+    "reason": "signal"
+   },
+   "events": 8,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a warning is not an ending",
+   "schema": "wave-events",
+   "contract": "wave-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"wave-events\",\"schema_version\":\"1.0\",\"tool\":\"wave-tool\",\"tool_version\":\"0.2.0\",\"contract\":\"wave-linked-v1\",\"pid\":4242}",
+    "{\"type\":\"start\",\"seq\":1,\"t_ms\":0,\"action\":\"render\",\"inputs\":1,\"ratio\":1,\"format\":\"wav\",\"overwrite\":false}",
+    "{\"type\":\"stage\",\"seq\":2,\"t_ms\":0,\"stage\":\"validating\"}",
+    "{\"type\":\"stage\",\"seq\":3,\"t_ms\":1,\"stage\":\"rendering\",\"staging\":\".wave-00000000000000000000000000000000.tmp\",\"ffmpeg_pid\":4243}",
+    "{\"type\":\"progress\",\"seq\":4,\"t_ms\":1,\"out_us\":0,\"total_us\":null,\"fraction\":null,\"speed\":null,\"bytes\":null}",
+    "{\"type\":\"stage\",\"seq\":5,\"t_ms\":22,\"stage\":\"publishing\"}",
+    "{\"type\":\"warning\",\"seq\":6,\"t_ms\":22,\"code\":\"STAGING_NOT_REMOVED\",\"message\":\"cannot remove temporary directory .wave-00000000000000000000000000000000.tmp: Directory not empty\",\"details\":{\"staging\":\".wave-00000000000000000000000000000000.tmp\"}}",
+    "{\"type\":\"result\",\"seq\":7,\"t_ms\":22,\"action\":\"render\",\"output\":{\"bytes\":21,\"format\":\"wav\",\"sample_rate\":48000,\"channels\":2,\"duration_us\":0},\"replaced\":false,\"elapsed_ms\":22}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 8,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a wrong argument is reported after hello",
+   "schema": "wave-events",
+   "contract": "wave-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"wave-events\",\"schema_version\":\"1.0\",\"tool\":\"wave-tool\",\"tool_version\":\"0.2.0\",\"contract\":\"wave-linked-v1\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":0,\"code\":\"UNSUPPORTED_EVENTS_VERSION\",\"message\":\"this tool speaks event schema 1, not 2\",\"details\":{\"requested\":2,\"supported\":[1]}}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "error",
+    "code": "UNSUPPORTED_EVENTS_VERSION",
+    "message": "this tool speaks event schema 1, not 2",
+    "details": {
+     "requested": 2,
+     "supported": [
+      1
+     ]
+    }
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a recorder: event types of its own, seq and t_ms at the end of each line",
+   "schema": "take-events",
+   "lines": [
+    "{\"type\":\"hello\",\"schema\":\"take-events\",\"schema_version\":\"1.0\",\"tool\":\"take-tool\",\"tool_version\":\"2.1.0\",\"pid\":4242,\"seq\":0,\"t_ms\":0}",
+    "{\"type\":\"stage\",\"stage\":\"count_in\",\"seconds\":3,\"seq\":1,\"t_ms\":2}",
+    "{\"type\":\"count_in\",\"remaining\":3,\"seq\":2,\"t_ms\":3}",
+    "{\"type\":\"input\",\"name\":\"Mic\",\"sample_rate\":48000,\"channels\":1,\"source_channels\":2,\"mode\":\"mono\",\"mono_channel\":2,\"seq\":3,\"t_ms\":3010}",
+    "{\"type\":\"stage\",\"stage\":\"recording\",\"target_frames\":null,\"target_seconds\":null,\"take_name\":\"Take-1.wav\",\"seq\":4,\"t_ms\":3011}",
+    "{\"type\":\"level\",\"peak\":0.3,\"clipped\":false,\"frames\":1600,\"seconds\":0.03333333333333333,\"seq\":5,\"t_ms\":3045}",
+    "{\"type\":\"progress\",\"position_seconds\":0.5,\"total_seconds\":5.25,\"seq\":6,\"t_ms\":3510}",
+    "{\"type\":\"transcript\",\"append\":\"one two\",\"tentative\":\" three\",\"done\":false,\"seq\":7,\"t_ms\":3600}",
+    "{\"type\":\"stage\",\"stage\":\"finalizing\",\"padding_frames\":12,\"seq\":8,\"t_ms\":4000}",
+    "{\"type\":\"result\",\"take\":{\"name\":\"Take-1.wav\",\"frames\":252000,\"seconds\":5.25,\"sample_rate\":48000,\"channels\":1,\"padded_frames\":12,\"clipped\":false},\"seq\":9,\"t_ms\":4012}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 10,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a recorder whose arguments were wrong: exit code 2 still goes with an error",
+   "schema": "take-events",
+   "lines": [
+    "{\"type\":\"hello\",\"schema\":\"take-events\",\"schema_version\":\"1.0\",\"tool\":\"take-tool\",\"tool_version\":\"2.1.0\",\"pid\":4242,\"seq\":0,\"t_ms\":0}",
+    "{\"type\":\"error\",\"code\":\"USAGE\",\"message\":\"unknown option\",\"details\":{},\"seq\":1,\"t_ms\":1}"
+   ],
+   "exit_code": 2,
+   "end": {
+    "kind": "error",
+    "code": "USAGE",
+    "message": "unknown option",
+    "details": {}
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "an agent: a stage with fields of its own and a result that is one document",
+   "schema": "agent-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"agent-events\",\"schema_version\":\"1.0\",\"tool\":\"agent-tool\",\"tool_version\":\"0.4.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":210,\"stage\":\"approve\",\"user_code\":\"ABCD-1234\",\"expires_at\":null}",
+    "{\"type\":\"result\",\"seq\":2,\"t_ms\":9120,\"status\":{\"paired\":true,\"device_id\":\"d1\",\"roots\":[]}}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 3,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "an agent cancelled by stdin closing",
+   "schema": "agent-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"agent-events\",\"schema_version\":\"1.0\",\"tool\":\"agent-tool\",\"tool_version\":\"0.4.0\",\"pid\":4242}",
+    "{\"type\":\"cancelled\",\"seq\":1,\"t_ms\":40,\"reason\":\"stdin_closed\"}"
+   ],
+   "exit_code": 130,
+   "end": {
+    "kind": "cancelled",
+    "reason": "stdin_closed"
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "older lines: progress in percent, no hello, no seq",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"progress\",\"stage\":\"checking\",\"percent\":null,\"elapsed_seconds\":0.0,\"remaining_seconds\":null}",
+    "{\"api_version\":\"1\",\"type\":\"progress\",\"stage\":\"encoding\",\"percent\":52.0,\"elapsed_seconds\":4.1,\"remaining_seconds\":3.8,\"encoder\":\"software\"}",
+    "{\"api_version\":\"1\",\"type\":\"result\",\"command\":\"make\",\"output\":{\"name\":\"song.mp4\",\"width\":1920,\"height\":1080,\"duration_seconds\":144.0,\"bytes\":6153216},\"dry_run\":false}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 3,
+   "problems": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: the error is an object with a small-letter code",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"progress\",\"stage\":\"checking\",\"percent\":null,\"elapsed_seconds\":0.0,\"remaining_seconds\":null}",
+    "{\"api_version\":\"1\",\"type\":\"error\",\"error\":{\"code\":\"output_exists\",\"message\":\"The output file already exists.\"}}"
+   ],
+   "exit_code": 4,
+   "end": {
+    "kind": "error",
+    "code": "output_exists",
+    "message": "The output file already exists.",
+    "details": {}
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: a cancel was an error with the code cancelled",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"error\",\"error\":{\"code\":\"cancelled\",\"message\":\"Cancelled.\"}}"
+   ],
+   "exit_code": 130,
+   "end": {
+    "kind": "cancelled"
+   },
+   "events": 1,
+   "problems": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: a line without api_version",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"type\":\"progress\",\"percent\":1.0}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "api-version",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "api-version",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: another api_version",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"2\",\"type\":\"progress\",\"percent\":1.0}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "api-version",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "api-version",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: api_version as a number is another version",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":1,\"type\":\"progress\",\"percent\":1.0}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "api-version",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "api-version",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: an error without its object",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"error\",\"message\":\"no\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: a percent over 100",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"progress\",\"stage\":\"encoding\",\"percent\":101}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: a result with exit code 1",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"result\",\"command\":\"make\"}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "result"
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "exit-code",
+     "line": 0
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines where the rule is expected",
+   "schema": "example-events",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"result\",\"command\":\"make\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "seq",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "seq",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a blank line is skipped, and is a fault of the tool",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":5}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "blank-line",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "carriage returns are read, and are a fault of the tool",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}\r",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":5}\r"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "carriage-return",
+     "line": 1
+    },
+    {
+     "rule": "carriage-return",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "unknown fields and event types pass",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242,\"build\":\"abc\"}",
+    "{\"type\":\"sparkle\",\"seq\":1,\"t_ms\":3,\"colour\":\"blue\"}",
+    "{\"type\":\"result\",\"seq\":2,\"t_ms\":5,\"extra\":[1]}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 3,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a newer minor of the same major",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.7\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":5}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "text outside ASCII, quotes and a line separator",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":3,\"stage\":\"préparation \\\"un\\\"    日本\"}",
+    "{\"type\":\"result\",\"seq\":2,\"t_ms\":5}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 3,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "t_ms goes back when the tool used the clock on the wall",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":900,\"stage\":\"a\"}",
+    "{\"type\":\"stage\",\"seq\":2,\"t_ms\":300,\"stage\":\"b\"}",
+    "{\"type\":\"result\",\"seq\":3,\"t_ms\":900}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 4,
+   "problems": [
+    {
+     "rule": "t_ms-went-back",
+     "line": 3
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "the fraction goes back",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"progress\",\"seq\":1,\"t_ms\":3,\"fraction\":0.5}",
+    "{\"type\":\"progress\",\"seq\":2,\"t_ms\":4,\"fraction\":null}",
+    "{\"type\":\"progress\",\"seq\":3,\"t_ms\":5,\"fraction\":0.25}",
+    "{\"type\":\"result\",\"seq\":4,\"t_ms\":6}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 5,
+   "problems": [
+    {
+     "rule": "fraction-went-back",
+     "line": 4
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "an error code in small letters",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":3,\"code\":\"disk_full\",\"message\":\"full\"}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "error",
+    "code": "disk_full",
+    "message": "full",
+    "details": {}
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "code-form",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "an error needs only its code",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":3,\"code\":\"DISK_FULL\"}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "error",
+    "code": "DISK_FULL",
+    "message": "",
+    "details": {}
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "exit code 0 after an error",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":3,\"code\":\"DISK_FULL\",\"message\":\"full\"}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "error",
+    "code": "DISK_FULL",
+    "message": "full",
+    "details": {}
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "exit-code",
+     "line": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "exit code 1 after a result: the result stands",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "exit-code",
+     "line": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "exit code 0 after a cancel",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"cancelled\",\"seq\":1,\"t_ms\":3,\"reason\":\"command\"}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "cancelled",
+    "reason": "command"
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "exit-code",
+     "line": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a line after the last event: the first ending stands",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3}",
+    "{\"type\":\"error\",\"seq\":2,\"t_ms\":4,\"code\":\"LATE\",\"message\":\"late\"}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "after-the-end",
+     "line": 3
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "nothing at all",
+   "schema": "example-events",
+   "lines": [],
+   "exit_code": 0,
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_CRASHED",
+    "rule": "no-end",
+    "line": 0
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "no-end",
+     "line": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "the tool died half way",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":3,\"stage\":\"working\"}"
+   ],
+   "exit_code": 139,
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_CRASHED",
+    "rule": "no-end",
+    "line": 0
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "no-end",
+     "line": 0
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a line that is not JSON",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "Warning: low memory",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "NaN is not JSON",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"progress\",\"seq\":1,\"t_ms\":3,\"fraction\":NaN}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "two events on one line",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":3,\"stage\":\"a\"}{\"type\":\"stage\",\"seq\":2,\"t_ms\":3,\"stage\":\"b\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a line that is a list",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "[1,2]"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-an-object",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-an-object",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "an event without a type",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"seq\":1,\"t_ms\":3}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "no-type",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "no-type",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a type that is a number",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":7,\"seq\":1,\"t_ms\":3}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "no-type",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "no-type",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "the first event is not hello",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"stage\",\"seq\":0,\"t_ms\":0,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "no-hello",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "no-hello",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a second hello",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"hello\",\"seq\":1,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "second-hello",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "second-hello",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a gap in seq",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":2,\"t_ms\":3,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "seq",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "seq",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "seq as text",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":\"1\",\"t_ms\":3,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "seq",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "seq",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "seq true is not 1",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":true,\"t_ms\":3,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "seq",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "seq",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "seq 1.0 is 1",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1.0,\"t_ms\":3.0}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "no t_ms",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "t_ms",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "t_ms",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a t_ms below zero",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":-4,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "t_ms",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "t_ms",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a t_ms with a fraction",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":3.5,\"stage\":\"a\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "t_ms",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "t_ms",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "hello without the version of the tool",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "hello of another tool",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"other-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "schema",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "schema",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "hello of the next major",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"2.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "schema",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "schema",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "hello with a version that is none",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"one\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "schema",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "schema",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "hello without the contract the app needs",
+   "schema": "example-events",
+   "contract": "example-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "contract",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "contract",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "hello with another contract",
+   "schema": "example-events",
+   "contract": "example-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242,\"contract\":\"example-linked-v2\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "contract",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "contract",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a stage without its name",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"stage\",\"seq\":1,\"t_ms\":3}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a fraction over 1",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"progress\",\"seq\":1,\"t_ms\":3,\"fraction\":52}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "an error without its code",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":3,\"message\":\"no\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "details that are text",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":3,\"code\":\"X\",\"message\":\"no\",\"details\":\"text\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "nothing is read after a fault",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "garbage",
+    "more garbage",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "a number past what a double holds is not JSON for every reader",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3,\"bytes\":1e400}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "a whole number of 310 digits is past it too",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"progress\",\"seq\":1,\"t_ms\":3,\"fraction\":1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "lists and objects 64 deep are read",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3,\"tree\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+   ],
+   "exit_code": 0,
+   "end": {
+    "kind": "result"
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "65 deep is not JSON for every reader",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"result\",\"seq\":1,\"t_ms\":3,\"tree\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "not-json",
+    "line": 2
+   },
+   "events": 1,
+   "problems": [
+    {
+     "rule": "not-json",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": true
+  },
+  {
+   "name": "half a character, as an odd file name can be, is read as U+FFFD, and a whole pair or an escaped backslash is itself",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"error\",\"seq\":1,\"t_ms\":3,\"code\":\"NOT_FOUND\",\"message\":\"caf\\udce9 \\uD83D\\ude00 \\ud83d\\\\ud800\"}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "error",
+    "code": "NOT_FOUND",
+    "message": "caf� 😀 �\\ud800",
+    "details": {}
+   },
+   "events": 2,
+   "problems": [],
+   "fits_json_schema": true
+  },
+  {
+   "name": "older lines: api_version null is another version",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":null,\"type\":\"result\"}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "api-version",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "api-version",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: an error whose message is not text",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"error\",\"error\":{\"code\":\"internal\",\"message\":0}}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_PROTOCOL",
+    "rule": "fields",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "older lines: a time no clock gives is left out",
+   "schema": null,
+   "format": "api-version",
+   "lines": [
+    "{\"api_version\":\"1\",\"type\":\"result\",\"elapsed_seconds\":1e308}"
+   ],
+   "end": {
+    "kind": "result"
+   },
+   "events": 1,
+   "problems": [],
+   "fits_json_schema": false
+  },
+  {
+   "name": "null for a message or details is read as left out",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"pid\":4242}",
+    "{\"type\":\"warning\",\"seq\":1,\"t_ms\":3,\"code\":\"FUTURE_WARNING\",\"message\":\"something new\",\"details\":null}",
+    "{\"type\":\"error\",\"seq\":2,\"t_ms\":4,\"code\":\"DISK_FULL\",\"message\":null,\"details\":null}"
+   ],
+   "exit_code": 1,
+   "end": {
+    "kind": "error",
+    "code": "DISK_FULL",
+    "message": "",
+    "details": {}
+   },
+   "events": 3,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 2
+    },
+    {
+     "rule": "fields",
+     "line": 3
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "and so is null for a contract or a reason",
+   "schema": "example-events",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"contract\":null,\"pid\":4242}",
+    "{\"type\":\"cancelled\",\"seq\":1,\"t_ms\":3,\"reason\":null}"
+   ],
+   "exit_code": 130,
+   "end": {
+    "kind": "cancelled"
+   },
+   "events": 2,
+   "problems": [
+    {
+     "rule": "fields",
+     "line": 1
+    },
+    {
+     "rule": "fields",
+     "line": 2
+    }
+   ],
+   "fits_json_schema": false
+  },
+  {
+   "name": "null is not the contract the app needs",
+   "schema": "example-events",
+   "contract": "example-linked-v1",
+   "lines": [
+    "{\"type\":\"hello\",\"seq\":0,\"t_ms\":0,\"schema\":\"example-events\",\"schema_version\":\"1.0\",\"tool\":\"example-tool\",\"tool_version\":\"1.0.0\",\"contract\":null,\"pid\":4242}"
+   ],
+   "end": {
+    "kind": "fault",
+    "code": "TOOL_INCOMPATIBLE",
+    "rule": "contract",
+    "line": 1
+   },
+   "events": 0,
+   "problems": [
+    {
+     "rule": "contract",
+     "line": 1
+    }
+   ],
+   "fits_json_schema": false
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "uppercut-apk-release-check"
+version = "1.0.0"
+description = "Check that an APK is the release you meant to ship: package, version newer than the last, signing certificate, not debuggable, SDK levels, permissions, processors, 16 KB pages and size. Plain Python, no Android SDK."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Uppercut Labs", email = "packages@uppercut-labs.com" }]
+keywords = ["android", "apk", "release", "signing", "ci"]
+dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/uppercut-labs/py-kit/tree/main/packages/uppercut-apk-release-check"
+
+[project.scripts]
+apk-release-check = "uppercut_apk_release_check.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uppercut_apk_release_check"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md"]
