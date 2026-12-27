@@ -19,6 +19,7 @@ from ._metrics import output_diversity
 
 HOST_STRIKES = 3  # a worker quits after this many host errors in a row
 PIECE_HOST_ERRORS = 5  # above HOST_STRIKES, so a dead host alone cannot fail a piece a live one could finish
+IDLE_SECONDS = 0.05  # how often a worker without a piece looks again
 _SUBDIRS = ("results", "failed", "attempts")
 _WORKER = re.compile(r"^([A-Za-z0-9_.-]+)=(.+?)(?:\*(\d+))?$")
 
@@ -91,6 +92,7 @@ class Wave:
             self.q.put((p, 0, 0))
         self.lock = threading.Lock()
         self.halt = threading.Event()
+        self.held = 0  # pieces the workers have in hand
         self.tripped = False
         self.gate_fails_in_a_row = 0
         self.deadline = time.time() + cfg.budget if cfg.budget else None
@@ -120,54 +122,69 @@ class Wave:
         while not self.halt.is_set():
             if self.deadline and time.time() > self.deadline:
                 return
-            try:
-                piece, tries, host_errors = self.q.get_nowait()
-            except queue.Empty:
-                return
-            pid, t0 = piece["id"], time.time()
-            err: Optional[str] = None
-            try:
-                text = str(self.call(host, model, piece) or "").strip()
-            except HostError as exc:
-                text, err = "", str(exc)[-300:] or "host error"
-            except Exception as exc:
-                text, err = "", "%s: %s" % (type(exc).__name__, str(exc)[-200:])
-            secs = round(time.time() - t0, 1)
-            piece_hash = hashlib.sha256(piece["text"].encode("utf-8")).hexdigest()[:16]
-            if err is not None:
-                strikes += 1
-                self.log(id=pid, host=host, model=model, status="host_error", secs=secs, why=err, piece_hash=piece_hash)
-                if host_errors + 1 >= PIECE_HOST_ERRORS:
-                    self.give_up(pid, text, "host error: " + err)
-                else:
-                    self.q.put((piece, tries, host_errors + 1))
-                if strikes >= HOST_STRIKES:
-                    sys.stderr.write("wave: dropping %s after %d host errors: %s\n" % (host, strikes, err))
-                    return
-                continue
-            strikes = 0
-            path = os.path.join(self.cfg.out, "attempts", pid + ".out")
-            write_atomic(path, text)
-            if not text:
-                passed, why = False, "empty output"
-            else:
-                passed, why = run_gate(self.cfg.gate, path, self.cfg.gate_timeout)
-            out_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16] if text else None
-            self.log(id=pid, host=host, model=model, status="pass" if passed else "gate_fail",
-                     secs=secs, why=why, piece_hash=piece_hash, output_hash=out_hash)
             with self.lock:
-                self.gate_fails_in_a_row = 0 if passed else self.gate_fails_in_a_row + 1
-                if self.cfg.stop_after and self.gate_fails_in_a_row >= self.cfg.stop_after:
-                    self.tripped = True
-                    self.halt.set()
-            if passed:
-                os.replace(path, os.path.join(self.cfg.out, "results", pid + ".out"))
-            elif tries + 1 > self.cfg.retries:
-                self.give_up(pid, text, why)
-                if os.path.exists(path):
-                    os.remove(path)
+                try:
+                    item = self.q.get_nowait()
+                    self.held += 1
+                except queue.Empty:
+                    if not self.held:
+                        return
+                    item = None
+            if item is None:
+                self.halt.wait(IDLE_SECONDS)  # another worker may still hand its piece back
+                continue
+            try:
+                err = self.attempt(host, model, *item)
+            finally:
+                with self.lock:
+                    self.held -= 1
+            strikes = strikes + 1 if err else 0
+            if strikes >= HOST_STRIKES:
+                sys.stderr.write("wave: dropping %s after %d host errors: %s\n" % (host, strikes, err))
+                return
+
+    def attempt(self, host: str, model: str, piece: Mapping[str, Any], tries: int, host_errors: int) -> Optional[str]:
+        """Try one piece, and return why the host failed, or None when it answered."""
+        pid, t0 = piece["id"], time.time()
+        err: Optional[str] = None
+        try:
+            text = str(self.call(host, model, piece) or "").strip()
+        except HostError as exc:
+            text, err = "", str(exc)[-300:] or "host error"
+        except Exception as exc:
+            text, err = "", "%s: %s" % (type(exc).__name__, str(exc)[-200:])
+        secs = round(time.time() - t0, 1)
+        piece_hash = hashlib.sha256(piece["text"].encode("utf-8")).hexdigest()[:16]
+        if err is not None:
+            self.log(id=pid, host=host, model=model, status="host_error", secs=secs, why=err, piece_hash=piece_hash)
+            if host_errors + 1 >= PIECE_HOST_ERRORS:
+                self.give_up(pid, text, "host error: " + err)
             else:
-                self.q.put((piece, tries + 1, host_errors))
+                self.q.put((piece, tries, host_errors + 1))
+            return err
+        path = os.path.join(self.cfg.out, "attempts", pid + ".out")
+        write_atomic(path, text)
+        if not text:
+            passed, why = False, "empty output"
+        else:
+            passed, why = run_gate(self.cfg.gate, path, self.cfg.gate_timeout)
+        out_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16] if text else None
+        self.log(id=pid, host=host, model=model, status="pass" if passed else "gate_fail",
+                 secs=secs, why=why, piece_hash=piece_hash, output_hash=out_hash)
+        with self.lock:
+            self.gate_fails_in_a_row = 0 if passed else self.gate_fails_in_a_row + 1
+            if self.cfg.stop_after and self.gate_fails_in_a_row >= self.cfg.stop_after:
+                self.tripped = True
+                self.halt.set()
+        if passed:
+            os.replace(path, os.path.join(self.cfg.out, "results", pid + ".out"))
+        elif tries + 1 > self.cfg.retries:
+            self.give_up(pid, text, why)
+            if os.path.exists(path):
+                os.remove(path)
+        else:
+            self.q.put((piece, tries + 1, host_errors))
+        return None
 
 
 def _sha(text: str) -> str:

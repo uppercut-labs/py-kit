@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from types import FrameType
 from typing import Final
 
 import pytest
@@ -104,6 +107,17 @@ class Project:
     def logged(self) -> list[str]:
         """The lines the steps wrote."""
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
+
+
+@pytest.fixture(autouse=True)
+def hangup_is_heard() -> Iterator[None]:
+    """A shell without a terminal can start everything with SIGHUP ignored, and every child inherits that."""
+    if sys.platform == "win32":
+        yield
+        return
+    before: signal.Handlers | int | Callable[[int, FrameType | None], object] | None = signal.signal(signal.SIGHUP, signal.SIG_DFL)
+    yield
+    signal.signal(signal.SIGHUP, before)
 
 
 @pytest.fixture
