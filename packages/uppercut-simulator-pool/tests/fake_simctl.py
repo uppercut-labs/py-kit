@@ -175,7 +175,10 @@ def main(words: list[str]) -> None:
             refuse("This pair is already active")
         else:
             printed = with_device(state, words)
-        (HOME / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        # The tests read it at any moment, so it is never half written.
+        part: Path = HOME / "state.json.part"
+        part.write_text(json.dumps(state), encoding="utf-8")
+        part.replace(HOME / "state.json")
     sys.stdout.write(printed or "")
 
 
