@@ -14,6 +14,15 @@ FrameRate = Union[int, float, Fraction, str]
 FfmpegCommand = Union[str, "os.PathLike[str]", Sequence[str]]
 
 _FRACTION = re.compile(r"^\d+/\d+$")
+# ffmpeg turns RGB into YUV by the old BT.601 rule and says nothing about it in the file, so players shift the colors.
+_TO_BT709 = (
+    "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+    "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
+)
+# Newer ffmpeg takes the tags from the filter, older ones from these options.
+_BT709_TAGS = ("-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv")
+_SIMPLE_FILTERS = ("-vf", "-filter:v", "-filter:v:0")
+_CALLER_OWNS_COLOR = ("-filter_complex", "-lavfi", "-colorspace", "-color_primaries", "-color_trc", "-color_range")
 
 
 class EncodeError(RuntimeError):
@@ -55,6 +64,19 @@ def _prefix(ffmpeg: FfmpegCommand) -> list[str]:
     return [os.fspath(part) for part in ffmpeg]
 
 
+def _with_bt709(output_args: Sequence[str]) -> list[str]:
+    """The output arguments with the BT.709 conversion after the caller's own filters. They come back unchanged when
+    the caller has a filter graph or color options of its own."""
+    args = [str(arg) for arg in output_args]
+    if any(arg in _CALLER_OWNS_COLOR for arg in args):
+        return args
+    for index, arg in enumerate(args[:-1]):
+        if arg in _SIMPLE_FILTERS:
+            args[index + 1] = f"{args[index + 1]},{_TO_BT709}"
+            return [*_BT709_TAGS, *args]
+    return ["-vf", _TO_BT709, *_BT709_TAGS, *args]
+
+
 def ffmpeg_command(
     path: str | os.PathLike[str],
     size: tuple[int, int],
@@ -67,7 +89,7 @@ def ffmpeg_command(
     ffmpeg: FfmpegCommand = "ffmpeg",
 ) -> list[str]:
     """The argument list `RawVideoEncoder` runs. Always has `-nostdin` and `-y`, reads rgb24 frames from stdin and
-    writes libx264 in yuv420p."""
+    writes libx264 in yuv420p with BT.709 colors, tagged as such."""
     width, height = size
     if width <= 0 or height <= 0:
         raise ValueError(f"size must be positive, not {size!r}")
@@ -77,13 +99,13 @@ def ffmpeg_command(
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", format_fps(fps), "-i", "-",
         *map(str, extra_inputs),
         "-c:v", "libx264", "-preset", str(preset), "-crf", str(crf), "-pix_fmt", "yuv420p",
-        *map(str, output_args),
+        *_with_bt709(output_args),
         os.fspath(path),
     ]
 
 
 class RawVideoEncoder:
-    """Pipes RGB frames to ffmpeg and encodes them as H.264 in yuv420p.
+    """Pipes RGB frames to ffmpeg and encodes them as H.264 in yuv420p with BT.709 colors.
 
     Frame rate, crf and preset have no defaults: each caller states the quality it wants.
 
