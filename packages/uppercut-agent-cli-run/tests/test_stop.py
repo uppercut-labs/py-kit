@@ -22,7 +22,9 @@ from .conftest import FakeCli
 
 IS_WINDOWS: Final[bool] = sys.platform == "win32"
 KILLED: Final[int] = 1 if sys.platform == "win32" else -signal.SIGKILL
-STOPS: Final[list[int]] = [signal.CTRL_BREAK_EVENT] if sys.platform == "win32" else [signal.SIGTERM, signal.SIGINT]
+STOPS: Final[list[int]] = (
+    [signal.CTRL_BREAK_EVENT] if sys.platform == "win32" else [signal.SIGTERM, signal.SIGINT, signal.SIGHUP]
+)
 
 
 def test_a_run_past_its_limit_is_stopped_with_what_it_said(fake: FakeCli, tmp_path: Path) -> None:

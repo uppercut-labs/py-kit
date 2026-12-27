@@ -26,7 +26,8 @@ def read_stream(cli: CliName, text: str, *, resumed: bool = False) -> StreamRead
     report totals for the whole conversation.
     """
     events: list[Mapping[str, object]] = []
-    for line in text.splitlines():
+    # Not splitlines(): it also ends a line at characters such as U+2028, which an answer may hold as they are.
+    for line in text.split("\n"):
         event: Mapping[str, object] | None = object_on_line(line)
         if event is not None:
             events.append(event)

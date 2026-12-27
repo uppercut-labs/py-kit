@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Final, TypeAlias, get_args
 
 from . import codex
-from ._json import object_on_line
+from ._json import object_on_line, text_at
 from .events import Carry, SessionInfo, Tool
 
 TOOLS: Final[tuple[Tool, ...]] = get_args(Tool)
@@ -117,16 +117,30 @@ Found: TypeAlias = Iterator[tuple[Path, str, str | None]]
 
 
 def _claude(root: Path) -> Found:
-    for path in root.glob("projects/*/*.jsonl"):
-        yield (path, *_claude_ids(path))
-    for path in root.glob("projects/*/*/subagents/**/agent-*.jsonl"):
-        yield (path, *_claude_ids(path))
+    for path in (*root.glob("projects/*/*.jsonl"), *root.glob("projects/*/*/subagents/**/agent-*.jsonl")):
+        try:
+            yield (path, *_claude_ids(path))
+        except FileNotFoundError:
+            continue  # Removed while we were looking.
 
 
 def _claude_ids(path: Path) -> tuple[str, str | None]:
-    parts: tuple[str, ...] = path.parts
-    parent: str | None = parts[parts.index("subagents") - 1] if "subagents" in parts else None
-    return path.stem, parent
+    session_id, parent_id = _ids_by_folder(path)
+    if parent_id is None and session_id.startswith("agent-"):
+        # Older releases put a subagent beside the session that started it, which only its lines name.
+        with path.open("rb") as file:
+            parent_id = text_at(object_on_line(file.readline()) or {}, "sessionId")
+    return session_id, parent_id
+
+
+def _ids_by_folder(path: Path) -> tuple[str, str | None]:
+    parent_id: str | None = None
+    for folder in path.parents:
+        if folder.name == "projects":
+            break  # What the folders above are called says nothing about the session.
+        if folder.name == "subagents":
+            parent_id = folder.parent.name
+    return path.stem, parent_id
 
 
 def _codex(root: Path) -> Found:
@@ -166,7 +180,7 @@ def _grok_ids(path: Path) -> tuple[str, str | None]:
 
 def _cursor(root: Path) -> Found:
     for path in root.glob("projects/*/agent-transcripts/**/*.jsonl"):
-        yield (path, *_claude_ids(path))
+        yield (path, *_ids_by_folder(path))
 
 
 def _antigravity(root: Path) -> Found:
@@ -179,7 +193,8 @@ def _antigravity(root: Path) -> Found:
 
 
 def _antigravity_ids(path: Path) -> tuple[str, str | None]:
-    return path.parents[2].name, None
+    in_place: bool = path.parent.parent.name == ".system_generated"
+    return path.parents[2].name if in_place else path.stem, None
 
 
 _FINDERS: Final[Mapping[Tool, Callable[[Path], Found]]] = {
@@ -193,6 +208,6 @@ _IDENTIFIERS: Final[Mapping[Tool, Callable[[Path], tuple[str, str | None]]]] = {
     "claude": _claude_ids,
     "codex": _codex_ids,
     "grok": _grok_ids,
-    "cursor": _claude_ids,
+    "cursor": _ids_by_folder,
     "antigravity": _antigravity_ids,
 }

@@ -64,7 +64,7 @@ class Machine:
         """How the program was called, without the calls that only read."""
         log: Path = self.folder / "calls"
         calls: list[str] = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
-        return [call for call in calls if call != "serve status --json"]
+        return [call for call in calls if call not in ("serve status --json", "status --json --peers=false")]
 
     def break_it(self, fault: str) -> None:
         self._write_program(fault)

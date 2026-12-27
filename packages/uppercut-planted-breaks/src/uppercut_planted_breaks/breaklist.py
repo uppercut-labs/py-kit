@@ -15,6 +15,8 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
+from uppercut_planted_breaks.scratch import leads_outside
+
 SystemName: TypeAlias = Literal["linux", "macos", "windows"]
 
 SYSTEMS: Final[tuple[SystemName, ...]] = ("linux", "macos", "windows")
@@ -121,7 +123,7 @@ def read_break_list(path: Path) -> BreakList:
 def apply_edit(folder: Path, edit: Edit) -> None:
     """Makes one edit under folder, or raises StaleEditError when there is nothing there to break."""
     path: Path = folder / edit.file
-    if not path.resolve().is_relative_to(folder.resolve()):
+    if leads_outside(folder, edit.file):
         # A linked folder or a link in the project leads to a real file. The break must never reach it.
         raise StaleEditError(f"{edit.file} is a link to a file outside the scratch copy; break that file itself")
     match edit:

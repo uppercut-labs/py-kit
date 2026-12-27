@@ -205,6 +205,208 @@
    ]
   },
   {
+   "name": "an edit hidden with --assume-unchanged",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "update-index",
+      "--assume-unchanged",
+      "a.txt"
+     ]
+    },
+    {
+     "write": "a.txt",
+     "text": "two\n"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "a.txt"
+   ],
+   "digest": "c565ceb4fd99bf5d8b11f83bdd9ea2c46186525c6a0824274554a6df86148d72"
+  },
+  {
+   "name": "an edit hidden with --skip-worktree",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "update-index",
+      "--skip-worktree",
+      "a.txt"
+     ]
+    },
+    {
+     "write": "a.txt",
+     "text": "two\n"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "a.txt"
+   ],
+   "digest": "c565ceb4fd99bf5d8b11f83bdd9ea2c46186525c6a0824274554a6df86148d72"
+  },
+  {
+   "name": "a file with both marks that is as committed",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "update-index",
+      "--assume-unchanged",
+      "a.txt"
+     ]
+    },
+    {
+     "git": [
+      "update-index",
+      "--skip-worktree",
+      "a.txt"
+     ]
+    }
+   ],
+   "kind": "clean"
+  },
+  {
+   "name": "a hidden edit outside the paths that matter",
+   "steps": [
+    {
+     "write": "game/a.txt",
+     "text": "one\n"
+    },
+    {
+     "write": "notes.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "update-index",
+      "--assume-unchanged",
+      "notes.txt"
+     ]
+    },
+    {
+     "write": "notes.txt",
+     "text": "two\n"
+    }
+   ],
+   "paths": [
+    "game"
+   ],
+   "kind": "clean"
+  },
+  {
+   "name": "a deleted file hidden with --skip-worktree",
+   "steps": [
+    {
+     "write": "a.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "update-index",
+      "--skip-worktree",
+      "a.txt"
+     ]
+    },
+    {
+     "remove": "a.txt"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "a.txt"
+   ]
+  },
+  {
+   "name": "files that a sparse checkout leaves out are not changes",
+   "steps": [
+    {
+     "write": "game/a.txt",
+     "text": "one\n"
+    },
+    {
+     "write": "art/b.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "sparse-checkout",
+      "set",
+      "game"
+     ]
+    }
+   ],
+   "kind": "clean"
+  },
+  {
+   "name": "a hidden edit in a sparse checkout",
+   "steps": [
+    {
+     "write": "game/a.txt",
+     "text": "one\n"
+    },
+    {
+     "write": "art/b.txt",
+     "text": "one\n"
+    },
+    {
+     "commit": true
+    },
+    {
+     "git": [
+      "sparse-checkout",
+      "set",
+      "game"
+     ]
+    },
+    {
+     "git": [
+      "update-index",
+      "--assume-unchanged",
+      "game/a.txt"
+     ]
+    },
+    {
+     "write": "game/a.txt",
+     "text": "two\n"
+    }
+   ],
+   "kind": "dirty",
+   "changes": [
+    "game/a.txt"
+   ]
+  },
+  {
    "name": "no commit yet",
    "steps": [
     {

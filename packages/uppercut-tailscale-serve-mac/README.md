@@ -69,13 +69,15 @@ remove_serve_path("/docs", target="http://127.0.0.1:8766/docs")
 
 Exit codes: 0 done or nothing to do, 1 refused or failed, 2 wrong arguments. Errors are one line on standard error.
 
-The Python functions are `add_serve_path`, `remove_serve_path`, `get_serve_paths`, `free_https_port` and `assert_no_funnel`. They take `tailscale=Tailscale(executable=..., socket=...)` and raise `TailscaleServeError`.
+The Python functions are `add_serve_path`, `remove_serve_path`, `get_serve_paths`, `free_https_port` and `assert_no_funnel`. They take `tailscale=Tailscale(executable=..., socket=...)` and raise `TailscaleServeError`, or its subclass `WrongArgumentError` for a path, target or port that can never work.
 
 ## Rules it keeps
 
 - It reads `tailscale serve status --json` first and refuses to go on when that fails or is not JSON.
-- A path that proxies to the target already is left alone and nothing is run. Targets are compared without a slash at the end and without regard to case, paths without a slash at the end and with case.
+- A path that proxies to the target already is left alone and nothing is run. Targets are compared without a slash at the end and without regard to case in the host, paths without a slash at the end and with case.
 - A path that points somewhere else stays, unless `--force` is given. The replacement keeps the path's spelling, so `/docs/` does not become `/docs`.
+- A path counts only under the name that the machine has now. Tailscale keeps what was set under an earlier name and no longer serves it: `list` still shows it, `add` and `remove` leave it alone.
+- A port set up with `tailscale serve --http` is refused, and `list` shows its paths as `http://`.
 - A port with Funnel on is refused, also when Funnel runs in a terminal at that moment.
 - After a change it reads the configuration again and confirms the path, that Funnel is still off, and that every other path on the port is the same.
 - It removes with `--set-path` every time. `tailscale serve --https=443 off`, which Tailscale itself suggests, removes every path on the port.
@@ -86,6 +88,8 @@ The Python functions are `add_serve_path`, `remove_serve_path`, `get_serve_paths
 ## Differences from the PowerShell module
 
 - `--target` on `remove`, `free-port`, `--socket`, `Url`, the lock and the time limit are only here.
+- A target that differs only in capitals in its path is another target here. The module takes it for the same one.
+- The module does not ask what the machine is called, so a path under an earlier name counts there.
 - Funnel in a terminal is only noticed here. Tailscale itself refuses the change then.
 - Tailscale Services (`svc:` names) and reading the text form of the status are only there.
 

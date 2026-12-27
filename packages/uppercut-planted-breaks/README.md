@@ -110,11 +110,12 @@ It knows JavaScript, TypeScript, Python and shell files called `*.test.*`, `*.sp
 
 - Each break gets a fresh copy of the repository as it is now: committed, staged, unstaged and new files, without the ignored ones.
 - The copy has its own `.git` with the same commits, branches, tags and index, so checks that use Git work. It has no remote, so nothing in it can push. Variables that a Git hook sets are not passed on, because they would lead back to the real repository.
-- Everything a check starts is stopped when it ends. On macOS and Linux a check that uses more than half of the machine's memory is stopped, because a break can make code allocate for ever.
-- An edit that would reach a file outside the copy, through a link or `..`, is refused.
+- Everything a check starts is stopped when it ends, also a browser or server that put itself in a process group of its own. On macOS and Linux a check that uses more than half of the machine's memory is stopped, because a break can make code allocate for ever.
+- An edit that would reach a file outside the copy, through a link or `..`, is refused. So is a test file that `unrun` would have to replace there. Test files in a linked folder are left out.
 
 ## Limits
 
+- On macOS and Linux a program that leaves the check's process group is found while the check runs, twice a second. One that leaves in the check's last half second, and that nothing in the check started any more by then, can stay.
 - A linked folder can lead back to the real project: a workspace package in `node_modules`, or a Python project installed as editable. The check then reads the unbroken code and the break shows as `survived`. Put that folder under `copy`, or install it again in `setup`.
 - On Windows there is no memory limit and no `--memory-mb`.
 - `kill -9` leaves a `planted-breaks-*` folder in the temporary folder. The project is still untouched.

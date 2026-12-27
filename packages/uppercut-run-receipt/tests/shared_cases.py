@@ -61,6 +61,8 @@ def build_repository(folder: Path, steps: object) -> None:
                 (folder / name).symlink_to(target)
             case {"config": [str(name), str(value)]}:
                 git(folder, "config", name, value)
+            case {"git": [*words]}:
+                git(folder, *(str(word) for word in words))
             case {"stage": True}:
                 git(folder, "add", "-A")
             case {"commit": True}:

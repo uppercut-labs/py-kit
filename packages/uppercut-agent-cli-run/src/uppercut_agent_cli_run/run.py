@@ -118,6 +118,9 @@ def run_agent(
         except OSError as error:
             if error.filename is not None and stream_file is not None and str(error.filename) == str(stream_file):
                 raise CallRefused(f"Cannot write {stream_file}: {error.strerror}.") from error
+            if stream_file is not None:
+                # Made for this run and still empty. Left there, it would refuse the next try.
+                stream_file.unlink(missing_ok=True)
             return _not_started(
                 cli,
                 turn,

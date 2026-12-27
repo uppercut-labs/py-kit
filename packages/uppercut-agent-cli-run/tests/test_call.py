@@ -147,7 +147,7 @@ def test_extra_args_cannot_answer_a_question_the_call_already_answers(
 
 
 def test_the_prompt_goes_to_stdin_and_never_into_the_command(fake: FakeCli) -> None:
-    prompt: str = "an unusual prompt\nwith two lines and an 'é'"
+    prompt: str = "count the lighthouse steps\nwith two lines and an 'é'"
     for cli in get_args(CliName):
         fake.plan(stream=FINISHED[cli])
         run: AgentRun = run_agent(
@@ -161,8 +161,10 @@ def test_the_prompt_goes_to_stdin_and_never_into_the_command(fake: FakeCli) -> N
             extra_args=["--add-dir", "/elsewhere"],
         )
         assert run.ok, run.error
-        assert "unusual" not in " ".join(run.argv)
-        assert "unusual" in str(fake.record["stdin"])
+        # Line by line: a single word could also stand in the path of the folder these tests run in.
+        for line in prompt.splitlines():
+            assert not any(line in argument for argument in (*run.argv, *fake.argv))
+        assert prompt.splitlines()[0] in str(fake.record["stdin"])
         assert fake.record["cwd"] == str(fake.work.resolve())
         assert "m" in fake.argv and any("low" in argument for argument in fake.argv)
 
@@ -257,6 +259,22 @@ def test_a_stream_file_is_never_overwritten(fake: FakeCli, tmp_path: Path) -> No
             stream_path=kept,
         )
     assert kept.read_text(encoding="utf-8") == first
+
+
+def test_a_run_that_did_not_start_leaves_no_stream_file(fake: FakeCli, tmp_path: Path) -> None:
+    kept: Path = tmp_path / "run.jsonl"
+    run: AgentRun = run_agent(
+        "claude",
+        "hi",
+        model="m",
+        effort="low",
+        timeout_seconds=30,
+        cwd=fake.work,
+        env=fake.env,
+        wrapper=["no-such-wrapper"],
+        stream_path=kept,
+    )
+    assert run.status == "not-started" and not kept.exists()
 
 
 def test_a_wrapper_goes_in_front_of_the_command(fake: FakeCli) -> None:

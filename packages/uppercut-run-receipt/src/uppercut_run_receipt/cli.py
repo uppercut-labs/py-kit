@@ -100,16 +100,41 @@ def _record(options: argparse.Namespace) -> int:
         tools=tools,
         inputs=options.input,
     )
+    before: dict[Path, tuple[int, ...]] = _stamps(options.output)
     try:
         code: int = subprocess.run(options.run_command, check=False).returncode
     except OSError as error:
         raise ReceiptError(f"could not start {options.run_command[0]}: {error.strerror}") from error
     # A run that failed may have stopped before it wrote everything. One that passed has no such excuse.
     outputs: list[str] = [name for name in options.output if code == 0 or Path(name).exists()]
-    receipt: Receipt = started.finish(passed=code == 0, outputs=outputs, details={"exitCode": code})
+    after: dict[Path, tuple[int, ...]] = _stamps(outputs)
+    if code == 0:
+        empty: list[str] = [name for name in outputs if Path(name).is_dir() and not _stamps([name])]
+        if empty:
+            raise ReceiptError(f"{empty[0]} holds no file, so the run wrote nothing there")
+    folder: Path = options.out.parent.resolve()
+    # Left by an earlier run, or up to date already. The hash is right either way, but this run did not make the file.
+    kept: list[str] = [
+        Path(os.path.relpath(path, folder)).as_posix() for path in sorted(after) if after[path] == before.get(path)
+    ]
+    details: dict[str, object] = {"exitCode": code}
+    if kept:
+        details["notWritten"] = kept
+        more: str = f" and {len(kept) - 1} more" if len(kept) > 1 else ""
+        print(f"run-receipt: this run did not write {kept[0]}{more}: there before it, unchanged", file=sys.stderr)
+    receipt: Receipt = started.finish(passed=code == 0, outputs=outputs, details=details)
     print(f"run-receipt: wrote {options.out}, {_summary(receipt)}", file=sys.stderr)
     # A command ended by signal N has the code -N here; a shell says 128 + N.
     return code if code >= 0 else 128 - code
+
+
+def _stamps(names: list[str]) -> dict[Path, tuple[int, ...]]:
+    """Each file at or under the names, and what changes when it is written again, also by a copy that keeps times."""
+    files: list[Path] = [
+        file for name in names for file in (Path(name).rglob("*") if Path(name).is_dir() else [Path(name)])
+    ]
+    found: dict[Path, os.stat_result] = {file.resolve(): file.stat() for file in files if file.is_file()}
+    return {path: (seen.st_ino, seen.st_size, seen.st_mtime_ns, seen.st_ctime_ns) for path, seen in found.items()}
 
 
 def _verify(options: argparse.Namespace) -> int:

@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Final
+from typing import BinaryIO, Final
 
 from . import antigravity, claude, codex, cursor, grok
 from ._json import object_at, object_on_line, text_at
@@ -33,13 +33,13 @@ class Checkpoint:
     def from_json(value: Mapping[str, object]) -> Checkpoint:
         """Raises ValueError when `value` is not a saved checkpoint of this version."""
         offset: object = value.get("offset")
-        if not isinstance(offset, int):
+        if not isinstance(offset, int) or offset < 0:
             raise ValueError("a checkpoint needs a whole number as offset")
-        try:
-            carry: Carry = Carry(**object_at(value, "carry"))  # type: ignore[arg-type]  # Checked by the next lines.
-        except TypeError as error:
-            raise ValueError("this checkpoint was saved by another version") from error
         fresh: Carry = Carry()
+        saved_carry: Mapping[str, object] = object_at(value, "carry")
+        if saved_carry.keys() != vars(fresh).keys():
+            raise ValueError("this checkpoint was saved by another version")
+        carry: Carry = Carry(**saved_carry)  # type: ignore[arg-type]  # Checked by the next lines.
         for name, saved in vars(carry).items():
             expected: object = getattr(fresh, name)
             if not isinstance(saved, (str, type(None)) if expected is None else type(expected)):
@@ -52,7 +52,10 @@ class NewEvents:
     events: tuple[Event, ...]
     checkpoint: Checkpoint
     restarted: bool
-    """The file is shorter than it was, so it was read again from the start and earlier events are void."""
+    """Earlier events are void: the file was read again from the start.
+
+    That happens when it is shorter than it was, or when no line ends where the last reading stopped.
+    """
 
 
 @dataclass(frozen=True)
@@ -92,14 +95,13 @@ def read_events(lines: Iterable[bytes], tool: Tool, *, session_id: str | None = 
 
 def read_new(file: SessionFile, checkpoint: Checkpoint | None = None) -> NewEvents:
     """What was added to `file` since `checkpoint`. A last line that is still being written waits for next time."""
-    size: int = file.path.stat().st_size
-    restarted: bool = checkpoint is not None and size < checkpoint.offset
-    start: Checkpoint = (
-        Checkpoint(carry=_start(file.tool, file.session_id)) if checkpoint is None or restarted else checkpoint
-    )
     with file.path.open("rb") as stream:
+        restarted: bool = checkpoint is not None and not _line_ends_at(stream, checkpoint.offset)
+        start: Checkpoint = (
+            Checkpoint(carry=_start(file.tool, file.session_id)) if checkpoint is None or restarted else checkpoint
+        )
         stream.seek(start.offset)
-        added: bytes = stream.read(size - start.offset)
+        added: bytes = stream.read()
     complete: bytes = added[: added.rfind(b"\n") + 1]
     carry: Carry = start.carry
     events: list[Event] = []
@@ -167,8 +169,22 @@ def usage_with_subagents(file: SessionFile, among: Sequence[SessionFile] | None 
     events: list[Event] = list(read_session(file).events)
     if file.tool != "grok":  # Grok already adds its subagents to the turn that started them.
         for child in subagents_of(file, among):
-            events += read_session(child).events
+            if _has_begun(child):
+                events += read_session(child).events
     return usage_by_model(events)
+
+
+def _line_ends_at(stream: BinaryIO, offset: int) -> bool:
+    if offset == 0:
+        return True
+    stream.seek(offset - 1)
+    return stream.read(1) == b"\n"
+
+
+def _has_begun(file: SessionFile) -> bool:
+    """False while the first line is still being written, as it is for a subagent that was started just now."""
+    with file.path.open("rb") as stream:
+        return stream.readline().endswith(b"\n")
 
 
 def _start(tool: Tool, session_id: str | None) -> Carry:

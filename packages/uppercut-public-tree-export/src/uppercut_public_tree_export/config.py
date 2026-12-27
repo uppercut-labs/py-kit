@@ -13,6 +13,7 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
+CONFIG_NAME: Final[str] = "public-tree.toml"
 WILDCARD: Final[re.Pattern[str]] = re.compile(r"[*?\[]")
 
 

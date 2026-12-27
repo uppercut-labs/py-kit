@@ -76,7 +76,7 @@ Give any of these together. With none, it is `--tree .`.
 | `--forbid TEXT` | This exact text. It is printed when found |
 | `--forbid-file GLOB` | Files that must not be there |
 | `--require GLOB` | A file that must be there. `client-bundle` requires at least one `.js` file |
-| `--gitleaks [PATH]` | Also runs [gitleaks](https://github.com/gitleaks/gitleaks), which knows many more tokens, over the trees, folders and commits, and over the files inside archives |
+| `--gitleaks [PATH]` | Also runs [gitleaks](https://github.com/gitleaks/gitleaks), which knows many more tokens, over the trees, folders and commits, and over the files inside archives. It does not read `--staged` or `--message`: a note says so, and with no other rule the scan stops with 2 |
 
 Lines of the word list, all in any case:
 
@@ -112,7 +112,7 @@ In a glob, `*` matches `/` too, and a glob without a `/` is matched against the 
 
 ## Rules it keeps
 
-- Nothing is left out in silence. Files of any size are read, and a 7z, a zip with a password or an archive that is cut short is a finding.
+- Nothing is left out in silence. Files of any size are read, and a 7z, a `.br` file, a zip with a password or an archive that is cut short is a finding. A build that keeps `.br` copies beside its files can pass `--skip '*.br'`, and the summary counts them.
 - A binary is searched as bytes and as UTF-16. Archives inside archives are opened, with their comments, owner names and link targets. The text chunks of a PNG are unpacked.
 - `%2F`, `\u002f`, `&#47;` and `\/` are also read as what they stand for.
 - History is read from the objects a push sends, so replace refs do not hide anything. A shallow clone cannot answer for its history and exits 2.
@@ -138,6 +138,7 @@ for finding in scanner.report().findings:
 - In a binary (a file with a zero byte in its first 4 KB), a word under five letters and an email address are only looked for in readable text of ten characters or more, because compressed data holds four letters by chance.
 - UTF-16 text inside a binary is found when its letters are Latin. A UTF-16 text file has no such limit.
 - Git LFS files are read on disk by `--tree`. In history only their pointers are.
+- In `postgres://app:PASSWORD@host`, a placeholder such as `$PASSWORD`, `${PASSWORD}`, `{password}` or `<password>` is not reported. A real password in capitals after a `$` looks the same and is missed.
 - The rules work line by line. A name split over two lines is not found.
 
 ## Speed

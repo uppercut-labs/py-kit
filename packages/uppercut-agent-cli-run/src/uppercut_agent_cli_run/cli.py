@@ -92,6 +92,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     signal.signal(signal.SIGINT, ask_to_stop)
     if sys.platform == "win32":
         signal.signal(signal.SIGBREAK, ask_to_stop)
+    # The agent is in a session of its own, so closing the terminal would end this program and leave the agent working.
+    elif signal.getsignal(signal.SIGHUP) is not signal.SIG_IGN:
+        signal.signal(signal.SIGHUP, ask_to_stop)
     cli: CliName = options.cli
     try:
         run: AgentRun = run_agent(

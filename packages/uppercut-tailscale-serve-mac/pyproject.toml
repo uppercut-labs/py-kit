@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-tailscale-serve-mac"
-version = "1.0.0"
+version = "1.0.1"
 description = "Add, remove and list Tailscale Serve path mappings from macOS or Linux, tailnet only: refuses a path that points elsewhere and a port with Funnel on, reads the result back, and touches nothing else."
 readme = "README.md"
 requires-python = ">=3.9"

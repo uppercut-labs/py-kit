@@ -7,16 +7,18 @@ never `tailscale funnel`.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, Literal
+from typing import Final, Literal, TextIO
 
 if sys.platform != "win32":
     import fcntl
@@ -37,6 +39,10 @@ class TailscaleServeError(Exception):
     """The change was refused, or could not be made or confirmed. The message says which."""
 
 
+class WrongArgumentError(TailscaleServeError):
+    """A path, target or port that can never work. Nothing was run."""
+
+
 @dataclass(frozen=True)
 class ServePath:
     """One mapping. `kind` is Proxy, Path, Text, Redirect or Other."""
@@ -46,10 +52,13 @@ class ServePath:
     mount: str
     kind: str
     target: str | None
+    # http only for a port that was set up with `tailscale serve --http`.
+    scheme: Literal["https", "http"] = "https"
 
     @property
     def url(self) -> str:
-        return f"https://{self.host_port.removesuffix(':443')}{self.mount}"
+        usual: str = ":443" if self.scheme == "https" else ":80"
+        return f"{self.scheme}://{self.host_port.removesuffix(usual)}{self.mount}"
 
 
 @dataclass(frozen=True)
@@ -92,16 +101,25 @@ class Tailscale:
     def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         """Run the CLI. The exit code is the caller's to read."""
         try:
-            return subprocess.run(
+            # A process group of its own, because `tailscale` can be a script that starts the real program.
+            with subprocess.Popen(
                 [*self._command(), *arguments],
                 stdin=subprocess.DEVNULL,
-                capture_output=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=self.timeout_seconds,
-                check=False,
-            )
+                start_new_session=True,
+            ) as process:
+                try:
+                    output, problems = process.communicate(timeout=self.timeout_seconds)
+                except BaseException:
+                    # macOS answers with a PermissionError when everything in the group has ended.
+                    with suppress(ProcessLookupError, PermissionError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                    raise
+            return subprocess.CompletedProcess(process.args, process.returncode, output, problems)
         except subprocess.TimeoutExpired as error:
             said: str = error.stdout.decode("utf-8", "replace") if isinstance(error.stdout, bytes) else ""
             raise TailscaleServeError(
@@ -115,18 +133,33 @@ class Tailscale:
         done: subprocess.CompletedProcess[str] = self.run("serve", "status", "--json")
         if done.returncode != 0:
             raise TailscaleServeError(
-                f"Could not read the Tailscale Serve configuration (exit code {done.returncode}). Nothing was changed. "
+                f"Could not read the Tailscale Serve configuration (exit code {done.returncode}). "
                 f"{_one_line(done.stderr)}".rstrip()
             )
         try:
             config: object = json.loads(done.stdout.strip() or "{}")
         except json.JSONDecodeError as error:
-            raise TailscaleServeError("The Tailscale Serve status was not valid JSON. Nothing was changed.") from error
+            raise TailscaleServeError("The Tailscale Serve status was not valid JSON.") from error
         if config is None:
             return {}
         if not isinstance(config, dict):
-            raise TailscaleServeError("The Tailscale Serve status was not a JSON object. Nothing was changed.")
+            raise TailscaleServeError("The Tailscale Serve status was not a JSON object.")
         return config
+
+    def host_name(self) -> str:
+        """This machine's name in its tailnet. Paths that were set under an earlier name stay in the configuration."""
+        done: subprocess.CompletedProcess[str] = self.run("status", "--json", "--peers=false")
+        try:
+            status: object = json.loads(done.stdout) if done.returncode == 0 else None
+        except json.JSONDecodeError:
+            status = None
+        name: object = _child(status, "Self").get("DNSName")
+        if not isinstance(name, str) or not name:
+            raise TailscaleServeError(
+                "Tailscale did not say what this machine is called in its tailnet. Nothing was changed. "
+                f"{_one_line(done.stderr)}".rstrip()
+            )
+        return name.rstrip(".")
 
     def change(self, *arguments: str) -> str:
         """Run a command that changes something, and return what it said."""
@@ -159,17 +192,24 @@ def _same_mount(left: str, right: str) -> bool:
 
 
 def _same_target(left: str | None, right: str) -> bool:
-    return left is not None and left.rstrip("/").lower() == right.rstrip("/").lower()
+    return left is not None and _comparable(left) == _comparable(right)
+
+
+def _comparable(target: str) -> str:
+    """Without a slash at the end, and with small letters in the scheme and host, where capitals mean nothing."""
+    origin: re.Match[str] | None = re.match(r"[^/]*//[^/?#]*", target)
+    start: str = origin.group() if origin else ""
+    return start.lower() + target[len(start) :].rstrip("/")
 
 
 def _check_port(https_port: int) -> None:
     if not 1 <= https_port <= 65535:
-        raise TailscaleServeError(f"{https_port} is not a port")
+        raise WrongArgumentError(f"{https_port} is not a port")
 
 
 def _check_path(path: str) -> None:
     if PATH.fullmatch(path) is None:
-        raise TailscaleServeError(f"{path!r} is not a path like /, /name or /a/b of letters, digits and ._~-")
+        raise WrongArgumentError(f"{path!r} is not a path like /, /name or /a/b of letters, digits and ._~-")
 
 
 def _with_foreground(config: Mapping[str, object]) -> Iterator[Mapping[str, object]]:
@@ -182,28 +222,30 @@ def _with_foreground(config: Mapping[str, object]) -> Iterator[Mapping[str, obje
 
 def assert_no_funnel(config: Mapping[str, object], https_port: int = 443) -> None:
     """Raise when Funnel is enabled on an HTTPS port, because Serve paths there would be public."""
-    for part in _with_foreground(config):
-        for host_port, enabled in _child(part, "AllowFunnel").items():
-            if enabled is True and _port_of(host_port) == https_port:
-                raise TailscaleServeError(
-                    f"Funnel is enabled on HTTPS port {https_port} ({host_port}). "
-                    "Serve paths there would be public, so nothing was changed."
-                )
+    host_port: str | None = _funnel_port(config, https_port)
+    if host_port is not None:
+        raise TailscaleServeError(
+            f"Funnel is enabled on HTTPS port {https_port} ({host_port}). "
+            "Serve paths there would be public, so nothing was changed."
+        )
 
 
-def _paths(config: Mapping[str, object], path: str | None = None, https_port: int | None = None) -> list[ServePath]:
+def _paths(
+    config: Mapping[str, object], path: str | None = None, https_port: int | None = None, host: str | None = None
+) -> list[ServePath]:
     found: list[ServePath] = []
     for host_port, web in _child(config, "Web").items():
         port: int = _port_of(host_port)
-        if https_port not in (None, port):
+        if https_port not in (None, port) or host not in (None, host_port.rpartition(":")[0]):
             continue
+        is_http: bool = _child(_child(config, "TCP"), str(port)).get("HTTP") is True
         for mount, handler in _child(web, "Handlers").items():
             if path is not None and not _same_mount(mount, path):
                 continue
             fields: Mapping[str, object] = handler if isinstance(handler, dict) else {}
             kind: str = next((each for each in KINDS if fields.get(each)), "Other")
             target: str | None = None if kind == "Other" else str(fields[kind])
-            found.append(ServePath(host_port=host_port, https_port=port, mount=mount, kind=kind, target=target))
+            found.append(ServePath(host_port, port, mount, kind, target, "http" if is_http else "https"))
     return found
 
 
@@ -219,10 +261,14 @@ def _only_change() -> Iterator[None]:
     """One change at a time for this user, so two runs do not take each other's change for a disturbance."""
     if sys.platform == "win32":
         raise TailscaleServeError("This runs on macOS and Linux only. On Windows, use the TailscaleServe PowerShell module.")
-    lock: Path = Path.home() / ".local/state/tailscale-serve-mac.lock"
-    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lock: Path = Path.home() / ".local/state/tailscale-serve-mac.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        opened: TextIO = lock.open("a", encoding="utf-8")
+    except (OSError, RuntimeError) as error:
+        raise TailscaleServeError(f"The lock could not be made: {error}. Nothing was changed.") from error
     deadline: float = time.monotonic() + WAIT_SECONDS
-    with lock.open("a", encoding="utf-8") as file:
+    with opened as file:
         while True:
             try:
                 fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -238,13 +284,27 @@ def _only_change() -> Iterator[None]:
         yield
 
 
-def _only_match(config: Mapping[str, object], path: str, https_port: int) -> ServePath | None:
-    found: list[ServePath] = _paths(config, path, https_port)
+def _only_match(config: Mapping[str, object], path: str, https_port: int, host: str) -> ServePath | None:
+    found: list[ServePath] = _paths(config, path, https_port, host)
     if len(found) > 1:
-        raise TailscaleServeError(
-            f"More than one Serve mapping matches '{path}' on port {https_port}. Serve was left unchanged."
-        )
+        raise TailscaleServeError(f"More than one Serve mapping matches '{path}' on port {https_port}.")
     return found[0] if found else None
+
+
+def _read_back(cli: Tailscale, changed: str) -> Mapping[str, object]:
+    """The configuration after a change. When it cannot be read, the message says that the change was made."""
+    try:
+        return cli.config()
+    except TailscaleServeError as error:
+        raise TailscaleServeError(f"{changed}, but the result could not be confirmed. {error}") from error
+
+
+def _funnel_port(config: Mapping[str, object], https_port: int) -> str | None:
+    for part in _with_foreground(config):
+        for host_port, enabled in _child(part, "AllowFunnel").items():
+            if enabled is True and _port_of(host_port) == https_port:
+                return host_port
+    return None
 
 
 def _assert_others_unchanged(
@@ -260,8 +320,8 @@ def _assert_others_unchanged(
         )
 
 
-def _assert_root(config: Mapping[str, object], required: str, https_port: int) -> None:
-    roots: list[ServePath] = _paths(config, "/", https_port)
+def _assert_root(config: Mapping[str, object], required: str, https_port: int, host: str) -> None:
+    roots: list[ServePath] = _paths(config, "/", https_port, host)
     observed: str | None = roots[0].target if len(roots) == 1 and roots[0].kind == "Proxy" else None
     if not _same_target(observed, required):
         raise TailscaleServeError(
@@ -290,14 +350,17 @@ def add_serve_path(
     _check_path(path)
     _check_port(https_port)
     if TARGET.fullmatch(target) is None:
-        raise TailscaleServeError(f"{target!r} is not an http:// or https:// target")
+        raise WrongArgumentError(f"{target!r} is not an http:// or https:// target")
     cli: Tailscale = tailscale or Tailscale()
     with _only_change():
         before: Mapping[str, object] = cli.config()
         assert_no_funnel(before, https_port)
+        host: str = cli.host_name()
         if require_root is not None:
-            _assert_root(before, require_root, https_port)
-        existing: ServePath | None = _only_match(before, path, https_port)
+            _assert_root(before, require_root, https_port, host)
+        existing: ServePath | None = _only_match(before, path, https_port, host)
+        if existing is not None and existing.scheme == "http":
+            raise TailscaleServeError(f"Port {https_port} serves HTTP, not HTTPS. It was left unchanged.")
         if existing is not None and existing.kind == "Proxy" and _same_target(existing.target, target):
             return AddResult(existing.mount, https_port, existing.target or target, False, "Unchanged", existing.url)
         if existing is not None and not force:
@@ -310,9 +373,14 @@ def add_serve_path(
         if what_if:
             return AddResult(mount, https_port, target, False, action, None if existing is None else existing.url)
         said: str = cli.change("serve", "--bg", "--yes", f"--https={https_port}", f"--set-path={mount}", target)
-        after: Mapping[str, object] = cli.config()
-        assert_no_funnel(after, https_port)
-        confirmed: ServePath | None = _only_match(after, mount, https_port)
+        after: Mapping[str, object] = _read_back(cli, f"The Serve path '{mount}' was {action.lower()}")
+        public: str | None = _funnel_port(after, https_port)
+        if public is not None:
+            raise TailscaleServeError(
+                f"The Serve path '{mount}' was {action.lower()} and is public now, "
+                f"because Funnel is enabled on HTTPS port {https_port} ({public})."
+            )
+        confirmed: ServePath | None = _only_match(after, mount, https_port, host)
         if confirmed is None or confirmed.kind != "Proxy" or not _same_target(confirmed.target, target):
             observed: str = "<absent>" if confirmed is None else _describe(confirmed)
             raise TailscaleServeError(
@@ -349,7 +417,8 @@ def remove_serve_path(
     with _only_change():
         before: Mapping[str, object] = cli.config()
         assert_no_funnel(before, https_port)
-        existing: ServePath | None = _only_match(before, path, https_port)
+        host: str = cli.host_name()
+        existing: ServePath | None = _only_match(before, path, https_port, host)
         if existing is None:
             return RemoveResult(path, https_port, False, "Absent")
         if target is not None and not (existing.kind == "Proxy" and _same_target(existing.target, target)):
@@ -361,8 +430,8 @@ def remove_serve_path(
             return RemoveResult(existing.mount, https_port, False, "Removed")
         # Without --set-path, `off` would remove every path on the port.
         cli.change("serve", f"--https={https_port}", f"--set-path={existing.mount}", "off")
-        after: Mapping[str, object] = cli.config()
-        left: ServePath | None = _only_match(after, existing.mount, https_port)
+        after: Mapping[str, object] = _read_back(cli, f"The Serve path '{existing.mount}' was removed")
+        left: ServePath | None = _only_match(after, existing.mount, https_port, host)
         if left is not None:
             raise TailscaleServeError(
                 f"The Serve path '{existing.mount}' is still present after removal (target '{left.target}')."
@@ -373,6 +442,8 @@ def remove_serve_path(
 
 def free_https_port(candidates: Sequence[int], *, tailscale: Tailscale | None = None) -> int:
     """The first of these ports that Serve does not use for anything, whether HTTPS, TCP or Funnel."""
+    if not candidates:
+        raise WrongArgumentError("There are no ports to choose from. The first one comes first.")
     config: Mapping[str, object] = (tailscale or Tailscale()).config()
     used: set[int] = set()
     for part in _with_foreground(config):

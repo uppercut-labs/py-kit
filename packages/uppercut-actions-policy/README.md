@@ -46,11 +46,11 @@ From Python: `check_workflow(text, "private")` returns a tuple of `Finding(rule,
 | `unknown-runner` | The file itself says which runner a job gets. A made-up label, a runner group, an input or a computed matrix does not |
 | `pinned-action` | Every action is pinned to a full commit, with its version in a comment |
 | `checkout-token` | `actions/checkout` has `persist-credentials: false` |
-| `permissions` | `contents: read` and nothing more at the top. A job that needs more asks for it itself |
+| `permissions` | `contents: read` and nothing more at the top. A job that needs more asks for it itself, by name and not with `write-all` or `read-all` |
 | `time-limit` | Every job has `timeout-minutes` |
 | `cancel-old-runs` | A workflow that pull requests start has a concurrency group with `cancel-in-progress` |
 | `pull-request-target` | Not used |
-| `secret-in-check` | A workflow that pull requests start uses no secret but `GITHUB_TOKEN` |
+| `secret-in-check` | A workflow that pull requests start uses no secret but `GITHUB_TOKEN`, and hands none on with `secrets: inherit` |
 | `schedule` | Nothing runs on a schedule |
 
 A job whose `if` is plainly `false` gets no runner finding. Standard labels are the ones in GitHub's [runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) on December 26, 2026, Mac runners included.

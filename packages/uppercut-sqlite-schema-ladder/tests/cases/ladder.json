@@ -176,6 +176,20 @@
       "error": "broken-references"
     },
     {
+      "name": "a row that pointed at nothing before the climb does not stop it",
+      "steps": ["create table a (id integer primary key); create table b (a_id integer references a (id));", "create table c (id integer);"],
+      "file": "pragma foreign_keys = off; create table a (id integer primary key); create table b (a_id integer references a (id)); insert into b values (9); pragma user_version = 1; pragma foreign_keys = on;",
+      "inspect": {"kind": "behind", "version": 1},
+      "climb": {"from": 1, "to": 2},
+      "after": {"userVersion": 2, "applicationId": 0, "rows": [{"sql": "select a_id from b", "is": 9}]}
+    },
+    {
+      "name": "one more broken row than before the climb is refused",
+      "steps": ["create table a (id integer primary key); create table b (a_id integer references a (id));", "delete from a;"],
+      "file": "pragma foreign_keys = off; create table a (id integer primary key); create table b (a_id integer references a (id)); insert into a values (1); insert into b values (1), (9); pragma user_version = 1; pragma foreign_keys = on;",
+      "error": "broken-references"
+    },
+    {
       "name": "a ladder with no steps is refused",
       "steps": [],
       "file": "",

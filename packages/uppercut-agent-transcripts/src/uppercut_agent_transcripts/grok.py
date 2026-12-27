@@ -13,8 +13,7 @@ from .events import Carry, Event, Message, SessionInfo, ToolCall, ToolResult, Us
 def read_line(line: Mapping[str, object], carry: Carry) -> tuple[list[Event], Carry]:
     params: Mapping[str, object] = object_at(line, "params")
     update: Mapping[str, object] = object_at(params, "update")
-    seconds: int = count_at(line, "timestamp")
-    at: datetime | None = datetime.fromtimestamp(seconds, tz=timezone.utc) if seconds else None
+    at: datetime | None = _moment(count_at(line, "timestamp"))
     events: list[Event] = []
     session_id: str | None = text_at(params, "sessionId")
     if carry.session_id is None and session_id is not None:
@@ -50,6 +49,13 @@ def read_line(line: Mapping[str, object], carry: Carry) -> tuple[list[Event], Ca
             usage: Usage = _usage(object_at(by_model, model))
             events.append(UsageRecord(at, f"{turn_id}:{model}", model, usage, turn_id=turn_id))
     return events, carry
+
+
+def _moment(seconds: int) -> datetime | None:
+    try:
+        return datetime.fromtimestamp(seconds, tz=timezone.utc) if seconds else None
+    except (ValueError, OverflowError, OSError):
+        return None  # Not a time in seconds. The rest of the line can still be read.
 
 
 def _usage(counts: Mapping[str, object]) -> Usage:

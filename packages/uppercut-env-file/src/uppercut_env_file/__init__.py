@@ -228,7 +228,8 @@ def find_env_file(
     candidates: list[Path] = [parent / name for parent in (folder, *folder.parents)]
     candidates.extend(Path(place) for place in places)
     for path in candidates:
-        if path.exists():
+        # A folder is passed over: `.env` is also what some give a Python environment.
+        if path.exists() and not path.is_dir():
             return path
     hint: str = f"; set {override} to its path" if override else ""
     raise EnvFileError(f"{name} was not found{hint}")

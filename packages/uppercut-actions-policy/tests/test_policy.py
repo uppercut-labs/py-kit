@@ -79,6 +79,7 @@ def test_a_file_that_keeps_every_rule() -> None:
         ("permissions:\n  contents: read\n", "permissions: write-all\n", "permissions"),
         ("    timeout-minutes: 15\n", "", "time-limit"),
         ("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n", "", "cancel-old-runs"),
+        ("    timeout", "    permissions: write-all\n    timeout", "permissions"),
         ("${{ github.event_name == 'pull_request' }}", "false", "cancel-old-runs"),
         ("  push:\n", "  pull_request_target:\n  push:\n", "pull-request-target"),
         ("  push:\n", "  schedule:\n    - cron: '0 6 * * *'\n  push:\n", "schedule"),
@@ -199,6 +200,12 @@ def test_job_permissions_and_groups_count_when_every_job_has_them() -> None:
 def test_the_token_of_the_run_is_not_a_secret_in_a_check() -> None:
     assert broken_rules(GOOD.replace("npm test", "gh pr view ${{ secrets.GITHUB_TOKEN }}")) == []
     assert broken_rules(GOOD.replace("npm test", "echo secrets.txt")) == []
+
+
+def test_handing_every_secret_to_another_workflow_uses_them() -> None:
+    called: str = GOOD + "  shared:\n    uses: ./.github/workflows/shared.yml\n    secrets: inherit\n"
+    assert broken_rules(called) == ["secret-in-check"]
+    assert broken_rules(called.replace("    secrets: inherit\n", "")) == []
 
 
 def test_an_exception_needs_a_known_rule_and_a_reason() -> None:

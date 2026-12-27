@@ -36,6 +36,19 @@ def test_every_cli_gives_the_same_shape(fake: FakeCli, run_fake: RunFake) -> Non
         assert run.usage is not None and run.usage.output_tokens > 0
 
 
+@pytest.mark.parametrize("character", ["\u2028", "\u2029", "\u0085", "\x0c", "\r"])
+def test_a_line_ends_only_at_a_line_feed(character: str) -> None:
+    # JSON lets a text hold these as they are, except the last two, and Codex writes them so.
+    answer: str = f"The answer is{character} 42."
+    said: list[dict[str, object]] = [
+        {"type": "item.completed", "item": {"type": "agent_message", "text": "Let me look."}},
+        {"type": "item.completed", "item": {"type": "agent_message", "text": answer}},
+        {"type": "turn.completed", "usage": {"input_tokens": 1, "output_tokens": 1}},
+    ]
+    text: str = "\r\n".join(json.dumps(event, ensure_ascii=False) for event in said)
+    assert read_stream("codex", text).text == answer
+
+
 def test_cached_input_is_never_counted_twice(fake: FakeCli, run_fake: RunFake) -> None:
     # Codex counts it inside input_tokens; Antigravity, Claude Code and Grok beside it.
     fake.plan(stream="codex-finished")

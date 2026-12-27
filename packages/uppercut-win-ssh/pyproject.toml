@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-win-ssh"
-version = "1.0.0"
+version = "1.0.1"
 description = "Runs PowerShell or cmd on a Windows machine over ssh: no quoting layer, readable errors, and the script's real exit code."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import io
 import shutil
+import sys
 import tarfile
 import zipfile
 import zlib
@@ -150,6 +151,7 @@ def locked_zip() -> bytes:
         pytest.param(locked_zip(), id="password"),
         pytest.param(b"7z\xbc\xaf\x27\x1c\0\4", id="7z"),
         pytest.param(b"\x28\xb5\x2f\xfd\0\0", id="zstd"),
+        pytest.param(b"\x04\x22\x4d\x18\0\0", id="lz4"),
     ],
 )
 def test_what_cannot_be_opened_is_reported(project: Project, scan: Scan, words: Path, tmp_path: Path, data: bytes) -> None:
@@ -160,6 +162,15 @@ def test_what_cannot_be_opened_is_reported(project: Project, scan: Scan, words: 
     allow: Path = tmp_path / "allow"
     allow.write_text("unread file.dat  # a broken archive on purpose\n", encoding="utf-8")
     assert scan("--tree", "--words", words, "--allow", allow).code == 0
+
+
+def test_a_brotli_copy_beside_a_built_file_is_reported(project: Project, scan: Scan, words: Path) -> None:
+    project.write("dist/app.js", "fine\n")
+    project.write("dist/app.js.br", b"\x8b\x02\x80fine\n\x03")
+    outcome: Outcome = scan("--folder", "dist", "--words", words)
+    assert outcome.code == 1
+    assert "app.js.br: unread: a Brotli file" in outcome.out
+    assert scan("--folder", "dist", "--words", words, "--skip", "*.br").code == 0
 
 
 @pytest.mark.parametrize("data", [b"plain text", zipped({})])
@@ -215,3 +226,23 @@ def test_a_missing_gitleaks_is_not_a_pass(project: Project, scan: Scan, words: P
     outcome: Outcome = scan("--tree", "--words", words, "--gitleaks", "/nowhere/gitleaks")
     assert outcome.code == 2
     assert "gitleaks" in outcome.err
+
+
+@pytest.mark.parametrize("target", ["--staged", "--message"])
+def test_gitleaks_alone_does_not_pass_what_it_never_reads(project: Project, scan: Scan, words: Path, tmp_path: Path, target: str) -> None:
+    is_windows: bool = sys.platform == "win32"
+    program: Path = tmp_path / ("gitleaks.cmd" if is_windows else "gitleaks")
+    program.write_text("@exit /b 0\n" if is_windows else "#!/bin/sh\nexit 0\n", encoding="utf-8")
+    program.chmod(0o755)
+    project.commit("a.txt", "one\n")
+    project.write("b.txt", f"token = {TOKEN}\n")
+    project.git("add", "b.txt")
+    message: Path = tmp_path / "message.txt"
+    message.write_text("Add b\n", encoding="utf-8")
+    arguments: tuple[str | Path, ...] = ("--message", message) if target == "--message" else (target,)
+    alone: Outcome = scan(*arguments, "--gitleaks", program)
+    assert alone.code == 2
+    assert target in alone.err
+    beside: Outcome = scan(*arguments, "--gitleaks", program, "--words", words)
+    assert beside.code == 0
+    assert f"note: gitleaks did not look at {target}" in beside.out

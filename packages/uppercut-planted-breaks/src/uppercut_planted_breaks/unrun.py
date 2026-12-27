@@ -18,7 +18,7 @@ from typing import Final
 from uppercut_planted_breaks.breaklist import Check
 from uppercut_planted_breaks.process import half_of_memory
 from uppercut_planted_breaks.runner import CleanCheckError, Ran, finished, run_check, stoppable_pool, tail
-from uppercut_planted_breaks.scratch import Project, project_files, scratch_copy
+from uppercut_planted_breaks.scratch import Project, leads_outside, project_files, scratch_copy
 
 SCRIPT_SUFFIXES: Final[tuple[str, ...]] = ("js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx")
 TEST_PATTERNS: Final[tuple[str, ...]] = (
@@ -75,6 +75,11 @@ def find_unrun_tests(
         def run_with(planted: frozenset[str]) -> Ran:
             with scratch_copy(project) as folder:
                 for name in planted:
+                    if leads_outside(folder, name):
+                        raise UnrunError(
+                            f"{name} is a link to a file outside the scratch copy, so planting a failure there would "
+                            f'change the real file. Leave it out with --except "{name}=REASON"'
+                        )
                     (folder / name).write_bytes(failures[name])
                 return run_check(check, folder, memory, stop)
 

@@ -162,6 +162,92 @@ def test_onto_adds_one_commit_to_the_public_history(private: PrivateRepository, 
     assert "nothing changed" in outcome.err
 
 
+def public_clone(export: Export, first: Path, folder: Path) -> Path:
+    """A first export that was pushed, and a clone of where it went."""
+    assert export("--out", first).code == 0
+    remote: Path = folder / "remote.git"
+    git(folder, "clone", "-q", "--bare", str(first), str(remote))
+    git(folder, "clone", "-q", str(remote), "clone")
+    return folder / "clone"
+
+
+def commit_by_hand(clone: Path, name: str, text: str) -> None:
+    (clone / name).write_text(text, encoding="utf-8")
+    git(clone, "add", name)
+    git(clone, "-c", "user.name=Sam Example", "-c", "user.email=sam@example.com", "commit", "-q", "-m", f"Add {name}")
+
+
+def test_onto_stops_at_commits_that_were_never_pushed(private: PrivateRepository, export: Export, out: Path, tmp_path: Path) -> None:
+    clone: Path = public_clone(export, out, tmp_path)
+    private.write("src/clock.py", "print('tock')\n")
+    private.commit()
+    commit_by_hand(clone, "plan.txt", "the plan\n")
+    outcome: Outcome = export("--out", tmp_path / "second", "--onto", clone)
+    assert outcome.code == 1
+    assert "holds commits that its remote does not have" in outcome.err
+    assert "Add plan.txt" in outcome.err
+    assert not (tmp_path / "second").exists()
+    git(clone, "push", "-q", "origin", "main")
+    outcome = export("--out", tmp_path / "second", "--onto", clone)
+    assert outcome.code == 0, outcome.err
+
+
+def test_onto_finds_the_remote_of_a_main_without_an_upstream(private: PrivateRepository, export: Export, out: Path, tmp_path: Path) -> None:
+    clone: Path = public_clone(export, out, tmp_path)
+    private.write("src/clock.py", "print('tock')\n")
+    private.commit()
+    git(clone, "branch", "-q", "--unset-upstream")
+    assert export("--check", "--onto", clone).code == 0
+    git(clone, "update-ref", "-d", "refs/remotes/origin/main")
+    outcome: Outcome = export("--check", "--onto", clone)
+    assert outcome.code == 2
+    assert "run git fetch there" in outcome.err
+    git(clone, "remote", "add", "other", str(out))
+    outcome = export("--check", "--onto", clone)
+    assert outcome.code == 2
+    assert "has several remotes" in outcome.err
+
+
+def test_onto_scans_the_whole_history_of_a_clone_without_a_remote(private: PrivateRepository, export: Export, out: Path, tmp_path: Path) -> None:
+    export("--out", out)
+    private.write("src/clock.py", "print('tock')\n")
+    private.commit()
+    commit_by_hand(out, "plan.txt", f"{WORD}\n")
+    outcome: Outcome = export("--out", tmp_path / "second", "--onto", out)
+    assert outcome.code == 1
+    assert "plan.txt:1" in outcome.err
+
+
+def test_onto_leaves_tags_and_other_branches_of_the_clone_behind(private: PrivateRepository, export: Export, out: Path, tmp_path: Path) -> None:
+    clone: Path = public_clone(export, out, tmp_path)
+    private.write("src/clock.py", "print('tock')\n")
+    private.commit()
+    git(clone, "checkout", "-q", "-b", "draft")
+    commit_by_hand(clone, "plan.txt", f"{WORD}\n")
+    git(clone, "tag", "draft-1")
+    draft: str = git(clone, "rev-parse", "HEAD")
+    git(clone, "checkout", "-q", "main")
+    second: Path = tmp_path / "second"
+    outcome: Outcome = export("--out", second, "--onto", clone)
+    assert outcome.code == 0, outcome.err
+    assert git(second, "for-each-ref", "--format=%(refname)") == "refs/heads/main"
+    assert draft not in git(second, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
+
+
+def test_a_receipt_that_cannot_be_written_leaves_no_copy(export: Export, out: Path, tmp_path: Path) -> None:
+    outcome: Outcome = export("--out", out, "--receipt", tmp_path)
+    assert outcome.code == 2
+    assert "is a folder" in outcome.err
+    assert not out.exists()
+    full: Path = Path("/dev/full")
+    if not full.exists():
+        return
+    outcome = export("--out", out, "--receipt", full)
+    assert outcome.code == 2
+    assert "the receipt cannot be written" in outcome.err
+    assert not out.exists()
+
+
 def test_without_a_commit_table_it_makes_a_plain_folder(private: PrivateRepository, export: Export, out: Path) -> None:
     private.write("public-tree.toml", SETTINGS.split("[commit]")[0])
     private.commit()
@@ -241,6 +327,27 @@ def test_settings_can_be_tried_from_disk_before_they_are_committed(private: Priv
     private.write("public-tree.toml", SETTINGS.replace('"src/", ', '"src/clock.py", ').replace('"src/private/"', '"src/"'))
     assert export("--out", out, "--config", "public-tree.toml").code == 0
     assert "public-tree.toml" not in files_of(out)
+
+
+def test_the_committed_settings_stay_internal_when_others_are_tried(private: PrivateRepository, export: Export, out: Path, tmp_path: Path) -> None:
+    other: Path = tmp_path / "other.toml"
+    other.write_text('public = ["*"]\ninternal = ["notes/", "src/private/", "tools/"]\n', encoding="utf-8")
+    outcome: Outcome = export("--out", out, "--config", other)
+    assert outcome.code == 0, outcome.err
+    assert files_of(out) == {"README.md", "LICENSE", "src/clock.py"}
+    assert "left out: public-tree.toml" in outcome.out
+
+
+def test_an_internal_pattern_that_lost_is_pointed_out(private: PrivateRepository, export: Export) -> None:
+    private.write("src/prod.env", "MODE=slow\n")
+    private.write("public-tree.toml", SETTINGS.replace('"src/private/"', '"src/private/", "*.env"'))
+    private.commit()
+    assert "internal entry *.env matches 1 public files, such as src/prod.env" in export("--check").out
+
+
+def test_a_receipt_that_cannot_be_written_stops_it_before_the_copy(export: Export, out: Path, tmp_path: Path) -> None:
+    assert export("--out", out, "--receipt", tmp_path / "gone/receipt.json").code == 2
+    assert not out.exists()
 
 
 def test_settings_of_this_machine_leave_no_trace(private: PrivateRepository, export: Export, out: Path, tmp_path: Path) -> None:

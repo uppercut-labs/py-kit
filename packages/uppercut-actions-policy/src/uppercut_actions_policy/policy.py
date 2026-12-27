@@ -112,6 +112,15 @@ def _check_triggers(workflow: Mapping) -> Iterator[Finding]:
             if secret.group(1) != "GITHUB_TOKEN":
                 named: str = f"the secret {secret.group(1)}" if secret.group(1) else "the repository's secrets"
                 yield Finding("secret-in-check", scalar.line, f"pull requests start this, and it uses {named}")
+    jobs: Value | None = workflow.get("jobs")
+    for _, job in jobs.entries if isinstance(jobs, Mapping) else ():
+        handed: Value | None = job.get("secrets") if isinstance(job, Mapping) else None
+        if isinstance(handed, Scalar) and handed.text.strip() == "inherit":
+            yield Finding(
+                "secret-in-check",
+                handed.line,
+                "pull requests start this, and it hands every secret to the workflow it calls",
+            )
 
 
 def _cancels_old_runs(workflow: Mapping) -> bool:
@@ -146,6 +155,10 @@ def _check_permissions(workflow: Mapping, jobs: Mapping) -> Iterator[Finding]:
                 )
     elif isinstance(permissions, Scalar) and permissions.text:
         yield Finding("permissions", permissions.line, f"every job gets {permissions.text}. Name what is needed")
+    for job_name, job in jobs.entries:
+        asked: Value | None = job.get("permissions") if isinstance(job, Mapping) else None
+        if isinstance(asked, Scalar) and asked.text:
+            yield Finding("permissions", asked.line, f"the job {job_name.text} gets {asked.text}. Name what it needs")
 
 
 def _check_runner(name: Scalar, job: Mapping, visibility: Visibility, uploads_to_npm: bool) -> Iterator[Finding]:

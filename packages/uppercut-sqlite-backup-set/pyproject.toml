@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-sqlite-backup-set"
-version = "1.0.0"
+version = "1.0.1"
 description = "Back up a SQLite database that is in use: a checked copy with a checksum, a verified second copy in another folder or on an rclone remote, daily, weekly and monthly rotation, and a safe restore."
 readme = "README.md"
 requires-python = ">=3.9"

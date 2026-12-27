@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -34,6 +36,16 @@ class Finished:
     @property
     def passed(self) -> bool:
         return self.ending == "exited" and self.code == 0
+
+
+@dataclass(frozen=True)
+class _Listed:
+    """One line of ps."""
+
+    parent: int
+    group: int
+    kilobytes: int
+    started: str
 
 
 @dataclass(frozen=True)
@@ -74,10 +86,11 @@ def run_command(
             )
         except OSError as error:
             return Finished("not-started", 127, f"could not start {command[0]}: {error}")
+        apart: dict[int, str] = {}
         try:
-            ending: Ending = _wait(process, limits, stop)
+            ending: Ending = _wait(process, limits, stop, apart)
         finally:
-            kill_tree(process, grace=GRACE_SECONDS)
+            _stop_all(process, apart)
         output.seek(0)
         return Finished(ending, process.returncode, output.read().decode("utf-8", errors="replace"))
 
@@ -89,7 +102,8 @@ def _program(name: str, environment: Mapping[str, str]) -> str:
     return shutil.which(name, path=environment.get("PATH")) or name
 
 
-def _wait(process: subprocess.Popen[bytes], limits: Limits, stop: threading.Event) -> Ending:
+def _wait(process: subprocess.Popen[bytes], limits: Limits, stop: threading.Event, apart: dict[int, str]) -> Ending:
+    """Waits for the end, and notes in apart what moved out of the command's group while it ran."""
     deadline: float = time.monotonic() + limits.timeout_seconds
     while True:
         try:
@@ -97,18 +111,74 @@ def _wait(process: subprocess.Popen[bytes], limits: Limits, stop: threading.Even
             return "exited"
         except subprocess.TimeoutExpired:
             pass
+        listed: dict[int, _Listed] = _listed()
+        apart.update(_apart(process.pid, listed))
         if stop.is_set():
             return "stopped"
         if time.monotonic() > deadline:
             return "timed-out"
-        if limits.memory_megabytes and _group_megabytes(process.pid) > limits.memory_megabytes:
+        if limits.memory_megabytes and _megabytes(process.pid, listed) > limits.memory_megabytes:
             return "over-memory"
 
 
-def _group_megabytes(group: int) -> int:
-    """The memory of every process in the group. ps with these two columns is the same on Linux and macOS."""
+def _listed() -> dict[int, _Listed]:
+    """Every process on this machine by its number. ps with these columns is the same on Linux and macOS."""
+    if sys.platform == "win32":
+        return {}
     listed: subprocess.CompletedProcess[str] = subprocess.run(
-        ["ps", "-A", "-o", "pgid=,rss="], capture_output=True, encoding="utf-8", errors="replace", check=False
+        ["ps", "-A", "-o", "pid=", "-o", "ppid=", "-o", "pgid=", "-o", "rss=", "-o", "lstart="],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
-    rows: list[list[str]] = [line.split() for line in listed.stdout.splitlines()]
-    return sum(int(row[1]) for row in rows if len(row) == 2 and row[0] == str(group)) // 1024
+    rows: list[list[str]] = [line.split(maxsplit=4) for line in listed.stdout.splitlines()]
+    return {int(row[0]): _Listed(int(row[1]), int(row[2]), int(row[3]), row[4]) for row in rows if len(row) == 5}
+
+
+def _started_by(root: int, listed: dict[int, _Listed]) -> set[int]:
+    """The processes of root's group, and the ones it started that moved to a group of their own, as browsers do."""
+    found: set[int] = {number for number, process in listed.items() if number == root or process.group == root}
+    while True:
+        more: set[int] = {number for number, process in listed.items() if process.parent in found} - found
+        if not more:
+            return found
+        found |= more
+
+
+def _apart(root: int, listed: dict[int, _Listed]) -> dict[int, str]:
+    """The ones that a signal to root's group does not reach, with their start times."""
+    return {number: listed[number].started for number in _started_by(root, listed) if listed[number].group != root}
+
+
+def _megabytes(root: int, listed: dict[int, _Listed]) -> int:
+    return sum(listed[number].kilobytes for number in _started_by(root, listed)) // 1024
+
+
+def _stop_all(process: subprocess.Popen[bytes], apart: dict[int, str]) -> None:
+    """Stops the command, its group, and what left that group. On Windows a job holds all of them."""
+    if sys.platform == "win32":
+        kill_tree(process, grace=GRACE_SECONDS)
+        return
+    # Looked up before anything ends, because a process whose parent is gone no longer says who started it.
+    apart.update(_apart(process.pid, _listed()))
+    deadline: float = time.monotonic() + GRACE_SECONDS
+    _signal(_still_there(apart), signal.SIGTERM)
+    kill_tree(process, grace=GRACE_SECONDS)
+    while _still_there(apart) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    _signal(_still_there(apart), signal.SIGKILL)
+
+
+def _still_there(apart: dict[int, str]) -> list[int]:
+    """Those still running. A number with another start time belongs to a stranger by now."""
+    if not apart:
+        return []
+    listed: dict[int, _Listed] = _listed()
+    return [number for number, started in apart.items() if number in listed and listed[number].started == started]
+
+
+def _signal(numbers: list[int], sent: signal.Signals) -> None:
+    for number in numbers:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.kill(number, sent)

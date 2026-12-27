@@ -76,7 +76,7 @@ In Python the same things are `take`, `copy_backups`, `verify` and `verify_folde
 
 - The copy is made with SQLite's own online backup, so changes that are still in the `-wal` file are in it, and a program that writes all the time cannot tear it or hold it up for ever.
 - The copy has to pass `PRAGMA integrity_check` and have at least one table before it counts. A missing or empty database is an error, never an empty backup.
-- A backup is one file, `NAME-20261226T031500Z.db` in UTC, and `NAME-20261226T031500Z.db.sha256`, which `shasum -a 256 -c` can check. It gets its name last and in one step, so a file with that name is always complete. Its permissions are the database's, or on Windows those of the folder.
+- A backup is one file, `NAME-20261226T031500Z.db` in UTC, and `NAME-20261226T031500Z.db.sha256`, which `shasum -a 256 -c` can check. It gets its name last and in one step, so a file with that name is always complete. Its permissions are the database's, also in a second folder and after a restore, and nobody but its owner can read it while it is written. On Windows they are those of the folder.
 - A run stopped with Ctrl+C, SIGTERM or, on Windows, Ctrl+Break cleans up after itself. What a killed one leaves is removed by a later `take`, after a day.
 - Nothing to check is a failure: `verify`, `copy` and `prune` fail on a folder with no backups.
 - `copy` checks each backup against its own checksum first, so a damaged one never replaces a good copy. At the second place it compares hashes, or reads the file back when the remote has none. It never deletes anything there.
@@ -89,6 +89,7 @@ In Python the same things are `take`, `copy_backups`, `verify` and `verify_folde
 - Backups are not compressed or encrypted.
 - `restore` cannot tell whether a program still has the old database open. Stop it first.
 - A database in WAL mode can only be read when its `-shm` file is there or its folder can be written to. That is SQLite's rule for read-only access. Reading it while nobody else has it open leaves an empty `-wal` and a `-shm` file beside it, which do no harm.
+- `verify` of a database that has `CHECK` constraints needs room in the temporary folder for a copy: SQLite leaves those out of its check when it cannot write to the file, and a backup is never opened for writing.
 - `copy` lists the hashes of the whole remote folder each time. On an rclone remote without hashes it reads every backup back, which is slow for large ones.
 
 ## License

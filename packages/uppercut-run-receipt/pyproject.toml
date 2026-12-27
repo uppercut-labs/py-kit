@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-run-receipt"
-version = "1.0.0"
+version = "1.0.1"
 description = "Write and verify one JSON record of a run: the commit, whether the tree had changes and which, tool versions, and every input and output with its SHA-256."
 readme = "README.md"
 requires-python = ">=3.10"

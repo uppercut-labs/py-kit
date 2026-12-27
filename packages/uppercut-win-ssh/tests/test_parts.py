@@ -28,5 +28,12 @@ def test_serialized_errors_become_text() -> None:
     assert readable == "before\nGet-Item : Cannot find path 'C:\\x & y'\r\nAt line:1 char:1\r\nWARNING: careful\nafter"
 
 
+def test_what_a_program_wrote_while_powershell_held_its_errors_back_stays() -> None:
+    head, body = CLIXML.split("\r\n", 1)
+    readable: str = uppercut_win_ssh._readable(f"{head}\r\nfrom a program\r\n{body}")
+    assert readable.startswith("from a program\nGet-Item : Cannot find path")
+    assert uppercut_win_ssh._readable(f"{head}\r\n<Objs Version=\"1.1.0.1\"><Obj S=\"progress\"></Obj></Objs>") == ""
+
+
 def test_a_serialized_error_that_was_cut_off_is_still_shown() -> None:
     assert "Cannot find path" in uppercut_win_ssh._readable(CLIXML[:400])

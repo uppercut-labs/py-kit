@@ -10,7 +10,7 @@ import pytest
 
 from uppercut_planted_breaks.cli import main
 
-from .conftest import commit_all, git, snapshot
+from .conftest import commit_all, git, snapshot, write_script
 
 needs_node: pytest.MarkDecorator = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
 
@@ -73,6 +73,41 @@ def test_a_check_that_throws_its_exit_code_away_is_caught(
     (tmp_path / "work" / "test_a.sh").write_text("exit 0\n", encoding="utf-8", newline="\n")
     assert main(["unrun", "--root", str(tmp_path / "work"), "--", "sh", "-c", "sh test_a.sh || true"]) == 1
     assert "ignored  test_a.sh (it failed and the check still passed)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("with_git", [True, False])
+def test_the_real_files_behind_a_linked_folder_are_never_replaced(
+    tmp_path: Path, scratch_home: Path, with_git: bool, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder: Path = tmp_path / "work"
+    (folder / "deps" / "one").mkdir(parents=True)
+    write_script(folder / "test_a.sh", "exit 0\n")
+    write_script(folder / "deps" / "one" / "test_dep.sh", "echo the real one\n")
+    if with_git:
+        git(folder, "init", "-q", "-b", "main")
+        commit_all(folder)
+    before: dict[str, bytes] = snapshot(folder)
+    assert main(["unrun", "--root", str(folder), "--link", "deps", "--", "sh", "test_a.sh"]) == 0
+    assert capsys.readouterr().out == "1 run, 0 unrun, 0 ignored by: sh test_a.sh\n"
+    assert snapshot(folder) == before
+
+
+def test_a_test_file_that_is_a_link_to_a_real_file_is_refused(
+    tmp_path: Path, scratch_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder: Path = tmp_path / "work"
+    folder.mkdir()
+    shared: Path = tmp_path / "shared.sh"
+    write_script(shared, "exit 0\n")
+    (folder / "test_a.sh").symlink_to(shared)
+    write_script(folder / "test_b.sh", "exit 0\n")
+    git(folder, "init", "-q", "-b", "main")
+    commit_all(folder)
+    command: list[str] = ["--", "sh", "-c", "sh test_a.sh && sh test_b.sh"]
+    assert main(["unrun", "--root", str(folder), *command]) == 2
+    assert "test_a.sh is a link to a file outside the scratch copy" in capsys.readouterr().err
+    assert shared.read_text(encoding="utf-8") == "exit 0\n"
+    assert main(["unrun", "--root", str(folder), "--except", "test_a.sh=shared", *command]) == 0
 
 
 def test_quoting_a_test_file_is_not_running_it(

@@ -55,14 +55,14 @@ A `Ladder` has:
 | `newer` | Its version is higher than the ladder | Not touched |
 | `not-ours` | It has another app's mark, or tables that nothing accounts for | Not touched |
 | `step-failed` | A step gave an error, or ended the transaction | As it was, unless the step itself committed |
-| `broken-references` | The steps left a row pointing at a row that is not there | As it was |
+| `broken-references` | The steps left a table with more rows that point at nothing than it had | As it was |
 | `bad-ladder` | The ladder has no steps or a mark SQLite cannot keep | Not touched |
 
 ## Rules it keeps
 
 - The version is read again after the write lock is taken. When two processes open the same old file, one climbs and the other finds it done.
 - A process that is killed in a step leaves the old file, and the next start climbs it.
-- Foreign keys are off while the steps run, because `drop table` would otherwise fail, or delete the rows that point at the table with `on delete cascade`. All references are checked before the commit, and the connection gets its setting back.
+- Foreign keys are off while the steps run, because `drop table` would otherwise fail, or delete the rows that point at the table with `on delete cascade`. All references are checked before the commit, and the connection gets its setting back. A row that already pointed at nothing before the climb does not stop it and is not repaired.
 - A file with an `application_id` of its own is never taken over, whatever `recognize` answers.
 - An app with no `application_id` trusts any version above 0 that it knows. Set one in a new app.
 - An app that adds an `application_id` later needs `recognize` for its older files, or it will refuse them.

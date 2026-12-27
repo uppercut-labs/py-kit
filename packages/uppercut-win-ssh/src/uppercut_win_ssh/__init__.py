@@ -43,6 +43,7 @@ SSH_OPTIONS: Final[tuple[str, ...]] = (
 ANSI: Final[re.Pattern[str]] = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 ARGUMENT_NAME: Final[re.Pattern[str]] = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 CLIXML_HEAD: Final[str] = "#< CLIXML"
+CLIXML_BLOCK: Final[re.Pattern[str]] = re.compile(r"<Objs Version=.*?(?:</Objs>\n?|\Z)", re.DOTALL)
 
 
 class WinSshError(Exception):
@@ -101,23 +102,23 @@ def _decode_clixml(text: str) -> str:
     return "".join(line if line.endswith("\n") else line + "\n" for line in lines)
 
 
+def _plain_block(found: re.Match[str]) -> str:
+    """A block as text. One that is cut off before its first text is shown as it is, and not dropped."""
+    block: str = found.group()
+    return _decode_clixml(block) or ("" if "</Objs>" in block else block)
+
+
 def _readable(stderr: str) -> str:
-    """Standard error without color codes, and with each `#< CLIXML` block turned into text."""
-    kept: list[str] = []
-    block: list[str] | None = None
-    for line in stderr.replace("\r\n", "\n").splitlines(keepends=True):
-        if line.strip() == CLIXML_HEAD:
-            block = []
-        elif block is None:
-            kept.append(line)
-        else:
-            block.append(line)
-            if "</Objs>" in line:
-                kept.append(_decode_clixml("".join(block)))
-                block = None
-    if block:
-        kept.append(_decode_clixml("".join(block)) or "".join(block))
-    return ANSI.sub("", "".join(kept))
+    """Standard error without color codes, and with PowerShell's serialized blocks turned into text.
+
+    A block's `#< CLIXML` comes when the first error does and its `<Objs>` when the script ends, so what other programs
+    wrote stands between the two. A block that was cut off runs to the end.
+    """
+    text: str = stderr.replace("\r\n", "\n")
+    if CLIXML_HEAD in text:
+        text = CLIXML_BLOCK.sub(_plain_block, text)
+        text = re.sub(rf"{re.escape(CLIXML_HEAD)}\n?", "", text)
+    return ANSI.sub("", text)
 
 
 @dataclass(frozen=True)

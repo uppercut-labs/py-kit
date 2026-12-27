@@ -67,7 +67,10 @@ CLOSED_FORMATS: Final[tuple[tuple[bytes, str], ...]] = (
     (b"7z\xbc\xaf\x27\x1c", "a 7z archive"),
     (b"Rar!\x1a\x07", "a RAR archive"),
     (b"\x28\xb5\x2f\xfd", "a Zstandard file"),
+    (b"\x04\x22\x4d\x18", "an LZ4 file"),
 )
+# Brotli has no mark of its own at the start, so the name has to say it.
+BROTLI_NAME: Final[re.Pattern[str]] = re.compile(r"\.br$", re.IGNORECASE)
 BYTE_ORDER_MARKS: Final[tuple[tuple[bytes, str], ...]] = (
     (b"\xff\xfe\x00\x00", "utf-32"),
     (b"\x00\x00\xfe\xff", "utf-32"),
@@ -191,6 +194,9 @@ def contents(label: str, path: str, data: bytes, depth: int = 0) -> Iterator[Con
         if data.startswith(magic):
             yield Unread(label, path, f"{name}, which this scan cannot open")
             return
+    if data and BROTLI_NAME.search(path):
+        yield Unread(label, path, "a Brotli file, which this scan cannot open")
+        return
     if not is_archive(data):
         yield Piece(label, path, data)
         return

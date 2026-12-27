@@ -13,6 +13,7 @@ from uppercut_tailscale_serve_mac.serve import (
     ServePath,
     Tailscale,
     TailscaleServeError,
+    WrongArgumentError,
     add_serve_path,
     free_https_port,
     get_serve_paths,
@@ -123,7 +124,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         text: str = _run(options)
     except TailscaleServeError as error:
         print(f"tailscale-serve-mac: {error}", file=sys.stderr)
-        return 1
+        return 2 if isinstance(error, WrongArgumentError) else 1
     if text:
         print(text)
     return 0

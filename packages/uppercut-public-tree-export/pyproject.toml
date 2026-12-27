@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-public-tree-export"
-version = "1.0.0"
+version = "1.0.1"
 description = "Build the public copy of a private repository from one commit and a list that places every file, scan it, and make one clean commit under a given identity. It pushes nothing, and a failed export leaves nothing behind."
 readme = "README.md"
 requires-python = ">=3.10"

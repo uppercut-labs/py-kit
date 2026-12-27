@@ -69,6 +69,20 @@ def test_a_refusal_is_exit_code_1_and_one_line(machine: Machine, capsys: pytest.
     assert run(machine, "add", "/docs", "http://127.0.0.1:2", "--force") == 0
 
 
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["add", "docs", "http://127.0.0.1:1"],
+        ["add", "/docs", "127.0.0.1:1"],
+        ["remove", "/docs", "--https-port", "70000"],
+        ["free-port", "8499", "8470"],
+    ],
+)
+def test_arguments_that_can_never_work_are_exit_code_2(machine: Machine, arguments: list[str]) -> None:
+    assert run(machine, *arguments) == 2
+    assert machine.changes() == []
+
+
 @pytest.mark.parametrize("arguments", [[], ["add", "/docs"], ["funnel", "/docs"], ["free-port", "8470"]])
 def test_wrong_arguments_are_exit_code_2(arguments: list[str]) -> None:
     with pytest.raises(SystemExit) as caught:

@@ -61,6 +61,12 @@ def set_path(config: Config, port: str, mount: str, target: str) -> None:
         said: str = f"sending serve config: updating config: foreground listener already exists for port {port}"
         print(said, file=sys.stderr)
         raise SystemExit(1)
+    if config.get("TCP", {}).get(port, {}).get("HTTP"):
+        said = (
+            f'sending serve config: updating config: want to serve "https", but port {port} is already serving "http"'
+        )
+        print(said, file=sys.stderr)
+        raise SystemExit(1)
     config.setdefault("TCP", {})[port] = {"HTTPS": True}
     handlers: dict[str, dict[str, str]] = config.setdefault("Web", {}).setdefault(f"{HOST}:{port}", {"Handlers": {}})[
         "Handlers"
@@ -97,8 +103,12 @@ def turn_off(config: Config, port: str, mount: str | None) -> None:
 
 def main() -> None:
     arguments: list[str] = [each for each in sys.argv[1:] if not each.startswith("--socket=")]
+    if arguments == ["status", "--json", "--peers=false"]:
+        name: str = "" if FAULT == "logged out" else f"{HOST}."
+        print(json.dumps({"BackendState": "Running", "Self": {"DNSName": name}}))
+        return
     if arguments[:1] != ["serve"]:
-        print(f"this stand-in only knows `serve`, not {arguments}", file=sys.stderr)
+        print(f"this stand-in only knows `serve` and `status --json`, not {arguments}", file=sys.stderr)
         raise SystemExit(2)
     if arguments == ["serve", "set-raw"]:
         STATE.write_text(sys.stdin.read(), encoding="utf-8")
@@ -106,7 +116,7 @@ def main() -> None:
     config: Config = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     print("Warning: client version is not the same as tailscaled server version", file=sys.stderr)
     if arguments == ["serve", "status", "--json"]:
-        if FAULT == "status fails":
+        if FAULT == "status fails" or (FAULT == "status fails after the change" and "/env" in json.dumps(config)):
             print("failed to connect to local Tailscale service; is Tailscale running?", file=sys.stderr)
             raise SystemExit(1)
         print("not JSON" if FAULT == "status is not JSON" else json.dumps(config, indent=2))

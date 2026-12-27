@@ -49,6 +49,27 @@ def record(*more: str, command: list[str]) -> list[str]:
     return ["record", "--run", "render", "--out", "out/receipt.json", *more, "--", *command]
 
 
+def test_an_output_of_an_earlier_run_is_not_taken_for_this_one(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "out/frames").mkdir(parents=True)
+    for name in ("film.txt", "frames/1.txt"):
+        (project / "out" / name).write_text("an earlier run\n", encoding="utf-8")
+    assert main(record("--output", "out", command=["sh", "-c", "echo 2 > out/frames/2.txt; touch out/film.txt"])) == 0
+    assert "this run did not write frames/1.txt" in capsys.readouterr().err
+    receipt: Receipt = parse_receipt(json.loads((project / "out/receipt.json").read_text(encoding="utf-8")))
+    assert json.loads(receipt.details_json or "") == {"exitCode": 0, "notWritten": ["frames/1.txt"]}
+
+
+def test_a_run_that_passed_and_wrote_nothing_gets_no_receipt(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "out/frames").mkdir(parents=True)
+    assert main(record("--output", "out/frames", command=["true"])) == 2
+    assert "out/frames holds no file" in capsys.readouterr().err
+    assert not (project / "out/receipt.json").exists()
+
+
 def test_a_recorded_run_can_be_verified(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
     script: str = "mkdir -p out/frames && cp scene.txt out/film.txt && echo 1 > out/frames/1.txt"
     arguments: list[str] = record(

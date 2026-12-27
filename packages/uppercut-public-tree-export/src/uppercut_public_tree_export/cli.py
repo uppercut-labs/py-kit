@@ -12,11 +12,10 @@ from typing import Final
 
 from uppercut_publish_scan import CutOffError, GitError, GitleaksError, NothingExaminedError, Repository, RulesError
 
-from .config import Config, ConfigError, parse_config
+from .config import CONFIG_NAME, Config, ConfigError, parse_config
 from .export import ExportError, Request, Result, export
 from .tree import NotPublishableError
 
-CONFIG_NAME: Final[str] = "public-tree.toml"
 SHOWN_PROBLEMS: Final[int] = 100
 
 
@@ -75,6 +74,15 @@ def _receipt(result: Result) -> dict[str, object]:
     }
 
 
+def _write_receipt(path: Path | None, result: Result) -> None:
+    if path is None:
+        return
+    try:
+        path.write_text(json.dumps(_receipt(result), indent=2) + "\n", encoding="utf-8")
+    except OSError as error:
+        raise ExportError(f"the receipt cannot be written: {error}") from error
+
+
 def _print(result: Result, arguments: Arguments) -> None:
     left_out: int = sum(len(files) for files in result.tree.left_out.values())
     print(f"{len(result.tree.files)} public files from {result.source_commit[:12]}, {left_out} left out")
@@ -101,6 +109,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if arguments.receipt and arguments.out and arguments.receipt.resolve().is_relative_to(arguments.out.resolve()):
             raise ExportError("the receipt names internal files; keep it outside --out")
+        if arguments.receipt and not arguments.receipt.absolute().parent.is_dir():
+            raise ExportError(f"the receipt cannot be written: there is no folder {arguments.receipt.parent}")
+        if arguments.receipt and arguments.receipt.is_dir():
+            raise ExportError(f"the receipt cannot be written: {arguments.receipt} is a folder")
         config: Config
         config_path: str | None
         config, config_path = _settings(arguments)
@@ -114,10 +126,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 onto=arguments.onto,
                 words=arguments.words,
                 message=arguments.message,
-            )
+            ),
+            record=lambda made: _write_receipt(arguments.receipt, made),
         )
-        if arguments.receipt:
-            arguments.receipt.write_text(json.dumps(_receipt(result), indent=2) + "\n", encoding="utf-8")
     except NotPublishableError as error:
         for problem in error.problems[:SHOWN_PROBLEMS]:
             print(f"  {problem}", file=sys.stderr)
