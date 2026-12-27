@@ -204,6 +204,7 @@ def test_timeout_of_a_process_tree_closes_the_pipes():
         "print(child.pid, flush=True)\n"
         "time.sleep(60)\n"
     )
+    gc.collect()  # what earlier tests left behind is not this run's leak
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always", ResourceWarning)
         r = py(code, timeout=2.0, grace=0.5)
@@ -214,6 +215,7 @@ def test_timeout_of_a_process_tree_closes_the_pipes():
 
 
 def test_normal_exit_closes_the_pipes():
+    gc.collect()  # what earlier tests left behind is not this run's leak
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always", ResourceWarning)
         r = py("print('hi')", timeout=10)
