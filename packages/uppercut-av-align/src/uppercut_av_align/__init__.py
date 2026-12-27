@@ -11,11 +11,12 @@ from .align import (
     write_synced,
 )
 from .audio import decode_mono, media_seconds
-from .speech import HOP, SPEECH_RATE, MovedWord, Speech, decode_speech, describe
+from .speech import HOP, REACH, SPEECH_RATE, MovedWord, Speech, decode_speech, describe
 
 __all__ = [
     "HALF_FRAME",
     "HOP",
+    "REACH",
     "SPEECH_RATE",
     "Alignment",
     "MovedWord",
@@ -32,4 +33,4 @@ __all__ = [
     "write_synced",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-av-align"
-version = "1.0.0"
+version = "1.1.0"
 description = "Line up two recordings of the same event by their sound, and find where speech starts and stops by pitch."
 readme = "README.md"
 requires-python = ">=3.10"

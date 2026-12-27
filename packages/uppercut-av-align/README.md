@@ -66,7 +66,8 @@ A 10 ms frame is speech when it has a pitch between 70 and 300 Hz and is louder 
 | `.first(start, end)`, `.last(start, end)` | The first onset and the last offset in a range, or None when it is silent. |
 | `.pause_at(t)` | Start and end of the pause that holds `t`, or None in speech. |
 | `.runs(start, end, min_pause=0.15)` | Stretches of speech. Pauses shorter than `min_pause`, such as the stop inside a word, are bridged. |
-| `.fit_words(words)` | Moves speech-recognition word times (`{"s": start, "e": end, ...}`) onto the voice, in place, and returns the words that moved with their old times. |
+| `.fit_words(words)` | Moves speech-recognition word times (`{"s": start, "e": end, "w": text, ...}`) onto the voice, in place, and returns the words that moved with their old times. A word stamped wholly inside the pause before its sound starts at the onset and shares the sound with the words after it, by length of text. |
+| `REACH` | 0.35 s, how early a recogniser stamps a word after a pause. A word further than this from any sound keeps its times. |
 | `describe(speech, start, end)` | Text rows that draw each frame: voiced, unvoiced, breath or silence, with level and pitch. |
 | `decode_speech(path)`, `decode_mono(path, rate, *, stream=0, filters="")` | Samples from any media file. Audio that starts later than the picture is padded, so times match the picture. |
 | `media_seconds(path)` | Length of the picture, or of the file when it has none. |
