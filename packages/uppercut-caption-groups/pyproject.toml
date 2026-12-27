@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-caption-groups"
-version = "1.0.0"
+version = "1.1.0"
 description = "Caption lines from word timings: numbers as numerals, names kept together, every line up long enough to read, the same for burned captions, SRT and WebVTT."
 readme = "README.md"
 requires-python = ">=3.10"

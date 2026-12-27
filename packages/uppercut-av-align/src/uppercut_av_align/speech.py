@@ -26,13 +26,19 @@ SPEECH_RATE: Final[int] = 16000
 HOP: Final[float] = 0.01
 _FRAME: Final[int] = int(SPEECH_RATE * HOP)
 _CHUNK: Final[int] = 4096
+REACH: Final[float] = 0.35  # seconds: how early a recogniser stamps a word after a pause
+SHORT: Final[float] = 0.06  # seconds: a word left with less than this shares the sound of the word after it
 
 
-class Word(TypedDict):
-    """A word with its start and end in seconds. Other keys are left alone."""
-
+class _Times(TypedDict):
     s: float
     e: float
+
+
+class Word(_Times, total=False):
+    """A word with its start and end in seconds and its text. Other keys are left alone."""
+
+    w: str
 
 
 class MovedWord(NamedTuple):
@@ -118,24 +124,56 @@ class Speech:
     def fit_words(self, words: Sequence[Word]) -> list[MovedWord]:
         """Move speech-recognition word times onto the voice, in place.
 
-        Recognisers start a word after a pause inside the pause (0.35 s early
-        in several takes) and run a last word on into the silence. A start in
+        Recognisers start a word after a pause inside the pause (up to
+        ``REACH`` early) and run a last word on into the silence. A start in
         silence moves to the onset inside the word; an end more than 0.1 s
-        past the voice comes back to it, plus 0.05 s for a soft consonant. A
-        word with no voice inside keeps its times. Returns the words that
-        moved, with their old times.
+        past the voice comes back to it, plus 0.05 s for a soft consonant.
+
+        A word can also be stamped wholly inside the pause, its sound given to
+        the next word ("You" at 10.98-11.42, heard from 11.43). A cut that
+        removes the pause would then drop the word and keep its sound. Such a
+        word starts at the onset, if one is within ``REACH``, and shares the
+        sound with the words after it by the length of their text (``w``). One
+        further from any sound keeps its times: it may never have been said.
+
+        Returns the words that moved, with their old times.
         """
-        moved = []
-        for word in words:
-            start, end = word["s"], word["e"]
+        old = [(w["s"], w["e"]) for w in words]
+        silent = []
+        for word, (start, end) in zip(words, old):
             on, off = self.first(start, end), self.last(start, end)
+            silent.append(on is None)
             if on is None or off is None:
                 continue
             new = (on if on - start > 0.02 else start, off + 0.05 if end - off > 0.1 else end)
             if new != (start, end):
                 word["s"], word["e"] = round(new[0], 3), round(new[1], 3)
-                moved.append(MovedWord(word, start, end))
-        return moved
+        i = 0
+        while i < len(words):
+            word, j = words[i], i + 1
+            onset = None
+            if silent[i]:
+                onset = self.first(old[i][1], old[i][1] + REACH)
+                while j < len(words) and silent[j] and self.first(old[i][1], old[j][1]) is None:
+                    onset, j = self.first(old[j][1], old[j][1] + REACH), j + 1
+            elif word["s"] - old[i][0] > 0.02 and word["e"] - word["s"] < SHORT and j < len(words) and words[j]["s"] - word["e"] < 0.02:
+                onset = word["s"]
+            if onset is not None:
+                j = self._share(words, old, i, j, onset)
+            i = j
+        return [MovedWord(w, s, e) for w, (s, e) in zip(words, old) if (w["s"], w["e"]) != (s, e)]
+
+    def _share(self, words: Sequence[Word], old: list[tuple[float, float]], i: int, j: int, onset: float) -> int:
+        """Lay words ``i`` to ``j`` out from ``onset``. Returns the index after the last word that got a share."""
+        end = min(words[j]["s"] if j < len(words) else self.duration, onset + sum(b - a for a, b in old[i:j]))
+        while end - onset < SHORT * (j - i) and j < len(words):  # no room of their own: share with the next word
+            j, end = j + 1, max(end, words[j]["e"])
+        last = self.last(onset, end)
+        end = last + 0.05 if last and end - last > 0.1 else end
+        size = [max(len(w.get("w", "").strip(" .,?!")), 1) for w in words[i:j]]
+        for k, word in enumerate(words[i:j]):
+            word["s"], word["e"] = (round(onset + (end - onset) * sum(size[:n]) / sum(size), 3) for n in (k, k + 1))
+        return j
 
 
 def _measure(x: Samples, n: int, lo: int, hi: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

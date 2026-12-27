@@ -161,6 +161,35 @@ def test_fit_words_moves_times_onto_the_voice():
     assert (words[2]["s"], words[2]["e"]) == (3.6, 3.8)
 
 
+def fitted(words, spans, seconds=8):
+    words = [{"s": s, "e": e, "w": w} for s, e, w in words]
+    moved = Speech(voice(spans, seconds)).fit_words(words)
+    return words, [m.word["w"] for m in moved]
+
+
+def test_a_word_stamped_in_the_pause_before_its_sound_moves_onto_it():
+    said = [(0.3, 1.4, "time."), (4.78, 5.22, "You"), (5.22, 5.46, "only"), (5.46, 5.72, "need"), (5.72, 6.9, "tools.")]
+    (_, you, only, need, _), moved = fitted(said, [(0.3, 1.4), (5.23, 6.9)])
+    assert you["s"] == pytest.approx(5.23, abs=0.03)
+    assert you["e"] - you["s"] >= 0.05
+    assert only["s"] >= you["e"]
+    assert only["e"] - only["s"] >= 0.05
+    assert (need["s"], need["e"]) == (5.46, 5.72)
+    assert moved == ["You", "only"]
+
+
+def test_two_words_stamped_in_one_pause_share_the_sound_after_it_in_order():
+    (_, so, you, need), _ = fitted([(0.3, 1.4, "time."), (4.5, 4.8, "So"), (4.8, 5.2, "you"), (5.2, 6.9, "need")], [(0.3, 1.4), (5.23, 6.9)])
+    assert so["s"] == pytest.approx(5.23, abs=0.03)
+    assert so["s"] < so["e"] <= you["s"] < you["e"] <= need["s"] < need["e"]
+
+
+def test_words_on_their_sound_and_words_far_from_any_keep_their_times():
+    on_their_sound = [(0.3, 0.8, "Save"), (0.8, 1.4, "time."), (2.2, 2.4, "You"), (2.4, 4.0, "only")]
+    assert fitted(on_their_sound, [(0.3, 1.4), (2.2, 4.0)])[1] == []
+    assert fitted([(0.3, 1.4, "time."), (2.0, 2.4, "Wait,"), (5.23, 6.9, "so")], [(0.3, 1.4), (5.23, 6.9)])[1] == []
+
+
 def test_empty_samples():
     speech = Speech(np.zeros(0, np.float32))
     assert speech.runs(0, 1) == []
