@@ -68,6 +68,15 @@ def test_a_cut_between_two_fast_shots_is_found_and_a_burst_is_none():
     assert series(swing(burst=(22, 23, 24))).cuts() == []
 
 
+def test_a_title_over_a_fast_shot_is_no_cut():
+    frames = list(swing(burst=(99,)))
+    rng = np.random.default_rng(4)
+    title = np.kron(rng.integers(0, 2, (8, 20)), np.ones((6, 6)))
+    for f in frames[22:]:
+        f[0, 20:68, 30:150] = title
+    assert series(frames).cuts() == []
+
+
 def test_blank_under_grain_is_found_and_grain_over_a_picture_is_not():
     rng, frames = np.random.default_rng(9), good()
     for f in frames:

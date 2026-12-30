@@ -119,20 +119,26 @@ class FrameSeries:
     def time(self, frame: int) -> float:
         return round(frame / self.fps, 3)
 
+    def _jumps(self, i: int) -> float:
+        """Share of the picture that changes on this frame by over twice what it changes on the frames around."""
+        usual = np.median(self.step[max(1, i - 4):i + 5], axis=0)
+        return float((self.step[i] > 2 * usual + 0.01).mean())
+
     def cuts(self, threshold: float = 0.12) -> list[int]:
         """Frames that start a new shot.
 
         A cut stands out from the change of the frames around it. In fast motion it doesn't: there it is the one frame whose
         detail sits in other places than the frame before, while its neighbours each follow from the frame before them. Of 132
         cuts in a music video 21 were found by that alone, and no other frame of it was. A burst of light changes the places
-        for several frames in a row and is no cut."""
+        for several frames in a row and is no cut, and neither is a title that appears: it changes the part it covers, where a
+        cut changes over half of the picture by more than its movement did."""
         found: list[int] = []
         moved = np.append(self.scene, 1.0) < 0.5
         moved[0] = False
         for i in range(1, self.count):
             usual = np.median(self.difference[max(1, i - 8):i + 9]) + 1e-4
             d = self.difference[i]
-            alone = moved[i] and not moved[i - 1] and not moved[i + 1]
+            alone = moved[i] and not moved[i - 1] and not moved[i + 1] and self._jumps(i) > 0.55
             if (d > threshold and d > 4 * usual) or (d > 0.02 and d > 6 * usual and self.scene[i] < 0.4) or \
                     (alone and d > 0.85 * threshold and d > 2 * usual):
                 if not found or i - found[-1] > 1:   # the frame after a cut that is still settling is the same cut
