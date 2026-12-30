@@ -50,4 +50,4 @@ __all__ = [
     "write_bed",
     "write_wav24",
 ]
-__version__ = "1.3.0"
+__version__ = "1.3.1"
