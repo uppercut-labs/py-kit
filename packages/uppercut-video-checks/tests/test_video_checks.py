@@ -217,6 +217,31 @@ def test_jitter_on_a_still_and_on_a_moving_camera():
     assert not vc.shake(shot([round(9 * np.sin(n / 5)) + 20 for n in range(25)])).pixels > 0.5
 
 
+def stage(dancer, shake=(0,) * 25, dark=False):
+    """A detailed stage with a textured dancer who moves on her own, and the whole picture shifted by `shake`."""
+    big = np.kron(np.random.default_rng(6).random((140, 240)), np.ones((6, 6))) * (160 if not dark else 0) + 20
+    big = sum(np.roll(big, k, 1) for k in range(4)) / 4
+    body = np.kron(np.random.default_rng(7).random((40, 25)), np.ones((8, 8))) * 200 + 30
+    out = []
+    for d, s in zip(dancer, shake):
+        f = big.copy()
+        f[200:520, 500 + d:700 + d] = body
+        out.append(f[60:780, 40 + s:1320 + s].astype(np.uint8))
+    return out
+
+
+def test_a_dancer_who_alternates_is_not_jitter_and_a_picture_that_shakes_behind_her_is():
+    alternate = [n % 2 for n in range(25)]
+    dancer = [3 * a for a in alternate]
+    assert not vc.shake(stage(dancer)).visible()
+    assert not vc.shake(stage(dancer, dark=True)[:8]).visible()                    # too few frames to tell
+    shaken = vc.shake(stage(dancer, alternate))
+    assert shaken.visible() and shaken.pixels == pytest.approx(1, abs=0.1)
+    runs = np.random.default_rng(3).integers(-30, 30, 25)
+    assert not vc.shake(stage(runs)).visible()
+    assert vc.shake(stage(runs, alternate)).visible()
+
+
 WORDS = [(0.4 + k * 0.8, 0.8 + k * 0.8, f"word{k}") for k in range(12)]
 
 
@@ -318,6 +343,13 @@ def test_files_are_decoded_and_compared_outside_the_allowed_range(tmp_path):
     assert "10 frames differ between 1.00 and 1.33s" in vc.changes_outside(changes, FPS)[0].text
     with pytest.raises(vc.DecodeError):
         vc.probe(str(tmp_path / "missing.mp4"))
+
+
+@ffmpeg
+def test_only_the_shaking_stretch_of_a_file_is_jitter(tmp_path):
+    shaking = write(tmp_path / "shaking.mp4", "format=yuv444p,pad=644:360:2:0,crop=640:360:'2+gte(n,30)*mod(n,2)':0")
+    assert [s.visible() for s in vc.shakes(shaking, [(0.1, 24), (1.1, 24)])] == [False, True]
+    assert vc.shakes(shaking, []) == []
 
 
 def test_a_still_matches_its_frame_whatever_its_level():
