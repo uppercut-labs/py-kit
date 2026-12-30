@@ -346,6 +346,24 @@ def test_files_are_decoded_and_compared_outside_the_allowed_range(tmp_path):
 
 
 @ffmpeg
+def test_pictures_and_windows_from_one_pass_are_the_frames_a_seek_finds(tmp_path):
+    clip = write(tmp_path / "clip.mp4", "null")
+    shown = vc.frame_times(clip)
+    assert len(shown) == 60 and shown[0] == 0 and shown[-1] == pytest.approx(59 / FPS, abs=1e-3)
+    wanted = [1.5, 0.0, 0.41, 0.41, 9.0]
+    pictures = vc.pictures_at(clip, wanted, 160)
+    for t, picture in zip([1.5, 0.0, 0.41, 0.41, 59 / FPS - 0.001], pictures):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.4f}", "-i", clip, "-frames:v", "1", "-vf", "scale=160:-2", "-f",
+                              "image2pipe", "-c:v", "ppm", "-"], capture_output=True, check=True).stdout
+        assert np.array_equal(picture, np.frombuffer(raw, np.uint8)[-picture.size:].reshape(picture.shape))
+    many = vc.pictures_at(clip, [n / FPS for n in range(60)] * 3, 32)              # more terms than one ffmpeg sum may hold
+    assert len(many) == 180
+    info = vc.probe(clip)
+    for (start, count), frames in zip([(0.2, 5), (1.0, 7)], vc.gray_windows(clip, info, [(0.2, 5), (1.0, 7)])):
+        assert all(np.array_equal(a, b) for a, b in zip(list(frames), vc.gray_frames(clip, 640, 360, start=start, count=count), strict=True))
+
+
+@ffmpeg
 def test_only_the_shaking_stretch_of_a_file_is_jitter(tmp_path):
     shaking = write(tmp_path / "shaking.mp4", "format=yuv444p,pad=644:360:2:0,crop=640:360:'2+gte(n,30)*mod(n,2)':0")
     assert [s.visible() for s in vc.shakes(shaking, [(0.1, 24), (1.1, 24)])] == [False, True]
