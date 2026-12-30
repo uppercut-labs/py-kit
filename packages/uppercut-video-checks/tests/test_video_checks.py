@@ -79,6 +79,75 @@ def test_one_white_frame_or_disc_is_found(box):
     assert vc.one_frame_spikes(series(frames), [], planned=[(2.0, 2.5)]) == []
 
 
+def spikes(frames):
+    s = series(frames)
+    return [f.time for f in vc.one_frame_spikes(s, s.cuts())]
+
+
+def with_mover(frames, places, size=12, level=1.0):
+    """A small bright square, sharp as with a short shutter, at one (row, column) a frame."""
+    out = [f.copy() for f in frames]
+    for f, place in zip(out, places):
+        if place:
+            y, x = place
+            f[0, y:y + size, x:x + size] = level
+    return out
+
+
+ACROSS = [(30, 6 + 14 * abs((n + 11) % 22 - 11)) for n in range(150)]   # 14 px a frame, back and forth
+
+
+def test_a_small_fast_mover_is_not_a_fault_and_a_disc_beside_it_is():
+    frames = with_mover(good(), ACROSS)
+    assert spikes(frames) == []
+    frames[70][0, 80:92, 40:52] = 1.0
+    assert spikes(frames) == [round(70 / FPS, 3)]
+
+
+def test_a_jump_from_rest_to_rest_is_not_a_fault_and_a_blink_is():
+    still = [np.stack([PICTURES[0][:H, :W] * 0.6] * 3).astype(np.float32) for _ in range(60)]
+    jump = with_mover(still, [(40, 60)] * 30 + [(40, 85)] + [(40, 110)] * 29)
+    assert spikes(jump) == []
+    caption = [f.copy() for f in still]
+    for n, f in enumerate(caption):
+        if n != 30:
+            f[0, 90:98, 20:(150 if n < 30 else 156)] = 0.02
+    assert spikes(caption) == [1.0]
+
+
+def test_a_panel_that_is_blank_between_two_screens_is_found():
+    """The clip of the next screen was not ready: a dark interface, so the fault is faint and its neighbours differ."""
+    frames = []
+    for n in range(60):
+        f = np.full((3, H, W), 0.03, np.float32)
+        f[0, :, :50] += PICTURES[2][:H, :50] * 0.2
+        if n != 30:
+            f[0, 10:90, 60:180] += PICTURES[n > 30][:80, :120] * 0.12
+        frames.append(f)
+    assert spikes(frames) == [1.0]
+
+
+def test_a_large_blank_is_found_in_a_moving_shot_and_on_the_last_frame_of_it():
+    for n in (70, 44):   # the cut is at 45
+        frames = good()
+        frames[n][0, 18:90, 30:162] = 0.0
+        assert spikes(frames) == [round(n / FPS, 3)]
+
+
+def test_a_frame_of_another_shot_is_found():
+    frames = good()
+    frames[70] = good()[110]
+    assert spikes(frames) == [round(70 / FPS, 3)]
+
+
+def test_a_burst_on_the_second_frame_is_not_a_missing_grade():
+    frames = good()
+    for n in range(46, 60):
+        frames[n][0, :40, :90] = 1.0
+    s = series(frames)
+    assert vc.odd_first_frames(s, [45]) == []
+
+
 def test_a_throttled_recording_stutters_and_half_rate_footage_does_not():
     whole = [np.stack([PICTURES[0][20:20 + H, 10 + n:10 + n + W]] * 3).astype(np.float32) for n in range(150)]
     assert "pictures a second" in vc.stutter(series([whole[n // 6 * 6] for n in range(150)]), [])[0].text
@@ -89,6 +158,14 @@ def test_one_repeated_frame_is_found():
     frames = good()
     frames[70] = frames[69].copy()
     assert every_fault(frames) == {"stutter": [round(70 / FPS, 3)]}
+
+
+def test_one_repeated_frame_is_found_while_the_camera_changes_speed():
+    x = np.cumsum([3 + 1.2 * np.sin(n / 2) for n in range(60)]).round().astype(int)
+    frames = [np.stack([PICTURES[0][20:20 + H, 5 + k:5 + k + W]] * 3).astype(np.float32) for k in x]
+    assert vc.stutter(series(frames), []) == []
+    frames[33] = frames[32].copy()
+    assert [f.time for f in vc.stutter(series(frames), [])] == [1.1]
 
 
 def test_a_planned_flash_is_present_late_or_missing():
@@ -138,6 +215,31 @@ def test_jitter_on_a_still_and_on_a_moving_camera():
     assert vc.shake(shot([a + b for a, b in zip(pan, alternate)])).visible()
     assert not vc.shake(shot([n // 2 * 4 for n in range(25)])).visible()          # every picture shown twice
     assert not vc.shake(shot([round(9 * np.sin(n / 5)) + 20 for n in range(25)])).pixels > 0.5
+
+
+def stage(dancer, shake=(0,) * 25, dark=False):
+    """A detailed stage with a textured dancer who moves on her own, and the whole picture shifted by `shake`."""
+    big = np.kron(np.random.default_rng(6).random((140, 240)), np.ones((6, 6))) * (160 if not dark else 0) + 20
+    big = sum(np.roll(big, k, 1) for k in range(4)) / 4
+    body = np.kron(np.random.default_rng(7).random((40, 25)), np.ones((8, 8))) * 200 + 30
+    out = []
+    for d, s in zip(dancer, shake):
+        f = big.copy()
+        f[200:520, 500 + d:700 + d] = body
+        out.append(f[60:780, 40 + s:1320 + s].astype(np.uint8))
+    return out
+
+
+def test_a_dancer_who_alternates_is_not_jitter_and_a_picture_that_shakes_behind_her_is():
+    alternate = [n % 2 for n in range(25)]
+    dancer = [3 * a for a in alternate]
+    assert not vc.shake(stage(dancer)).visible()
+    assert not vc.shake(stage(dancer, dark=True)[:8]).visible()                    # too few frames to tell
+    shaken = vc.shake(stage(dancer, alternate))
+    assert shaken.visible() and shaken.pixels == pytest.approx(1, abs=0.1)
+    runs = np.random.default_rng(3).integers(-30, 30, 25)
+    assert not vc.shake(stage(runs)).visible()
+    assert vc.shake(stage(runs, alternate)).visible()
 
 
 WORDS = [(0.4 + k * 0.8, 0.8 + k * 0.8, f"word{k}") for k in range(12)]
@@ -241,6 +343,31 @@ def test_files_are_decoded_and_compared_outside_the_allowed_range(tmp_path):
     assert "10 frames differ between 1.00 and 1.33s" in vc.changes_outside(changes, FPS)[0].text
     with pytest.raises(vc.DecodeError):
         vc.probe(str(tmp_path / "missing.mp4"))
+
+
+@ffmpeg
+def test_pictures_and_windows_from_one_pass_are_the_frames_a_seek_finds(tmp_path):
+    clip = write(tmp_path / "clip.mp4", "null")
+    shown = vc.frame_times(clip)
+    assert len(shown) == 60 and shown[0] == 0 and shown[-1] == pytest.approx(59 / FPS, abs=1e-3)
+    wanted = [1.5, 0.0, 0.41, 0.41, 9.0]
+    pictures = vc.pictures_at(clip, wanted, 160)
+    for t, picture in zip([1.5, 0.0, 0.41, 0.41, 59 / FPS - 0.001], pictures):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.4f}", "-i", clip, "-frames:v", "1", "-vf", "scale=160:-2", "-f",
+                              "image2pipe", "-c:v", "ppm", "-"], capture_output=True, check=True).stdout
+        assert np.array_equal(picture, np.frombuffer(raw, np.uint8)[-picture.size:].reshape(picture.shape))
+    many = vc.pictures_at(clip, [n / FPS for n in range(60)] * 3, 32)              # more terms than one ffmpeg sum may hold
+    assert len(many) == 180
+    info = vc.probe(clip)
+    for (start, count), frames in zip([(0.2, 5), (1.0, 7)], vc.gray_windows(clip, info, [(0.2, 5), (1.0, 7)])):
+        assert all(np.array_equal(a, b) for a, b in zip(list(frames), vc.gray_frames(clip, 640, 360, start=start, count=count), strict=True))
+
+
+@ffmpeg
+def test_only_the_shaking_stretch_of_a_file_is_jitter(tmp_path):
+    shaking = write(tmp_path / "shaking.mp4", "format=yuv444p,pad=644:360:2:0,crop=640:360:'2+gte(n,30)*mod(n,2)':0")
+    assert [s.visible() for s in vc.shakes(shaking, [(0.1, 24), (1.1, 24)])] == [False, True]
+    assert vc.shakes(shaking, []) == []
 
 
 def test_a_still_matches_its_frame_whatever_its_level():
