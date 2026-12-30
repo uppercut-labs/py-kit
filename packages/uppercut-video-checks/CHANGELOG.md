@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- `FrameSeries.cuts` no longer takes a title that appears over fast motion for a cut, which 1.1.1 did. A cut has to change over half of the picture by more than its movement does.
+
 ## 1.1.1
 
 - `FrameSeries.cuts` finds the cuts between two shots that both move fast. It asked each cut to stand out from the change around it, and missed 21 of the 132 cuts of a finished music video, so those shots were measured as one. It finds all 132 now. Across 23 videos and game captures it added 43 real cuts and one that wasn't, a word slamming in over the whole picture.
