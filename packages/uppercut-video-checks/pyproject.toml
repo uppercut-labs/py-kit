@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "uppercut-video-checks"
-version = "1.1.0"
+version = "1.1.1"
 description = "Find the faults of a rendered video that show between frames: jitter, stutter, one-frame spikes, ungraded first frames, blank stretches, drift against the mix and the captions, and changes outside a repair."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -52,6 +52,22 @@ def test_the_good_clip_has_its_cuts_and_no_fault():
     assert every_fault(good()) == {}
 
 
+def swing(burst=()):
+    """Two shots by a camera that swings, joined at frame 22. burst: one shot, covered on these frames by something else on each."""
+    for n in range(45):
+        x = 10 + 3 * n
+        y = PICTURES[n >= 22 and not burst][20:20 + H, x:x + W]
+        if n in burst:
+            k = burst.index(n)
+            y = 0.2 * y + 0.8 * PICTURES[2][60 * k:60 * k + H, 70 * k:70 * k + W]
+        yield np.stack([y, np.full((H, W), 0.5), np.full((H, W), 0.5)]).astype(np.float32)
+
+
+def test_a_cut_between_two_fast_shots_is_found_and_a_burst_is_none():
+    assert series(swing()).cuts() == [22]
+    assert series(swing(burst=(22, 23, 24))).cuts() == []
+
+
 def test_blank_under_grain_is_found_and_grain_over_a_picture_is_not():
     rng, frames = np.random.default_rng(9), good()
     for f in frames:
