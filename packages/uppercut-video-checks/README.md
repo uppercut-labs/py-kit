@@ -29,9 +29,8 @@ cuts = series.cuts()
 for fault in vc.one_frame_spikes(series, cuts) + vc.odd_first_frames(series, cuts) + vc.stutter(series, cuts):
     print(f"{fault.time:.2f}s {fault.text}")
 
-info = vc.probe("render.mp4")
-shot = vc.gray_frames("render.mp4", info.width, info.height, start=4.0, count=25)
-print(vc.shake(shot).visible())
+for time, shake in zip([4.0, 9.5], vc.shakes("render.mp4", [(4.0, 25), (9.5, 25)])):
+    print(time, shake.pixels, shake.visible())
 ```
 
 Every check returns `Fault(time, text)` tuples, in seconds from the start. A list that comes back empty means the check ran and found nothing.
@@ -45,12 +44,21 @@ Every check returns `Fault(time, text)` tuples, in seconds from the start. A lis
 | `series.cuts(threshold=0.12)` | Frames that start a shot |
 | `blank_stretches(series)` | 2 s or more with nothing outside the caption band |
 | `odd_first_frames(series, cuts)` | A first frame with another colour than the second, on the same picture |
-| `one_frame_spikes(series, cuts)` | A frame that differs from both neighbours while they match |
+| `one_frame_spikes(series, cuts)` | A frame that holds something neither neighbour has: a flash, a stray disc, a blank panel, a frame of another shot |
 | `stutter(series, cuts)` | Movement under a third of the frame rate at a steady step, and single repeated frames |
 | `missing_event(series, time, returns=False)` | A planned flash, insert or punch-in that is absent, early or late |
 | `broken_seam(series, time)` | A join meant to be invisible that skips or repeats source frames |
 | `hot_pixels(frame, following)` | The number of lone bright pixels that are gone one frame later |
 | `shake(frames)` | Every-other-frame jitter in pixels, over about 24 full-size luma frames of one shot |
+| `shakes(path, windows)` | The same for many `(start, frames)` windows of a file, read in one pass |
+
+### Fast motion
+
+Something small that moves fast is at each place for one frame only, as a stray disc is. `one_frame_spikes` calls it movement when it pops on the frames either side as well, when both neighbours have it a little further along, when it goes from rest to rest, or when its surroundings change with it. In 16,000 frames of four finished videos with fast game footage, screen recordings, interface captures and a presenter it reported nine: a white flash, a caption that blinked, and seven panels that were blank for one frame.
+
+It has limits. A bright disc a sixteenth of the picture wide, planted at random places in the two game videos, was found 81 and 91 times in 100; it is missed where honest one-frame flashes just as strong surround it, and in the fastest fight scenes that is about half the time. On calm footage it is found nearly every time. Games also draw sparks and flickers that last exactly one frame, and at 60 fps those are reported. A small shape that touches the border counts as something that enters the picture, and on the first and last frame of a shot only a flash or a blank is found.
+
+A shake that is much smaller than what the camera does in the same frames is missed too.
 
 `planned=[(start, end)]` and `events=[time]` name what is there on purpose. `series.active` is the share of the picture that moves in each frame, with film grain left out.
 
@@ -68,6 +76,10 @@ Every check returns `Fault(time, text)` tuples, in seconds from the start. A lis
 
 Speech recognisers stamp the first word after a pause 0.2 to 0.3 s early, so captions copied from a transcript agree with it and still arrive early. `caption_timing` takes the onsets measured in the sound (`speech_onsets(flags, hop)` turns speech flags into onsets) and uses the transcript only to tell which word a line starts with.
 
+## Frames of a file
+
+`pictures_at(path, times, width)` returns the frame on screen at each time as RGB arrays, for contact sheets. Frames that lie close together come from one decode. A seek for each one decodes the same stretch again and again: on a three-minute 4K file that took twenty times as long.
+
 ## Two versions
 
 ```python
@@ -80,7 +92,7 @@ for fault in vc.changes_outside(changes, 60, allowed=[(12.0, 15.5)]):
 
 ## Where the thresholds come from
 
-A master that kept one sub-frame of its motion blur per frame measured up to 0.98 px of jitter and its owner saw it at once; the corrected one measured 0.016 px. The limit is 0.1 px. One renderer shipped 138 of 143 cuts with an ungraded first frame. The tests hold one good clip and one planted fault for every check.
+A master that kept one sub-frame of its motion blur per frame measured up to 0.98 px of jitter and its owner saw it at once; the corrected one measured 0.016 px. The limit is 0.1 px. One renderer shipped 138 of 143 cuts with an ungraded first frame. A shake counts when a third of the picture shares it: in 176 honest windows of two music videos filmed inside games, no shared step of 0.1 px or more passed the rule, and the same windows shaken by half a pixel were found in all but a few. The tests hold one good clip and one planted fault for every check.
 
 ## License
 

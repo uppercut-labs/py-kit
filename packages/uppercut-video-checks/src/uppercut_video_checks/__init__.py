@@ -47,4 +47,4 @@ __all__ = [
     "speech_onsets", "stutter", "within", "word_offsets", "word_time_faults",
     "yuv_frames",
 ]
-__version__ = "1.0.0"
+__version__ = "1.1.0"
