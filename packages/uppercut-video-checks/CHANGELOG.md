@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- `FrameSeries.cuts` finds the cuts between two shots that both move fast. It asked each cut to stand out from the change around it, and missed 21 of the 132 cuts of a finished music video, so those shots were measured as one. It finds all 132 now. Across 23 videos and game captures it added 43 real cuts and one that wasn't, a word slamming in over the whole picture.
+
 ## 1.1.0
 
 The picture checks are right on fast footage. On two finished music videos filmed inside games, 1.0.0 reported 1,400 one-frame spikes and 15 shaking windows. One of them was real, a white flash, and it is the one that 1.1.0 reports.
