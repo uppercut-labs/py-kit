@@ -79,6 +79,75 @@ def test_one_white_frame_or_disc_is_found(box):
     assert vc.one_frame_spikes(series(frames), [], planned=[(2.0, 2.5)]) == []
 
 
+def spikes(frames):
+    s = series(frames)
+    return [f.time for f in vc.one_frame_spikes(s, s.cuts())]
+
+
+def with_mover(frames, places, size=12, level=1.0):
+    """A small bright square, sharp as with a short shutter, at one (row, column) a frame."""
+    out = [f.copy() for f in frames]
+    for f, place in zip(out, places):
+        if place:
+            y, x = place
+            f[0, y:y + size, x:x + size] = level
+    return out
+
+
+ACROSS = [(30, 6 + 14 * abs((n + 11) % 22 - 11)) for n in range(150)]   # 14 px a frame, back and forth
+
+
+def test_a_small_fast_mover_is_not_a_fault_and_a_disc_beside_it_is():
+    frames = with_mover(good(), ACROSS)
+    assert spikes(frames) == []
+    frames[70][0, 80:92, 40:52] = 1.0
+    assert spikes(frames) == [round(70 / FPS, 3)]
+
+
+def test_a_jump_from_rest_to_rest_is_not_a_fault_and_a_blink_is():
+    still = [np.stack([PICTURES[0][:H, :W] * 0.6] * 3).astype(np.float32) for _ in range(60)]
+    jump = with_mover(still, [(40, 60)] * 30 + [(40, 85)] + [(40, 110)] * 29)
+    assert spikes(jump) == []
+    caption = [f.copy() for f in still]
+    for n, f in enumerate(caption):
+        if n != 30:
+            f[0, 90:98, 20:(150 if n < 30 else 156)] = 0.02
+    assert spikes(caption) == [1.0]
+
+
+def test_a_panel_that_is_blank_between_two_screens_is_found():
+    """The clip of the next screen was not ready: a dark interface, so the fault is faint and its neighbours differ."""
+    frames = []
+    for n in range(60):
+        f = np.full((3, H, W), 0.03, np.float32)
+        f[0, :, :50] += PICTURES[2][:H, :50] * 0.2
+        if n != 30:
+            f[0, 10:90, 60:180] += PICTURES[n > 30][:80, :120] * 0.12
+        frames.append(f)
+    assert spikes(frames) == [1.0]
+
+
+def test_a_large_blank_is_found_in_a_moving_shot_and_on_the_last_frame_of_it():
+    for n in (70, 44):   # the cut is at 45
+        frames = good()
+        frames[n][0, 18:90, 30:162] = 0.0
+        assert spikes(frames) == [round(n / FPS, 3)]
+
+
+def test_a_frame_of_another_shot_is_found():
+    frames = good()
+    frames[70] = good()[110]
+    assert spikes(frames) == [round(70 / FPS, 3)]
+
+
+def test_a_burst_on_the_second_frame_is_not_a_missing_grade():
+    frames = good()
+    for n in range(46, 60):
+        frames[n][0, :40, :90] = 1.0
+    s = series(frames)
+    assert vc.odd_first_frames(s, [45]) == []
+
+
 def test_a_throttled_recording_stutters_and_half_rate_footage_does_not():
     whole = [np.stack([PICTURES[0][20:20 + H, 10 + n:10 + n + W]] * 3).astype(np.float32) for n in range(150)]
     assert "pictures a second" in vc.stutter(series([whole[n // 6 * 6] for n in range(150)]), [])[0].text
@@ -89,6 +158,14 @@ def test_one_repeated_frame_is_found():
     frames = good()
     frames[70] = frames[69].copy()
     assert every_fault(frames) == {"stutter": [round(70 / FPS, 3)]}
+
+
+def test_one_repeated_frame_is_found_while_the_camera_changes_speed():
+    x = np.cumsum([3 + 1.2 * np.sin(n / 2) for n in range(60)]).round().astype(int)
+    frames = [np.stack([PICTURES[0][20:20 + H, 5 + k:5 + k + W]] * 3).astype(np.float32) for k in x]
+    assert vc.stutter(series(frames), []) == []
+    frames[33] = frames[32].copy()
+    assert [f.time for f in vc.stutter(series(frames), [])] == [1.1]
 
 
 def test_a_planned_flash_is_present_late_or_missing():

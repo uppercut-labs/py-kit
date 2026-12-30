@@ -2,36 +2,17 @@
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Iterable, Sequence
 
 import numpy as np
 
 from . import media
 from ._fault import Fault, Ranges, near, within
+from ._grid import cell_means, detail, likeness
+from .pops import SPAN, find_pop
 
 WIDTH = 192
-
-
-def cell_means(a: np.ndarray, n: int) -> np.ndarray:
-    """Mean of a (height, width) array over an n x n grid."""
-    ys, xs = np.linspace(0, a.shape[0], n + 1).astype(int), np.linspace(0, a.shape[1], n + 1).astype(int)
-    total = np.add.reduceat(np.add.reduceat(a, ys[:-1], axis=0), xs[:-1], axis=1)
-    return total / np.outer(np.diff(ys), np.diff(xs))
-
-
-def detail(a: np.ndarray) -> np.ndarray:
-    """Gradient size per pixel."""
-    down, across = np.gradient(a)
-    return np.hypot(down, across)
-
-
-def likeness(a: np.ndarray, b: np.ndarray) -> float:
-    """Correlation of two detail maps: near 1 for the same picture, whatever its colour treatment."""
-    a, b = a - a.mean(), b - b.mean()
-    size_a, size_b = np.sqrt((a * a).sum()), np.sqrt((b * b).sum())
-    if size_a < 1e-3 and size_b < 1e-3:
-        return 1.0
-    return float((a * b).sum() / (size_a * size_b + 1e-9))
 
 
 def content_zone(height: int, width: int) -> np.ndarray:
@@ -53,7 +34,8 @@ class FrameSeries:
         self.fps, self.still = fps, still
         half, quarter = max(1, round(fps / 2)), max(1, round(fps / 4))
         difference, luma, edges, content, layouts = [], [], [], [], []
-        step, back, colour, same, scene, cell_change, drift = [], [], [], [], [], [], []
+        step, colour, same, scene, around, cell_change, drift = [], [], [], [], [], [], []
+        window, self.pops = deque(maxlen=2 * SPAN + 1), []
         before = earlier = half_sum = quarter_sum = last_quarter = zone = None
         n = 0
         for frame in frames:
@@ -70,7 +52,6 @@ class FrameSeries:
                 difference.append(0.0)
                 cell_change.append(np.ones((grid, grid)))
                 step.append(np.zeros((16, 16)))
-                back.append(np.zeros((16, 16)))
                 same.append(1.0)
                 scene.append(1.0)
             else:
@@ -78,9 +59,12 @@ class FrameSeries:
                 difference.append(float(change.mean()))
                 cell_change.append(cell_means(change, grid))
                 step.append(cell_means(np.abs(coarse - before[1]), 16))
-                back.append(cell_means(np.abs(coarse - earlier[1]), 16) if earlier else np.ones((16, 16)))
                 same.append(likeness(sharp, before[2]))
                 scene.append(likeness(now[3], before[3]))   # where the detail sits: survives a move, not a cut
+                around.append(likeness(now[3], earlier[3]) if earlier else 0.0)
+            window.append(y)
+            if n >= SPAN:   # the frame SPAN back has its frames on both sides now
+                self.pops.append(find_pop(window, len(window) - 1 - SPAN))
             luma.append(float(y.mean()))
             edges.append(float((sharp > 0.08).mean()))
             half_sum = y.copy() if half_sum is None else half_sum + y
@@ -98,6 +82,8 @@ class FrameSeries:
             earlier, before = before, now
         if n == 0:
             raise ValueError("no frames")
+        for k in range(min(SPAN, n), 0, -1):
+            self.pops.append(find_pop(window, len(window) - k))
         if n % half and content:   # a tail under half a second takes the last whole half second's reading
             content.append(content[-1])
             layouts.append(layouts[-1])
@@ -105,8 +91,9 @@ class FrameSeries:
         self.duration = n / fps
         self.difference, self.luma, self.edges = np.array(difference), np.array(luma), np.array(edges)
         self.content, self.layouts = content, layouts
-        self.step, self.back, self.colour = np.array(step), np.array(back), np.array(colour)
+        self.step, self.colour = np.array(step), np.array(colour)
         self.same, self.scene = np.array(same), np.array(scene)
+        self.around = np.array([*around, 0.0])   # the same between the frames either side of each frame
         self.peak = np.sort(self.step.reshape(n, -1), axis=1)[:, -32:].mean(axis=1)   # the busiest eighth of the cells
         self.active = self._active(np.array(cell_change), drift, quarter)
 
@@ -163,7 +150,8 @@ def blank_stretches(s: FrameSeries, *, shortest: float = 2.0, floor: float = 0.0
 
 def odd_first_frames(s: FrameSeries, cuts: Sequence[int], *, jump: float = 0.02, planned: Ranges = (),
                      events: Sequence[float] = ()) -> list[Fault]:
-    """Shots whose first frame has another colour than the second while the picture is the same: the grade was not ready."""
+    """Shots whose first frame has another colour than the second while the picture is the same: the grade was not ready. A grade
+    changes the whole picture; a burst or a swing on the second frame changes part of it."""
     faults, planned = [], list(planned)
     for i in [0, *cuts]:
         t = i / s.fps
@@ -171,27 +159,31 @@ def odd_first_frames(s: FrameSeries, cuts: Sequence[int], *, jump: float = 0.02,
             continue
         first = float(np.abs(s.colour[i] - s.colour[i + 1]).mean())
         after = float(np.abs(s.colour[i + 1] - s.colour[i + 2]).mean())
-        if first > jump and first > 4 * after and s.same[i + 1] > 0.6:
+        everywhere = (np.abs(s.colour[i] - s.colour[i + 1]).max(axis=0) > jump / 2).mean() > 0.7
+        if first > jump and first > 4 * after and everywhere and s.same[i + 1] > 0.6:
             faults.append(Fault(s.time(i), f"frame {i} ({t:.3f}s), the first of its shot, is {first * 255:.0f}/255 away in colour from "
                                            f"the second (the second to the third: {after * 255:.0f})"))
     return faults
 
 
-def one_frame_spikes(s: FrameSeries, cuts: Sequence[int], *, change: float = 0.08, planned: Ranges = (),
+def one_frame_spikes(s: FrameSeries, cuts: Sequence[int], *, change: float = 0.02, planned: Ranges = (),
                      events: Sequence[float] = ()) -> list[Fault]:
-    """Single frames that differ from both neighbours, somewhere on the picture, while the neighbours match."""
-    faults, planned, cut_frames = [], list(planned), set(cuts)
-    for i in range(1, s.count - 1):
-        a, b, across = s.step[i], s.step[i + 1], s.back[i + 1]
-        hit = (a > change) & (b > change) & (across < 0.5 * np.minimum(a, b))
+    """Single frames that hold something neither neighbour has: a white flash, a stray disc, a frame of another shot.
+
+    Something small that moves fast is on one frame at any one place too, so a changed place alone proves nothing. `Pop` says
+    what tells them apart. A frame of another shot can stay inside the brightness of its neighbours; its detail sits in other
+    places than theirs, while theirs agree (0.14 apart at most on honest frames of two music videos, over 0.5 for most
+    strangers). On the first and the last frame of a shot only a flash or a blank is found."""
+    faults, planned, starts = [], list(planned), set(cuts)
+    for i, pop in enumerate(s.pops):
         t = i / s.fps
-        if not hit.any() or near(t, events, 1.5 / s.fps) or within(t, t, planned):
+        if near(t, events, 1.5 / s.fps) or within(t, t, planned):
             continue
-        if i in cut_frames and across.mean() > 0.5 * a.mean():   # a cut: some cells look alike either side by chance
-            continue
-        row, column = np.unravel_index(int(np.argmax(np.where(hit, a, 0))), hit.shape)
-        faults.append(Fault(s.time(i), f"frame {i} ({t:.3f}s) differs from both neighbours over {hit.mean() * 100:.0f}% of the frame, "
-                                       f"most at {(column + .5) / 16 * 100:.0f}% across, {(row + .5) / 16 * 100:.0f}% down"))
+        if pop.is_fault and pop.strength >= change and pop.stands_alone(at_cut=i in starts or i + 1 in starts):
+            faults.append(Fault(s.time(i), f"frame {i} ({t:.3f}s) differs from both neighbours over {pop.share * 100:.0f}% of the "
+                                           f"frame, most at {pop.across * 100:.0f}% across, {pop.down * 100:.0f}% down"))
+        elif 0 < i < s.count - 1 and s.around[i] - max(s.scene[i], s.scene[i + 1]) > 0.45 and min(s.difference[i:i + 2]) > 0.02:
+            faults.append(Fault(s.time(i), f"frame {i} ({t:.3f}s) is another picture than both neighbours, which show the same one"))
     return faults
 
 
@@ -222,7 +214,8 @@ def stutter(s: FrameSeries, cuts: Sequence[int], *, step: float = 0.008, planned
             around = np.r_[peak[k - 4:k], peak[k + 1:k + 5]]
             usual = np.median(around)
             t = s.time(start + k)
-            if usual > 0.004 and peak[k] < 0.08 * usual and around.min() > 0.5 * usual and not within(t, t, planned):
+            steady = around[2:6].min() > 0.3 * usual and (around < 0.4 * usual).sum() <= 1
+            if usual > 0.004 and peak[k] < 0.08 * usual and steady and not within(t, t, planned):
                 faults.append(Fault(t, f"frame {start + k} ({t:.3f}s) repeats the frame before it in the middle of a steady move"))
     return sorted(faults)
 
